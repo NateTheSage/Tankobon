@@ -20,7 +20,8 @@ data class SearchRecord(
 ) {
     enum class EntityType(val code: Int) {
         CONTENT(0),
-        GROUP(1)
+        GROUP(1),
+        LRR(2)
     }
 
     companion object {
@@ -35,6 +36,10 @@ data class SearchRecord(
 
         fun contentSearch(searchUri: Uri, label: String): SearchRecord {
             return SearchRecord(0, EntityType.CONTENT, searchUri.toString(), label)
+        }
+
+        fun lrrSearch(searchUri: Uri, label: String): SearchRecord {
+            return SearchRecord(0, EntityType.LRR, searchUri.toString(), label)
         }
 
         fun groupSearch(searchUri: Uri): SearchRecord {

@@ -354,8 +354,8 @@ class LibraryLrrFragment : Fragment(),
                 }
             }
 
-            CommunicationEvent.Type.SEARCH, CommunicationEvent.Type.SEARCH_NO_HISTORY ->
-                onSubmitSearch(event.message)
+            CommunicationEvent.Type.SEARCH -> onSubmitSearch(event.message)
+            CommunicationEvent.Type.SEARCH_NO_HISTORY -> onSubmitSearch(event.message, false)
 
             CommunicationEvent.Type.ENABLE -> onEnable()
             CommunicationEvent.Type.DISABLE -> onDisable()
@@ -548,8 +548,8 @@ class LibraryLrrFragment : Fragment(),
     }
 
     // TODO doc
-    private fun onSubmitSearch(query: String) {
-        viewModel.setLrrQuery(query)
+    private fun onSubmitSearch(query: String, recordHistory: Boolean = true) {
+        viewModel.setLrrQuery(query, recordHistory)
     }
 
     /**

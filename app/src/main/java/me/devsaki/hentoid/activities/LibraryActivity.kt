@@ -165,6 +165,7 @@ class LibraryActivity : BaseActivity(), LibraryExportDialogFragment.Parent {
     // ======== DATA SYNC
     private val contentSearchRecords: MutableList<SearchRecord> = ArrayList()
     private val groupSearchRecords: MutableList<SearchRecord> = ArrayList()
+    private val lrrSearchRecords: MutableList<SearchRecord> = ArrayList()
 
     // ======== INNER VARIABLES
     // Used to ignore native calls to onQueryTextChange
@@ -323,6 +324,8 @@ class LibraryActivity : BaseActivity(), LibraryExportDialogFragment.Parent {
             contentSearchRecords.addAll(it.filter { sr -> sr.entityType == SearchRecord.EntityType.CONTENT })
             groupSearchRecords.clear()
             groupSearchRecords.addAll(it.filter { sr -> sr.entityType == SearchRecord.EntityType.GROUP })
+            lrrSearchRecords.clear()
+            lrrSearchRecords.addAll(it.filter { sr -> sr.entityType == SearchRecord.EntityType.LRR })
         }
 
         if (!Settings.recentVisibility) {
@@ -785,7 +788,8 @@ class LibraryActivity : BaseActivity(), LibraryExportDialogFragment.Parent {
                 advancedSearchBtn.isVisible || searchClearBtn.isVisible || searchSaveBtn.isVisible
         }
 
-        val searchRecords = if (isGroupDisplayed()) groupSearchRecords else contentSearchRecords
+        val searchRecords =
+            if (isGroupDisplayed()) groupSearchRecords else if (isLrrDisplayed()) lrrSearchRecords else contentSearchRecords
         if (showSearchHistory && searchRecords.isNotEmpty()) {
             val powerMenuBuilder = PowerMenu.Builder(this).setAnimation(MenuAnimation.DROP_DOWN)
                 .setLifecycleOwner(this)
@@ -807,10 +811,7 @@ class LibraryActivity : BaseActivity(), LibraryExportDialogFragment.Parent {
                 )
             )
             powerMenuBuilder.addItem(
-                PowerMenuItem(
-                    resources.getString(R.string.clear_search_history),
-                    false
-                )
+                PowerMenuItem(resources.getString(R.string.clear_search_history), false)
             )
             searchHistory = powerMenuBuilder.build()
             searchHistory?.apply {
@@ -820,15 +821,21 @@ class LibraryActivity : BaseActivity(), LibraryExportDialogFragment.Parent {
                             val searchUri = it.searchString.toUri()
                             setAdvancedSearchCriteria(SearchActivityBundle.parseSearchUri(searchUri))
                             val query = getQuery()
-                            if (SearchRecord.EntityType.CONTENT == it.entityType)
-                                viewModel.searchContent(query, getSearchCriteria())
-                            else if (query.isNotEmpty()) viewModel.setGroupQuery(query, false)
+                            when (it.entityType) {
+                                SearchRecord.EntityType.CONTENT ->
+                                    viewModel.searchContent(query, getSearchCriteria())
+
+                                SearchRecord.EntityType.GROUP -> if (query.isNotEmpty())
+                                    viewModel.setGroupQuery(query, false)
+
+                                else -> if (query.isNotEmpty()) viewModel.setLrrQuery(query, false)
+                            }
                         }
                     } else { // Clear history
                         val builder = MaterialAlertDialogBuilder(this@LibraryActivity)
                         builder.setMessage(resources.getString(R.string.clear_search_history_confirm))
                             .setPositiveButton(R.string.yes) { _, _ ->
-                                viewModel.clearSearchHistory(isGroupDisplayed())
+                                viewModel.clearSearchHistory(isGroupDisplayed(), isLrrDisplayed())
                             }
                             .setNegativeButton(R.string.no) { _, _ -> }.create().show()
                     }

@@ -691,8 +691,17 @@ class LibraryViewModel(application: Application, val dao: CollectionDAO) :
         viewModelScope.launch { doSearchLrr() }
     }
 
-    fun setLrrQuery(value: String) {
+    fun setLrrQuery(value: String, recordHistory: Boolean) {
         lrrSearchManager.setQuery(value)
+        if (recordHistory && value.isNotEmpty()) {
+            dao.insertSearchRecord(
+                SearchRecord.lrrSearch(
+                    buildSearchUri(SearchCriteria(query = value), value),
+                    value
+                ), 10
+            )
+            dao.cleanup()
+        }
         viewModelScope.launch { doSearchLrr() }
     }
 
@@ -1520,8 +1529,12 @@ class LibraryViewModel(application: Application, val dao: CollectionDAO) :
         )
     }
 
-    fun clearSearchHistory(isGroup: Boolean) {
-        dao.deleteAllSearchRecords(if (isGroup) SearchRecord.EntityType.GROUP else SearchRecord.EntityType.CONTENT)
+    fun clearSearchHistory(isGroup: Boolean, isLrr: Boolean) {
+        dao.deleteAllSearchRecords(
+            if (isGroup) SearchRecord.EntityType.GROUP
+            else if (isLrr) SearchRecord.EntityType.LRR
+            else SearchRecord.EntityType.CONTENT
+        )
         dao.cleanup()
     }
 
