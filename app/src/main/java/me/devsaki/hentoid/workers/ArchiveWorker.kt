@@ -22,6 +22,7 @@ import me.devsaki.hentoid.database.domains.Attribute
 import me.devsaki.hentoid.database.domains.Content
 import me.devsaki.hentoid.database.domains.DownloadMode
 import me.devsaki.hentoid.enums.StatusContent
+import me.devsaki.hentoid.json.sources.lrr.LRR_NS_RATING
 import me.devsaki.hentoid.notification.archive.ArchiveCompleteNotification
 import me.devsaki.hentoid.notification.archive.ArchiveProgressNotification
 import me.devsaki.hentoid.notification.archive.ArchiveStartNotification
@@ -348,7 +349,7 @@ class ArchiveWorker(context: Context, parameters: WorkerParameters) :
 
         val rTitle = content.title.toRequestBody(MULTIPART_MEDIA)
         val rTags =
-            attrsToLrrString(content.attributeList).toRequestBody(MULTIPART_MEDIA)
+            attrsToLrrString(content.attributeList, content.rating).toRequestBody(MULTIPART_MEDIA)
         val rCat = lrrHentoidCategoryId.toRequestBody(MULTIPART_MEDIA)
         val rFile = uriToMultipart(context, archiveUri, "file")
 
@@ -394,14 +395,15 @@ class ArchiveWorker(context: Context, parameters: WorkerParameters) :
         )
     }
 
-    private fun attrsToLrrString(attrs: List<Attribute>): String {
-        return TextUtils.join(
-            ", ",
-            attrs.map {
-                applicationContext.resources.getString(it.type.displayName)
-                    .lowercase() + ":" + it.name.trim()
-            }
-        )
+    private fun attrsToLrrString(attrs: List<Attribute>, rating: Int): String {
+        val attrs: MutableList<String> = attrs.map {
+            applicationContext.resources.getString(it.type.displayName)
+                .lowercase() + ":" + it.name.trim()
+        }.toMutableList()
+
+        if (rating > 0) attrs.add("$LRR_NS_RATING:" + "⭐".repeat(rating))
+
+        return TextUtils.join(", ", attrs)
     }
 
     @Throws(IOException::class)
