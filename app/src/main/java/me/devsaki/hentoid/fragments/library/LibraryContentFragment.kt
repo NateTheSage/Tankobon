@@ -1464,7 +1464,7 @@ class LibraryContentFragment : Fragment(), ChangeGroupDialogFragment.Parent,
      * Callback for the rating dialog
      */
     override fun rateItems(itemIds: List<String>, newRating: Int) {
-        viewModel.rateContents(itemIds.map { it.toLong() }, newRating) { refreshIfNeeded() }
+        viewModel.rateContents(itemIds, newRating) { refreshIfNeeded() }
     }
 
     private fun redownloadFromScratch(contentList: List<Content>) {

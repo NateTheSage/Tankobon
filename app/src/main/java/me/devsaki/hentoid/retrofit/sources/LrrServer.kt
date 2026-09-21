@@ -1,6 +1,10 @@
 package me.devsaki.hentoid.retrofit.sources
 
+import android.text.TextUtils
 import android.util.Base64
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import me.devsaki.hentoid.json.sources.lrr.LRR_NS_RATING
 import me.devsaki.hentoid.json.sources.lrr.LrrArchives
 import me.devsaki.hentoid.json.sources.lrr.LrrCategories
 import me.devsaki.hentoid.json.sources.lrr.LrrExtraction
@@ -21,6 +25,7 @@ import retrofit2.http.Multipart
 import retrofit2.http.PUT
 import retrofit2.http.Part
 import retrofit2.http.Path
+import retrofit2.http.Query
 import retrofit2.http.QueryMap
 import timber.log.Timber
 
@@ -78,6 +83,14 @@ object LrrServer {
             @Header("Authorization") apiKey: String = formatApiKey()
         ): Call<LrrCategories>
 
+        @PUT("archives/{id}/metadata")
+        fun updateArchiveMeta(
+            @Path("id") catId: String,
+            // TODO Title
+            @Query("tags") tags: String,
+            @Header("Authorization") apiKey: String = formatApiKey()
+        ): Call<LrrSuccess>
+
         @GET("categories")
         fun getAllCategories(
             @Header("Authorization") apiKey: String = formatApiKey()
@@ -126,12 +139,14 @@ object LrrServer {
         ): Call<LrrServerInfo>
     }
 
+    // UTILS
+
     fun formatApiKey(): String {
         return "Bearer ${encode64(Settings.lrrApiKey, Base64.NO_WRAP)}"
     }
 
-    fun getLrrCategoryId(name: String): String {
-        if (lrrCategoryIdCache.containsKey(name)) return lrrCategoryIdCache[name]!!
+    suspend fun getLrrCategoryId(name: String): String = withContext(Dispatchers.IO) {
+        if (lrrCategoryIdCache.containsKey(name)) return@withContext lrrCategoryIdCache[name]!!
 
         val catCall = api.getAllCategories()
         catCall.execute().let { response ->
@@ -139,13 +154,65 @@ object LrrServer {
                 response.body()?.let { rb ->
                     rb.firstOrNull { it.name == name }?.let {
                         lrrCategoryIdCache[name] = it.id
-                        return it.id
+                        return@withContext it.id
                     }
                 }
             } else {
                 Timber.w("LRR server failed when querying CategoryId @ ${Settings.lrrEndpoint}")
             }
         }
-        return ""
+        return@withContext ""
+    }
+
+    suspend fun setLrrFavourite(arcId: String, targetState: Boolean) = withContext(Dispatchers.IO) {
+        try {
+            if (!targetState) {
+                api.removeFromCategory(
+                    getLrrCategoryId(Settings.lrrFavCat),
+                    arcId
+                ).execute()
+            } else {
+                api.addToCategory(
+                    getLrrCategoryId(Settings.lrrFavCat),
+                    arcId
+                ).execute()
+            }
+        } catch (e: Exception) {
+            Timber.w(e)
+        }
+    }
+
+    suspend fun setLrrRating(arcId: String, rating: Int): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val archiveCall = api.getArchive(arcId)
+            archiveCall.execute().let { response ->
+                if (response.isSuccessful) {
+                    response.body()?.let { rb ->
+                        val tags = rb.tags
+                            .split(',')
+                            .map { it.trim() }
+                            .filterNot { it.startsWith(LRR_NS_RATING) }
+                            .toMutableList()
+                        if (rating > 0)
+                            tags.add("$LRR_NS_RATING:" + "⭐".repeat(rating))
+
+                        val tagStr = TextUtils.join(", ", tags)
+                        val updateCall = api.updateArchiveMeta(arcId, tagStr)
+                        updateCall.execute().let { updR ->
+                            if (updR.isSuccessful) {
+                                updR.body()?.let { rb2 ->
+                                    if (!rb2.isSuccess)
+                                        Timber.w("Couldn't update book $arcId with $tagStr : ${rb2.error ?: ""}")
+                                    else return@withContext true
+                                }
+                            } else Timber.w("Couldn't update book $arcId with $tagStr")
+                        }
+                    }
+                } else Timber.w("Couldn't get book $arcId")
+            }
+        } catch (e: Exception) {
+            Timber.d(e)
+        }
+        return@withContext false
     }
 }

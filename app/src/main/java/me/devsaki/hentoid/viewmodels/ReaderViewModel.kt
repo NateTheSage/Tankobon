@@ -37,6 +37,7 @@ import me.devsaki.hentoid.database.domains.ImageFile
 import me.devsaki.hentoid.enums.Site
 import me.devsaki.hentoid.enums.StatusContent
 import me.devsaki.hentoid.events.ProcessEvent
+import me.devsaki.hentoid.retrofit.sources.LrrServer
 import me.devsaki.hentoid.util.AchievementsManager
 import me.devsaki.hentoid.util.QueuePosition
 import me.devsaki.hentoid.util.RandomSeed
@@ -128,7 +129,6 @@ class ReaderViewModel(
     private var currentContentIndex = -1 // Index of current content within the above list
 
     private var loadedContentId: Long = -1 // ID of currently loaded book
-
 
     // Pictures data
     private var currentImageSource: LiveData<List<ImageFile>>? = null
@@ -879,12 +879,15 @@ class ReaderViewModel(
      * @param successCallback Callback to be called on success
      */
     fun toggleContentFavourite(viewerIndex: Int, successCallback: (Boolean) -> Unit) {
-        val theContent = getContent().value ?: return
-        val newState = !theContent.favourite
+        val c = getContent().value ?: return
+        val newState = !c.favourite
 
         viewModelScope.launch {
             try {
-                doToggleContentFavourite(theContent)
+                if (c.site == Site.LRR)
+                    LrrServer.setLrrFavourite(c.uniqueSiteId, !c.favourite)
+                // Do that even for LRR as we're reading a temp content inside the DB
+                doToggleContentFavourite(c)
                 reloadContent(viewerIndex) // Must run on the main thread
                 successCallback.invoke(newState)
             } catch (t: Throwable) {
@@ -920,10 +923,12 @@ class ReaderViewModel(
             try {
                 withContext(Dispatchers.IO) {
                     val targetContent = try {
-                        val targetContent = dao.selectContent(loadedContentId) ?: return@withContext
-                        targetContent.rating = rating
-                        dao.insertContentCore(targetContent)
-                        targetContent
+                        val c = dao.selectContent(loadedContentId) ?: return@withContext
+                        if (c.site == Site.LRR) LrrServer.setLrrRating(c.uniqueSiteId, rating)
+                        // Do that even for LRR as we're reading a temp content inside the DB
+                        c.rating = rating
+                        dao.insertContentCore(c)
+                        c
                     } finally {
                         dao.cleanup()
                     }

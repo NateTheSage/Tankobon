@@ -611,7 +611,6 @@ class ContentItem : AbstractItem<ContentItem.ViewHolder>,
 
                 ivFavourite?.apply {
                     isVisible = (!isGrid || Settings.libraryDisplayGridFav)
-
                     isEnabled = !(Site.LRR == content.site && Settings.lrrApiKey.isBlank())
 
                     if (content.favourite) setIconResource(R.drawable.ic_fav_full)
@@ -620,7 +619,8 @@ class ContentItem : AbstractItem<ContentItem.ViewHolder>,
 
                 ivRating?.apply {
                     isVisible = (!isGrid || Settings.libraryDisplayGridRating)
-                    if (Site.LRR == content.site) isVisible = false
+                    isEnabled = !(Site.LRR == content.site && Settings.lrrApiKey.isBlank())
+
                     setIconResource(getRatingResourceId(content.rating))
                 }
             }

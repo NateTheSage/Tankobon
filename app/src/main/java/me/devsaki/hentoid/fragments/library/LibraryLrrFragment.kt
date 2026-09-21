@@ -47,6 +47,7 @@ import me.devsaki.hentoid.enums.StatusContent
 import me.devsaki.hentoid.events.CommunicationEvent
 import me.devsaki.hentoid.events.ProcessEvent
 import me.devsaki.hentoid.fragments.ProgressDialogFragment
+import me.devsaki.hentoid.fragments.library.RatingDialogFragment.Companion.invoke
 import me.devsaki.hentoid.parsers.urlsToImageFiles
 import me.devsaki.hentoid.retrofit.sources.LrrServer
 import me.devsaki.hentoid.util.Debouncer
@@ -78,7 +79,8 @@ import java.util.Locale
 class LibraryLrrFragment : Fragment(),
     PopupTextProvider,
     ItemTouchCallback,
-    SimpleSwipeCallback.ItemSwipeCallback {
+    SimpleSwipeCallback.ItemSwipeCallback,
+    RatingDialogFragment.Parent {
 
     // ======== COMMUNICATION
     private var callback: OnBackPressedCallback? = null
@@ -246,6 +248,8 @@ class LibraryLrrFragment : Fragment(),
                 askDownloadSelectedItems()
                 keepToolbar = true
             }
+
+            R.id.action_rate -> onMassRateClick()
 
             R.id.action_select_all -> {
                 // Make certain _everything_ is properly selected (selectExtension.select() as doesn't get everything the 1st time it's called)
@@ -485,6 +489,24 @@ class LibraryLrrFragment : Fragment(),
             }
         })
 
+        // Rating button click listener
+        fastAdapter.addEventHook(object : ClickEventHook<ContentItem>() {
+            override fun onClick(
+                v: View,
+                position: Int,
+                fastAdapter: FastAdapter<ContentItem>,
+                item: ContentItem
+            ) {
+                item.content?.let { onContentRatingClick(it) }
+            }
+
+            override fun onBind(viewHolder: RecyclerView.ViewHolder): View? {
+                return if (viewHolder is ContentItem.ViewHolder) {
+                    viewHolder.ratingButton
+                } else super.onBind(viewHolder)
+            }
+        })
+
         fastAdapter.stateRestorationPolicy =
             RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
 
@@ -648,9 +670,31 @@ class LibraryLrrFragment : Fragment(),
     }
 
     /**
+     * Callback for the "rating" button of the content holder
+     *
+     * @param content Content whose "rating" button has been clicked on
+     */
+    private fun onContentRatingClick(content: Content) {
+        invoke(this, listOf(content.archiveId), content.rating)
+    }
+
+    /**
+     * Callback for the "rate items" action button
+     */
+    private fun onMassRateClick() {
+        val selectedItems: Set<ContentItem> = selectExtension!!.selectedItems
+        val selectedIds = selectedItems.mapNotNull { it.content }.map { it.archiveId }
+        if (selectedIds.isNotEmpty()) invoke(this, selectedIds, 0)
+    }
+
+    /**
      * Callback for the rating dialog
      */
-    fun leaveSelectionMode() {
+    override fun rateItems(itemIds: List<String>, newRating: Int) {
+        viewModel.rateContents(itemIds, newRating)
+    }
+
+    override fun leaveSelectionMode() {
         selectExtension?.apply {
             selectOnLongClick = true
             // Warning : next line makes FastAdapter cycle through all items,

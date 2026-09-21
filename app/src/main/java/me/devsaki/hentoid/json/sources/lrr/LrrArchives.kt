@@ -9,6 +9,8 @@ import me.devsaki.hentoid.enums.Site
 import me.devsaki.hentoid.enums.StatusContent
 import me.devsaki.hentoid.util.Settings
 
+val LRR_NS_RATING = "rating"
+
 @JsonClass(generateAdapter = true)
 data class LrrArchives(
     val data: List<LrrArchive>,
@@ -40,7 +42,18 @@ data class LrrArchives(
                 archiveId = arcid
             )
             val tagList = tags.split(',').map { it.trim() }
-            result.addAttributes(tagList.map { toAttr(it) })
+            result.addAttributes(
+                tagList
+                    .filterNot { it.startsWith(LRR_NS_RATING) } // Not a tag
+                    .map { toAttr(it) })
+
+            tagList.firstOrNull { it.startsWith(LRR_NS_RATING) }?.let {
+                val sepIdx = it.indexOf(':')
+                if (sepIdx > -1) {
+                    val value = it.substring(sepIdx + 1).trim()
+                    result.rating = value.length // Number of ⭐'s
+                }
+            }
 
             return result
         }

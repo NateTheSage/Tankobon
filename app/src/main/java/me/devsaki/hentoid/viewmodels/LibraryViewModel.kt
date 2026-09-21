@@ -138,7 +138,6 @@ class LibraryViewModel(application: Application, val dao: CollectionDAO) :
     // LRR data
     val lrrArchives = MediatorLiveData<Pair<List<Content>, Int>>()
     val lrrSearchBundle = MutableLiveData<Bundle>()
-    val lrrFavCatId: String by lazy { LrrServer.getLrrCategoryId(Settings.lrrFavCat) }
     var lrrMaxResult: Int = 0 // Max index of results; 0 if max has been reached
 
     // Other data
@@ -674,7 +673,7 @@ class LibraryViewModel(application: Application, val dao: CollectionDAO) :
         lrrSearchBundle.postValue(lrrSearchManager.toBundle())
     }
 
-    private fun getLrrCategoryArchiveIds(name: String): List<String> {
+    private suspend fun getLrrCategoryArchiveIds(name: String): List<String> {
         val catId = LrrServer.getLrrCategoryId(name)
         val catCall = LrrServer.api.getCategory(catId)
         catCall.execute().let { response ->
@@ -698,10 +697,12 @@ class LibraryViewModel(application: Application, val dao: CollectionDAO) :
     }
 
     fun setLrrFavouriteFilter(value: Boolean) {
-        lrrSearchManager.setFilterBooksFavourite(value)
-        if (value) lrrSearchManager.setCategory(lrrFavCatId)
-        else lrrSearchManager.setCategory("")
-        viewModelScope.launch { doSearchLrr() }
+        viewModelScope.launch {
+            lrrSearchManager.setFilterBooksFavourite(value)
+            if (value) lrrSearchManager.setCategory(LrrServer.getLrrCategoryId(Settings.lrrFavCat))
+            else lrrSearchManager.setCategory("")
+            doSearchLrr()
+        }
     }
 
     fun loadMoreLrr() {
@@ -789,6 +790,7 @@ class LibraryViewModel(application: Application, val dao: CollectionDAO) :
             try {
                 if (content.site == Site.LRR) {
                     doToggleContentFavouriteLrr(content)
+                    updateLrr(content.uniqueSiteId)
                 } else {
                     doToggleContentFavourite(content.id)
                 }
@@ -820,21 +822,9 @@ class LibraryViewModel(application: Application, val dao: CollectionDAO) :
      *
      * @param content Content whose favourite state to toggle
      */
-    private suspend fun doToggleContentFavouriteLrr(content: Content) =
-        withContext(Dispatchers.IO) {
-            if (content.favourite) {
-                LrrServer.api.removeFromCategory(
-                    lrrFavCatId,
-                    content.uniqueSiteId
-                ).execute()
-            } else {
-                LrrServer.api.addToCategory(
-                    lrrFavCatId,
-                    content.uniqueSiteId
-                ).execute()
-            }
-            updateLrr(content.uniqueSiteId)
-        }
+    private suspend fun doToggleContentFavouriteLrr(content: Content) {
+        LrrServer.setLrrFavourite(content.uniqueSiteId, !content.favourite)
+    }
 
     /**
      * Set the rating to the given value for the given content IDs
@@ -843,14 +833,18 @@ class LibraryViewModel(application: Application, val dao: CollectionDAO) :
      * @param targetRating Rating to set
      * @param onSuccess    Runnable to call if the operation succeeds
      */
-    fun rateContents(contentIds: List<Long>, targetRating: Int, onSuccess: Runnable) {
+    fun rateContents(contentIds: List<String>, targetRating: Int, onSuccess: Runnable? = null) {
         viewModelScope.launch {
             try {
-                doRateContent(contentIds, targetRating)
+                if (Grouping.LRR == Settings.getGroupingDisplayG()) {
+                    doRateContentLrr(contentIds, targetRating)
+                } else {
+                    doRateContent(contentIds.map { it.toLong() }, targetRating)
+                }
             } catch (t: Throwable) {
                 Timber.e(t)
             }
-            onSuccess.run()
+            onSuccess?.run()
         }
     }
 
@@ -873,6 +867,12 @@ class LibraryViewModel(application: Application, val dao: CollectionDAO) :
             }
             dao.cleanup()
         }
+
+    private suspend fun doRateContentLrr(ids: List<String>, rating: Int) {
+        ids.forEach { arcId ->
+            if (LrrServer.setLrrRating(arcId, rating)) updateLrr(arcId)
+        }
+    }
 
     fun downloadFromLrr(
         contentList: List<Content>,

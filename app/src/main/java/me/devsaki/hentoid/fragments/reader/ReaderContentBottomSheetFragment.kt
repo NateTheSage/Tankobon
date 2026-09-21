@@ -139,10 +139,12 @@ class ReaderContentBottomSheetFragment : BottomSheetDialogFragment() {
                     resources.getString(R.string.book_launchcode, content.uniqueSiteId)
             contentLaunchCode.isVisible = content.site.hasUniqueBookId
 
-            // Controls visibility
-            val isTemporary = content.status == StatusContent.SAVED
+            // Controls visibility and enabled state
             val isFoldersMode = content.status == StatusContent.STORAGE_RESOURCE
-            stars.forEach { it?.isVisible = !isTemporary && !isFoldersMode }
+            stars.forEach {
+                it?.isVisible = !isFoldersMode
+                it?.isEnabled = !(content.site == Site.LRR && Settings.lrrApiKey.isBlank())
+            }
 
             imgActionFavourite.isEnabled =
                 !(content.site == Site.LRR && Settings.lrrApiKey.isBlank())

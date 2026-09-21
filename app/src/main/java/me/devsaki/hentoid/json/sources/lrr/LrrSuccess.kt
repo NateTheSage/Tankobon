@@ -7,6 +7,7 @@ import com.squareup.moshi.JsonClass
 data class LrrSuccess(
     val success: Int,
     @Json(name = "category_id")
+    val error : String?,
     val catId : String?,
     val id : String?
 ) {

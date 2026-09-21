@@ -64,6 +64,7 @@ import java.io.File
 import java.io.IOException
 import java.time.Instant
 
+private val MULTIPART_MEDIA = "multipart/form-data".toMediaType()
 
 class ArchiveWorker(context: Context, parameters: WorkerParameters) :
     BaseWorker(context, parameters, R.id.archive_service, "export") {
@@ -289,7 +290,7 @@ class ArchiveWorker(context: Context, parameters: WorkerParameters) :
         return false
     }
 
-    private fun archiveLrr(
+    private suspend fun archiveLrr(
         content: Content,
         dao: CollectionDAO
     ): Boolean {
@@ -301,7 +302,7 @@ class ArchiveWorker(context: Context, parameters: WorkerParameters) :
             lrrHentoidCategoryId = LrrServer.getLrrCategoryId(appName)
             if (lrrHentoidCategoryId.isBlank()) {
                 LrrServer.api.createCategory(
-                    appName.toRequestBody("multipart/form-data".toMediaType())
+                    appName.toRequestBody(MULTIPART_MEDIA)
                 ).execute().let {
                     if (it.isSuccessful) lrrHentoidCategoryId = it.body()?.catId ?: ""
                     else Timber.w("${it.code()} : ${it.message()} ${it.errorBody()?.string()}")
@@ -345,10 +346,10 @@ class ArchiveWorker(context: Context, parameters: WorkerParameters) :
             file.toUri()
         } else content.storageUri.toUri()
 
-        val rTitle = content.title.toRequestBody("multipart/form-data".toMediaType())
+        val rTitle = content.title.toRequestBody(MULTIPART_MEDIA)
         val rTags =
-            attrsToLrrString(content.attributeList).toRequestBody("multipart/form-data".toMediaType())
-        val rCat = lrrHentoidCategoryId.toRequestBody("multipart/form-data".toMediaType())
+            attrsToLrrString(content.attributeList).toRequestBody(MULTIPART_MEDIA)
+        val rCat = lrrHentoidCategoryId.toRequestBody(MULTIPART_MEDIA)
         val rFile = uriToMultipart(context, archiveUri, "file")
 
         try {
