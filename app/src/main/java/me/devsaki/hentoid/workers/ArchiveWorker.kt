@@ -21,6 +21,7 @@ import me.devsaki.hentoid.database.ObjectBoxDAO
 import me.devsaki.hentoid.database.domains.Attribute
 import me.devsaki.hentoid.database.domains.Content
 import me.devsaki.hentoid.database.domains.DownloadMode
+import me.devsaki.hentoid.enums.Site
 import me.devsaki.hentoid.enums.StatusContent
 import me.devsaki.hentoid.json.sources.lrr.LRR_NS_RATING
 import me.devsaki.hentoid.notification.archive.ArchiveCompleteNotification
@@ -348,8 +349,13 @@ class ArchiveWorker(context: Context, parameters: WorkerParameters) :
         } else content.storageUri.toUri()
 
         val rTitle = content.title.toRequestBody(MULTIPART_MEDIA)
-        val rTags =
-            attrsToLrrString(content.attributeList, content.rating).toRequestBody(MULTIPART_MEDIA)
+        val rTags = attrsToLrrString(
+            content.attributeList,
+            content.rating,
+            content.site,
+            content.galleryUrl
+        )
+            .toRequestBody(MULTIPART_MEDIA)
         val rCat = lrrHentoidCategoryId.toRequestBody(MULTIPART_MEDIA)
         val rFile = uriToMultipart(context, archiveUri, "file")
 
@@ -395,13 +401,21 @@ class ArchiveWorker(context: Context, parameters: WorkerParameters) :
         )
     }
 
-    private fun attrsToLrrString(attrs: List<Attribute>, rating: Int): String {
+    private fun attrsToLrrString(
+        attrs: List<Attribute>,
+        rating: Int,
+        site: Site,
+        galleryUrl: String
+    ): String {
         val attrs: MutableList<String> = attrs.map {
             applicationContext.resources.getString(it.type.displayName)
                 .lowercase() + ":" + it.name.trim()
         }.toMutableList()
 
         if (rating > 0) attrs.add("$LRR_NS_RATING:" + "⭐".repeat(rating))
+
+        attrs.add("source:${site.description.lowercase()}")
+        attrs.add("source_url:$galleryUrl")
 
         return TextUtils.join(", ", attrs)
     }

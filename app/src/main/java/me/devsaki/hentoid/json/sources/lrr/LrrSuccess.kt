@@ -6,10 +6,10 @@ import com.squareup.moshi.JsonClass
 @JsonClass(generateAdapter = true)
 data class LrrSuccess(
     val success: Int,
+    val error: String?,
     @Json(name = "category_id")
-    val error : String?,
-    val catId : String?,
-    val id : String?
+    val catId: String?,
+    val id: String?
 ) {
     val isSuccess = (1 == success)
 }

@@ -24,6 +24,7 @@ import retrofit2.http.Header
 import retrofit2.http.Multipart
 import retrofit2.http.PUT
 import retrofit2.http.Part
+import retrofit2.http.PartMap
 import retrofit2.http.Path
 import retrofit2.http.Query
 import retrofit2.http.QueryMap
@@ -127,6 +128,7 @@ object LrrServer {
         @PUT("archives/upload")
         fun uploadArchive(
             @Part file: MultipartBody.Part,
+//            @PartMap partMap : Map<String, RequestBody>,
             @Part("category_id") categoryId: RequestBody,
             @Part("tags") tags: RequestBody,
             @Part("title") title: RequestBody,
