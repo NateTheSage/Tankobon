@@ -21,12 +21,12 @@ class ArchiveStreamer(
     context: Context,
     val archiveUri: Uri,
     append: Boolean,
-    val removeArchivedFiles : Boolean,
+    val removeArchivedFiles: Boolean,
     val onProgressChange: ((Float) -> Unit)? = null
 ) {
 
     private val stream = ZipStream(context, archiveUri, append)
-    private val filesQueue: Queue<Uri> = ConcurrentLinkedQueue()
+    private val filesQueue: Queue<Pair<Uri, String>> = ConcurrentLinkedQueue()
     private val filesMatch: MutableMap<String, String> = ConcurrentHashMap()
 
     private val stop = AtomicBoolean(false)
@@ -62,8 +62,8 @@ class ArchiveStreamer(
         queueFailMsg = ""
     }
 
-    fun addFile(context: Context, uri: Uri) {
-        filesQueue.add(uri)
+    fun addFile(context: Context, uri: Uri, targetName: String = "") {
+        filesQueue.add(Pair(uri, targetName))
         Timber.d("Adding file to archive queue : $uri")
         processQueue(context)
     }
@@ -79,12 +79,14 @@ class ArchiveStreamer(
 
         GlobalScope.launch(Dispatchers.IO) {
             try {
-                var uri = filesQueue.peek()
-                while (uri != null && !stop.get()) {
+                var item = filesQueue.peek()
+                while (item != null && !stop.get()) {
                     try {
+                        val uri = item.first
+                        var name = item.second
                         getDocumentProperties(context, uri)?.let { doc ->
-                            Timber.d("Processing archive queue BEGIN (${filesQueue.size}) : $uri")
-                            val name = doc.name
+                            if (name.isBlank()) name = doc.name
+                            Timber.d("Processing archive queue BEGIN (${filesQueue.size}) : $uri $name")
                             val crc = getInputStream(context, uri).use {
                                 getChecksumValue(CRC32(), it)
                             }
@@ -98,14 +100,14 @@ class ArchiveStreamer(
                         Timber.d("Processing archive queue END : $uri")
                         if (removeArchivedFiles) removeFile(context, uri)
                         // Only remove from queue if all above has succeeded
-                        filesQueue.remove(uri)
+                        filesQueue.remove(item)
 
                         onProgressChange?.apply {
                             val denominator = filesMatch.size + filesQueue.size
                             if (denominator > 0) invoke(filesMatch.size * 1f / denominator)
                         }
 
-                        uri = filesQueue.peek()
+                        item = filesQueue.peek()
                     } catch (z: ZipException) {
                         Timber.d(z)
                         if (z.message?.contains("duplicate entry") ?: false)

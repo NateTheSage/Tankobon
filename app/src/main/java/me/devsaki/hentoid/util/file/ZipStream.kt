@@ -165,7 +165,7 @@ class ZipReader(context: Context, archiveUri: Uri, failOnUnsupported: Boolean = 
 
                             records.add(
                                 ArchiveEntry(
-                                    name.endsWith("/"),
+                                    name.endsWith('/'),
                                     name,
                                     uncompressedSize,
                                     compressedSize,
@@ -358,7 +358,7 @@ class ZipReader(context: Context, archiveUri: Uri, failOnUnsupported: Boolean = 
                 val headerSize = 30 + nameLength + extraDataLength + zip64hack
                 records.add(
                     ArchiveEntry(
-                        name.endsWith("/"),
+                        name.endsWith('/'),
                         name,
                         uncompressedSize,
                         compressedSize,
@@ -459,7 +459,7 @@ class ZipStream(context: Context, archiveUri: Uri, append: Boolean) : Closeable 
         val headerSize = 30L + nameData.size + 20
 
         currentRecord = ArchiveEntry(
-            path.endsWith("/"),
+            path.endsWith('/'),
             path,
             size,
             size,

@@ -16,6 +16,7 @@ import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.devsaki.hentoid.R
+import me.devsaki.hentoid.core.JSON_FILE_NAME_V2
 import me.devsaki.hentoid.database.CollectionDAO
 import me.devsaki.hentoid.database.ObjectBoxDAO
 import me.devsaki.hentoid.database.domains.Content
@@ -36,10 +37,12 @@ import me.devsaki.hentoid.util.file.ArchiveStreamer
 import me.devsaki.hentoid.util.file.Beholder
 import me.devsaki.hentoid.util.file.DEFAULT_MIME_TYPE
 import me.devsaki.hentoid.util.file.PdfManager
+import me.devsaki.hentoid.util.file.copyFile
 import me.devsaki.hentoid.util.file.createNewDownloadFile
 import me.devsaki.hentoid.util.file.findDocumentFile
 import me.devsaki.hentoid.util.file.findOrCreateDocumentFile
 import me.devsaki.hentoid.util.file.formatDisplay
+import me.devsaki.hentoid.util.file.getArchiveEntries
 import me.devsaki.hentoid.util.file.getDocumentFromTreeUriString
 import me.devsaki.hentoid.util.file.getInputStream
 import me.devsaki.hentoid.util.file.getOrCreateCacheFolder
@@ -313,12 +316,13 @@ class ArchiveWorker(context: Context, parameters: WorkerParameters) :
         // Create temp archive if there's none
         var tempFolder: File? = null
         val archiveUri = if (!content.isArchive && !content.isPdf) {
-            val files = listDocumentFiles(context, content.storageUri.toUri(), imageNamesFilter)
+            // Include the JSON so that metadata is not lost when reimporting the book
+            val files = listDocumentFiles(context, content.storageUri.toUri())
             if (files.isEmpty()) return false
 
             tempFolder = getOrCreateCacheFolder(context, "tmp" + content.id) ?: return false
             val file = File(
-                tempFolder.absolutePath + File.separator + formatFolderName(content) + ".zip"
+                tempFolder.absolutePath + File.separator + formatFolderName(content).first + ".zip"
             )
             if (!file.createNewFile()) throw IOException("Couldn't create temp archive file")
 
@@ -344,7 +348,44 @@ class ArchiveWorker(context: Context, parameters: WorkerParameters) :
                 archiveStreamer.close()
             }
             file.toUri()
-        } else content.storageUri.toUri()
+        } else if (content.isPdf) { // PDF
+            content.storageUri.toUri()
+        } else { // Archive
+            val archiveUri = content.storageUri.toUri()
+            val entries = context.getArchiveEntries(archiveUri)
+
+            // Take the archive itself if the JSON is included
+            if (entries.any { it.path.substringAfterLast('/') == JSON_FILE_NAME_V2 }) {
+                content.storageUri.toUri()
+            } else { // Add the JSON if not
+                tempFolder = getOrCreateCacheFolder(context, "tmp" + content.id) ?: return false
+                val tempArchiveUri = copyFile(
+                    context,
+                    archiveUri,
+                    tempFolder,
+                    formatFolderName(content).first + ".zip"
+                ) ?: throw IOException("Couldn't create temp archive file")
+
+                val archiveStreamer = ArchiveStreamer(
+                    context, tempArchiveUri,
+                    append = true,
+                    removeArchivedFiles = false
+                ) {
+                    globalProgress.setProgress(content.id.toString(), it)
+                    launchProgressNotification()
+                }
+                try {
+                    archiveStreamer.addFile(context, content.jsonUri.toUri(), JSON_FILE_NAME_V2)
+                    // Make sure all files have been processed before continuing
+                    do {
+                        pause(500)
+                    } while (archiveStreamer.queueActive)
+                } finally {
+                    archiveStreamer.close()
+                }
+                tempArchiveUri
+            }
+        }
 
         val rTitle = content.title.toRequestBody(MULTIPART_MEDIA)
         val rTags = attrsToLrrString(content).toRequestBody(MULTIPART_MEDIA)
