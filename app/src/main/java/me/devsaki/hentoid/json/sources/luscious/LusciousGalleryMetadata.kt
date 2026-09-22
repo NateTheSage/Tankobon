@@ -74,29 +74,27 @@ data class LusciousGalleryMetadata(
         val url: String
     )
 
+    /**
+     * Number of displayed pages on the website (as in results paging, not book pages)
+     */
     fun getNbPages(): Int {
         return data.picture.list.info.totalPages
     }
 
-    fun toImageFileList(range: String, offset: Int = 1): List<ImageFile> {
+    fun toImageFileList(offset: Int = 1): List<ImageFile> {
         val result: MutableList<ImageFile> = ArrayList()
         var order = offset
+        val totalPages = data.picture.list.info.total
         val imageList: List<PictureMetadata> = data.picture.list.items
 
-        val rangeIndexes =
-            if (range.isBlank() || isRangeChapters(range)) imageList.indices
-            else rangeToNumbers(range)
-                .filter { it >= offset && it < offset + imageList.count() }
-                .map { it - offset }
-
-        rangeIndexes.forEach {
+        imageList.forEach {
             val img = ImageFile.fromImageUrl(
                 order++,
-                imageList[it].bestUrl,
+                it.bestUrl,
                 StatusContent.SAVED,
-                imageList.size
+                totalPages
             )
-            img.backupUrl = imageList[it].bestBackupUrl
+            img.backupUrl = it.bestBackupUrl
             result.add(img)
         }
         return result

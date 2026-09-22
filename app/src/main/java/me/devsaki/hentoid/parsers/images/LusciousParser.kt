@@ -8,7 +8,9 @@ import me.devsaki.hentoid.enums.StatusContent
 import me.devsaki.hentoid.retrofit.sources.LusciousServer
 import me.devsaki.hentoid.util.Settings
 import me.devsaki.hentoid.util.getRandomInt
+import me.devsaki.hentoid.util.isRangeChapters
 import me.devsaki.hentoid.util.network.getCookies
+import me.devsaki.hentoid.util.rangeToNumbers
 import timber.log.Timber
 import java.io.IOException
 
@@ -23,7 +25,7 @@ class LusciousParser : BaseImageListParser() {
         onlineContent: Content,
         storedContent: Content?
     ): List<ImageFile> {
-        val result: MutableList<ImageFile> = ArrayList()
+        var result: MutableList<ImageFile> = ArrayList()
 
         val cats = onlineContent.attributeMap[AttributeType.CATEGORY]
         val isManga = (!cats.isNullOrEmpty() && cats.first().name == "manga")
@@ -32,13 +34,23 @@ class LusciousParser : BaseImageListParser() {
             result.add(ImageFile.newThumb(onlineContent.coverImageUrl, StatusContent.SAVED))
 
         progressStart(onlineContent)
+
+        // Fetch all pages using the paging API
         getPages(
             onlineContent,
             onlineContent.uniqueSiteId,
-            1,
             isManga,
             result
         )
+
+        // Filter the entire result with the range selector
+        val range = onlineContent.downloadRange
+        val rangeIndexes =
+            if (range.isBlank() || isRangeChapters(range)) IntRange(1, result.size)
+            else rangeToNumbers(range).filter { it in 1..<result.size + 1 }
+
+        result = result.filter { it.order in rangeIndexes }.toMutableList()
+
         progressComplete()
 
         return result
@@ -47,9 +59,9 @@ class LusciousParser : BaseImageListParser() {
     private fun getPages(
         content: Content,
         bookId: String,
-        pageNumber: Int,
         isManga: Boolean,
-        imageFiles: MutableList<ImageFile>
+        imageFiles: MutableList<ImageFile>,
+        pageNumber: Int = 1
     ) {
         val query: MutableMap<String, String> = HashMap()
         query["id"] = getRandomInt(10).toString() + ""
@@ -83,13 +95,12 @@ class LusciousParser : BaseImageListParser() {
                 }
                 imageFiles.addAll(
                     metadata.toImageFileList(
-                        content.downloadRange,
                         imageFiles.count { it.isReadable } + 1
                     )
                 ) // Don't count cover in the offset
                 if (metadata.getNbPages() > pageNumber) {
                     progressPlus(pageNumber * 1f / metadata.getNbPages())
-                    getPages(content, bookId, pageNumber + 1, isManga, imageFiles)
+                    getPages(content, bookId, isManga, imageFiles, pageNumber + 1)
                 } else {
                     content.setImageFiles(imageFiles)
                 }
