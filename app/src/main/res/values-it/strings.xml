@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="_default">predefinito</string>
     <string name="about_achievements">Obiettivi</string>
     <string name="about_app_version">Hentoid v%1$s (%2$d)</string>
@@ -101,8 +101,9 @@
         <item quantity="one">Tenere %1$d libro</item>
         <item quantity="other">Tenere %1$d libri</item>
     </plurals>
-    <string name="book_launchcode">Codice di lancio: %s</string>
+    <string name="book_launchcode">Codice nucleare: %s</string>
     <string name="book_list_loading_failed">Caricamento elenco libri fallito</string>
+    <string name="book_loaded">Libro caricato: %s</string>
     <string name="book_prefs">Impostazioni libro</string>
     <plurals name="book_progress">
         <item quantity="many">%1$d/%2$d libri</item>
@@ -147,6 +148,10 @@
     <string name="category_undefined">Indefinito</string>
     <string name="category_uploader">Uploader</string>
     <string name="changelog">Registro modifiche</string>
+    <plurals name="chapter">
+        <item quantity="one">capitolo</item>
+        <item quantity="other">capitoli</item>
+    </plurals>
     <string name="chapter_move_failed">Impossibile spostare il capitolo</string>
     <string name="chapter_toggle_failed">Impossibile caricare il capitolo a pagina %d</string>
     <string name="chapters_remove_failed">Impossibile rimuovere i capitoli</string>
@@ -203,13 +208,16 @@
         <item quantity="one">%d gruppo</item>
         <item quantity="other">%d gruppi</item>
     </plurals>
+    <string name="device">Dispositivo</string>
     <string name="dialog_prompt">Scegli una cartella</string>
     <string name="dimensions_warning">Le impostazioni che hai scelto creeranno immagini di grandi dimensioni. Sei sicuro che è quello che vuoi?</string>
+    <string name="disable_long_tap">Disattiva azione tenendo premuto</string>
     <string name="disabled_generic">Disattivato</string>
     <string name="display">Mostra</string>
     <string name="display_artists">Artisti</string>
     <string name="display_groups">Gruppi</string>
     <string name="display_groups_title">Mostra gruppi</string>
+    <string name="dl_lrr">Scarica da LANraragi</string>
     <string name="download_canceled">Download annullato - libro non disponibile online</string>
     <string name="download_canceled_merged">Download annullato - almeno un capitolo non è disponibile online</string>
     <plurals name="download_confirm">
@@ -260,6 +268,7 @@
     <string name="duplicate_empty_no_result">Nessun duplicato trovato</string>
     <string name="duplicate_find">Ricerca libri duplicati</string>
     <string name="duplicate_find_action">Trova duplicati</string>
+    <string name="duplicate_ignore">Ignora</string>
     <string name="duplicate_ignore_chapters">Ignora i capitoli e i sequel</string>
     <string name="duplicate_in_library">In libreria</string>
     <string name="duplicate_in_queue">In coda</string>
@@ -270,6 +279,10 @@
         <item quantity="one">%d elemento rimanente</item>
         <item quantity="other">%d elementi rimanenti</item>
     </plurals>
+    <string name="duplicate_metadata">Metadata: </string>
+    <string name="duplicate_metadata_popup_minus">Elementi mancanti: %s</string>
+    <string name="duplicate_metadata_popup_plus">Elementi aggiuntivi: %s</string>
+    <string name="duplicate_metadata_popup_same">Elementi identici: %s</string>
     <plurals name="duplicate_notif_complete_desc">
         <item quantity="many">%d duplicati trovati</item>
         <item quantity="one">%d duplicato trovato</item>
@@ -278,6 +291,9 @@
     <string name="duplicate_notif_complete_title">Ricerca duplicati completato</string>
     <string name="duplicate_notif_start">Avvio della ricerca duplicati</string>
     <string name="duplicate_processing">Ricerca duplicati…</string>
+    <string name="duplicate_sources">Siti: v</string>
+    <string name="duplicate_sources_all">Tutti</string>
+    <string name="duplicate_sources_many">%d siti</string>
     <string name="duplicate_title_score">Titolo: %.0f%%</string>
     <string name="duplicate_title_score_nodata">Titolo: nessun dato</string>
     <string name="duplicate_use_artist">Artista</string>
@@ -322,6 +338,10 @@
     <string name="errortype_undefined">Indefinito</string>
     <string name="exclude">Escludi</string>
     <string name="export_answer_yes">Questa funzione NON è fatta per trasferire la tua collezione su un altro dispositivo. In certi casi funziona, ma alcuni dei tuoi libri potrebbero risultare impossibili da riscaricare!</string>
+    <plurals name="export_external_library">
+        <item quantity="one">Esporta la libreria esterna (%d libro)</item>
+        <item quantity="other">Esporta la libreria esterna (%d libri)</item>
+    </plurals>
     <string name="export_failed">Esportazione fallita</string>
     <string name="export_favs_only">Esporta solo i preferiti</string>
     <plurals name="export_file_bookmarks">
@@ -440,6 +460,7 @@
     <string name="groups_dynamic">Ricerche salvate</string>
     <string name="groups_flat">Tutti i libri</string>
     <string name="groups_folders">Cartelle</string>
+    <string name="groups_lrr">LANraragi</string>
     <string name="help_generic">Aiuto</string>
     <string name="help_page_slider">Puoi navigare più velocemente scorrendo tra i numeri delle pagine</string>
     <string name="help_search">Cerca qualsiasi cosa: titolo, autore, tag\ne anche codici di lancio!</string>
@@ -609,6 +630,12 @@
     <string name="logs_open">Apri registro</string>
     <string name="logs_share">Condividi registro</string>
     <string name="logs_title">Ultimi registri</string>
+    <string name="lossless_generic">mantenendo dati</string>
+    <string name="lossy_generic">perdendo dati</string>
+    <string name="lrr_offline">Server LANraragi OFFLINE</string>
+    <string name="lrr_online">Server LANraragi ONLINE</string>
+    <string name="lrr_pending">Server LANraragi: attesa stato</string>
+    <string name="lrr_server_extracting">Server LANraragi in estrazione…</string>
     <string name="malformed_url">Errore - URL non valido</string>
     <string name="mass_delete_confirm">So quello che faccio</string>
     <string name="mass_external_tip">Nota: I libri esterni verranno cancellati da questa operazione</string>
@@ -778,6 +805,7 @@
     <string name="open_drawer">Apri il cassetto</string>
     <string name="open_folder">Apri cartella</string>
     <string name="open_settings">Apri impostazioni</string>
+    <string name="original">Originale</string>
     <plurals name="page">
         <item quantity="many">pagine</item>
         <item quantity="one">pagina</item>
@@ -811,6 +839,7 @@
     <string name="personalDataStatement1">INFORMATIVA SULLA PRIVACY DEI DATI PERSONALI \n \nHentoid è un software gratuito e open-source gestito dalla community di Hentoid (Unisciti a noi su Discord - vedi il link sopra)</string>
     <string name="personalDataStatement2">Hentoid raccogli i seguenti dati personali e li manda a Google per l’elaborazione tramite la libreria Firebase: \n - ID Sessione \n - Indirizzo IP</string>
     <string name="personalDataStatement3">I suddetti dati vengono rimossi da Firebase live e dal sistema di backup entro 180 giorni (vedi https://firebase.google.com/support/privacy/ per maggiori dettagli) \n \nNessun altro dato personale viene raccolto o mandato a terze parti.</string>
+    <string name="picture_generic">Immagine</string>
     <string name="pin_current">Inserisci il PIN attuale</string>
     <string name="pin_explanation">Il blocco app impedisce l’uso non autorizzato di questa app richiedendo un PIN di 4 cifre all’avvio</string>
     <string name="pin_lock_on_restore">Blocca quando aperto \ndallo schermo principale</string>
@@ -847,7 +876,10 @@
     <string name="queue_paused">Coda in pausa</string>
     <string name="queue_preparing">Preparazione del download</string>
     <string name="queue_queue_tab">In corso</string>
+    <string name="range_caption">Sintassi possibile: 1-5 / 1;3;8 / 1-2;5-7</string>
     <string name="range_check">Il valore deve essere tra %1$d e %2$d</string>
+    <string name="range_download_prompt">Intervallo da scaricare</string>
+    <string name="range_process_prompt">Intervallo da processare</string>
     <string name="rating_help">Voto libro</string>
     <string name="read_log">Leggi registro</string>
     <string name="reader_two_pages_mode">Modalità a due pagine (libro)</string>
@@ -1077,22 +1109,35 @@
     <string name="title_submenu_library">La mia libreria</string>
     <string name="title_submenu_settings">Avanzato</string>
     <string name="torrent_dl_fail">Download del torrent fallito: %s</string>
-    <string name="lossless_generic">mantenendo dati</string>
-    <string name="lossy_generic">perdendo dati</string>
     <string name="transcode_method_1">Stesso encoder per tutte le immagini</string>
     <string name="transcode_method_2">Differenzia le immagini con perdita di dati da quelle senza</string>
     <string name="transform">Trasforma</string>
+    <string name="transform_all_pages">Tutte le pagine</string>
+    <string name="transform_animations">animazioni</string>
     <string name="transform_complete">Trasformazione completata</string>
     <plurals name="transform_complete_details">
         <item quantity="many">%d immagini trasformate correttamente</item>
         <item quantity="one">%d immagine trasformata correttamente</item>
         <item quantity="other">%d immagini trasformate correttamente</item>
     </plurals>
+    <string name="transform_download_settings">Impostazioni download</string>
+    <string name="transform_encoder">Codificatore (%s)</string>
+    <string name="transform_error">Errore: ricodifica non possibile con le attuali impostazioni e file</string>
+    <string name="transform_images">immagini</string>
     <string name="transform_limit">Impossibile trasformare più di 1000 libri contemporaneamente</string>
+    <string name="transform_lock_values">Blocca i valori minimi</string>
+    <string name="transform_media">Ricodifica</string>
     <string name="transform_pics">Trasforma immagini</string>
     <string name="transform_progress">Trasformazione immagini</string>
+    <string name="transform_range">Intervallo</string>
+    <string name="transform_range_change">Modifica</string>
+    <string name="transform_resize">Ridimensiona</string>
+    <string name="transform_resize_enable">Ridimensiona elemento</string>
+    <string name="transform_skip_transformed_pics">Salta le immagini ricodificate</string>
     <string name="transform_start">Trasformazione immagini</string>
+    <string name="transform_unlock_values">Sblocca valori minimi</string>
     <string name="transform_unsupported">Trasformazione non supportata</string>
+    <string name="transformed">Ricodificato</string>
     <string name="u_byte">bytes</string>
     <string name="u_gigabyte">GB</string>
     <string name="u_kilobyte">KB</string>
@@ -1139,9 +1184,12 @@
     <string name="web_back">Indietro</string>
     <string name="web_bookmarks">Segnalibri</string>
     <string name="web_download">Scarica</string>
+    <string name="web_download_image">Scarica immagine singola</string>
     <string name="web_forward">Avanti</string>
     <string name="web_gallery">Torna all’ultima pagina della galleria</string>
     <string name="web_home">Torna alla libreria</string>
+    <string name="web_long_tap_actions_notice">NB: Queste impostazioni possono essere modificate successivamente nelle impostazioni download</string>
+    <string name="web_long_tap_actions_title">Scegli azione tenendo premuto</string>
     <string name="web_open_ext_browser">Browser esterno</string>
     <string name="web_refresh_stop">Aggiorna/ferma</string>
     <string name="web_storage_permission_denied">Autorizzazione di archiviazione negata - impossibile utilizzare il downloader</string>

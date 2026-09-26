@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="download_404_entries_1">I file con codice HTTP 404 sono segnati come errori (predefinito)</string>
+    <string name="download_404_entries_2">I file con codice HTTP 404 sono sostituiti da un’immagine neutra</string>
+    <string name="download_404_entries_3">I file con codice HTTP 404 sono ignorati</string>
     <string name="library_display_group_figure_entries_1">Numero di libri (predefinito)</string>
     <string name="library_display_group_figure_entries_2">Dimensione totale</string>
     <string name="pref_attribute_list_order_entries_1">Alfabetico</string>
@@ -43,6 +46,14 @@
     <string name="pref_folder_trunc_content_entries_5">120 caratteri</string>
     <string name="pref_library_display_entries_1">Elenco (predefinito)</string>
     <string name="pref_library_display_entries_2">Griglia</string>
+    <string name="pref_library_search_delay_threshold_entries_1">0,25 sec (predefinito)</string>
+    <string name="pref_library_search_delay_threshold_entries_2">0,5 sec (predefinito)</string>
+    <string name="pref_library_search_delay_threshold_entries_3">1 sec</string>
+    <string name="pref_library_search_delay_threshold_entries_4">All’infinito</string>
+    <string name="pref_library_search_long_delay_threshold_entries_1">1 sec</string>
+    <string name="pref_library_search_long_delay_threshold_entries_2">1,5 sec (predefinito)</string>
+    <string name="pref_library_search_long_delay_threshold_entries_3">3 sec</string>
+    <string name="pref_library_search_long_delay_threshold_entries_4">All’infinito</string>
     <string name="pref_lock_timer_entries_1">Nessun posticipo</string>
     <string name="pref_lock_timer_entries_2">10 sec</string>
     <string name="pref_lock_timer_entries_3">30 sec (predefinito)</string>
@@ -55,6 +66,10 @@
     <string name="pref_queue_new_position_entries_1">In cima</string>
     <string name="pref_queue_new_position_entries_2">In fondo</string>
     <string name="pref_queue_new_position_entries_3">Chiedi ogni volta</string>
+    <string name="pref_viewer_action_binding_entries_1">Libro precedente</string>
+    <string name="pref_viewer_action_binding_entries_2">Prossimo libro</string>
+    <string name="pref_viewer_action_binding_entries_3">Pagina precedente</string>
+    <string name="pref_viewer_action_binding_entries_4">Pagina successiva</string>
     <string name="pref_viewer_auto_rotate_entries_1">Off</string>
     <string name="pref_viewer_auto_rotate_entries_2">Auto-ruota a sinistra</string>
     <string name="pref_viewer_auto_rotate_entries_3">Auto-ruota a destra</string>
@@ -71,8 +86,8 @@
     <string name="pref_viewer_display_mode_entries_2">Riempi lo schermo (proporzionato)</string>
     <string name="pref_viewer_display_mode_entries_3">Riempi lo schermo (allunga)</string>
     <string name="pref_viewer_display_pagenum_entries_1">Disattivato</string>
-    <string name="pref_viewer_display_pagenum_entries_2">Giù al centro</string>
-    <string name="pref_viewer_display_pagenum_entries_3">Sù al centro</string>
+    <string name="pref_viewer_display_pagenum_entries_2">In basso al centro</string>
+    <string name="pref_viewer_display_pagenum_entries_3">In alto al centro</string>
     <string name="pref_viewer_dl_action_entries_1">Scarica tutte le pagine</string>
     <string name="pref_viewer_dl_action_entries_2">Mostra le pagine mentre leggi</string>
     <string name="pref_viewer_dl_action_entries_3">Chiedi ogni volta</string>
@@ -93,14 +108,16 @@
     <string name="pref_viewer_slideshow_delay_entries_4">4 sec</string>
     <string name="pref_viewer_slideshow_delay_entries_5">8 sec</string>
     <string name="pref_viewer_slideshow_delay_entries_6">16 sec</string>
-    <string name="pref_viewer_slideshow_delay_entries_vertical_1">Super lento</string>
+    <string name="pref_viewer_slideshow_delay_entries_7">30 sec</string>
+    <string name="pref_viewer_slideshow_delay_entries_vertical_0">Tempi biblici</string>
+    <string name="pref_viewer_slideshow_delay_entries_vertical_1">Lentissimo</string>
     <string name="pref_viewer_slideshow_delay_entries_vertical_2">Lento</string>
     <string name="pref_viewer_slideshow_delay_entries_vertical_3">Normale (predefinito)</string>
     <string name="pref_viewer_slideshow_delay_entries_vertical_4">Veloce</string>
-    <string name="pref_viewer_slideshow_delay_entries_vertical_5">Più veloce</string>
-    <string name="pref_viewer_slideshow_delay_entries_vertical_6">Super veloce</string>
-    <string name="pref_viewer_slideshow_loop_entries_1">Fermati alla fine (niente ripetizione)</string>
-    <string name="pref_viewer_slideshow_loop_entries_2">Mostra questo capitolo a ripetizione</string>
-    <string name="pref_viewer_slideshow_loop_entries_3">Mostra questo libro a ripetizione</string>
-    <string name="pref_viewer_slideshow_loop_entries_4">Mostra questo libro in loop; segui in modalità continua</string>
+    <string name="pref_viewer_slideshow_delay_entries_vertical_5">Velocissimo</string>
+    <string name="pref_viewer_slideshow_delay_entries_vertical_6">A razzo</string>
+    <string name="pref_viewer_slideshow_loop_entries_1">Fermati alla fine (non riparte)</string>
+    <string name="pref_viewer_slideshow_loop_entries_2">Ripeti questo capitolo</string>
+    <string name="pref_viewer_slideshow_loop_entries_3">Ripeti questo libro</string>
+    <string name="pref_viewer_slideshow_loop_entries_4">Ripeti questo libro; segui in modalità continua</string>
 </resources>
