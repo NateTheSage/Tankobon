@@ -229,8 +229,8 @@ class StorageDownloadManager {
                     getArchivePdfThumbFileName(downloadArchive!!)
                 )
                 localMatch[uri.toString()] = coverUri.toString()
-            } else archiveStreamer?.addFile(context, uri)
-        } else {
+            } else archiveStreamer?.addFile(context, uri, targetName)
+        } else { // Folder mode
             downloadFolder?.let { dlFolder ->
                 // Check if the downloaded file is indeed inside the download folder...
                 val dlFolderPath = dlFolder.uri.path ?: return
