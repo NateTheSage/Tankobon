@@ -4,8 +4,6 @@ import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
 import me.devsaki.hentoid.database.domains.ImageFile
 import me.devsaki.hentoid.enums.StatusContent
-import me.devsaki.hentoid.util.isRangeChapters
-import me.devsaki.hentoid.util.rangeToNumbers
 
 
 @JsonClass(generateAdapter = true)

@@ -11,7 +11,6 @@ import me.devsaki.hentoid.parsers.urlsToImageFiles
 import me.devsaki.hentoid.util.Settings
 import me.devsaki.hentoid.util.image.isSupportedMedia
 import me.devsaki.hentoid.util.parseDatetimeToEpoch
-import java.net.URLEncoder
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -29,32 +28,14 @@ data class PawPost(
     val attachments: List<PawAttachment>
 ) {
     fun getImageUrls(): List<String> {
-        if (Settings.isPawHiRes) {
-            // Try using attachments
-            var result = attachments
-                .filter { isSupportedMedia(it.path ?: "") }
-                .distinct()
-                .map {
-                    val server = "https://file.$PAW_DOMAIN_FILTER"
-                    val origin = URLEncoder.encode(it.name ?: "Attachment", "UTF-8")
-                    "$server/data${it.path}?f=$origin"
-                }
-            // Add file as the sole attached image
-            if (result.isEmpty()) {
-                file?.path?.let {
-                    if (isSupportedMedia(it))
-                        result = listOf(
-                            "https://"+"img.$PAW_DOMAIN_FILTER/thumbnail/data/${it}"
-                                .replace("//", "/")
-                        )
-                }
-            }
-            return result
-        } else {
-            return attachments.filter { isSupportedMedia(it.path ?: "") }
-                .distinct()
-                .map { "https://img.$PAW_DOMAIN_FILTER/thumbnail/data${it.path}" }
-        }
+        val allFiles = attachments.toMutableList()
+        file?.let { allFiles.add(0, it) } // Complementary 1st element
+
+        return allFiles
+            .filter { isSupportedMedia(it.path ?: "") }
+            .map { if (Settings.isPawHiRes) it.url else it.thumbUrl }
+            .distinct()
+            .toMutableList()
     }
 
     fun toChapter(
