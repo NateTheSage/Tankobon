@@ -1993,7 +1993,7 @@ suspend fun mergeContents(
     var isError = false
     var errorMsg = ""
     withContext(Dispatchers.IO) {
-        // Create destination folder for new content
+        // Create destination folder or archive for new content
         val dlManager = StorageDownloadManager()
 
         // Destination is an archive when all source contents are archives
@@ -2002,7 +2002,7 @@ suspend fun mergeContents(
         else
             mergedContent.downloadMode = DownloadMode.DOWNLOAD
 
-        // TODO destination is a PDF when all source contents are PDFs (requires working on a better layout - see #1322)
+        // TODO destination is a PDF when all source contents are PDFs
 
         val parentFolder =
             firstContent.getParentFolder(context) ?: throw ContentNotProcessedException(
@@ -2153,7 +2153,7 @@ suspend fun mergeContents(
                     }
                     newImg.id = dao.insertImageFile(newImg)
 
-                    // If exists, move the picture file to the merged books' folder
+                    // If exists, append the picture file to the merged books' location (folder or archive)
                     if (isInLibrary(newImg.status) && img.fileUri.isNotBlank()) {
                         val referenceExt =
                             getExtensionFromUri(img.fileUri).ifBlank { getExtensionFromUri(img.url) }
@@ -2161,7 +2161,7 @@ suspend fun mergeContents(
                             context,
                             newImg.isCover && !newImg.isReadable,
                             img.fileUri.toUri(),
-                            newImg.name + "." + referenceExt
+                            "${newImg.order}.$referenceExt" // Using order for rescanning to succeed
                         )
                         onProgress.invoke(nbProcessedPics++, nbImages, c.title)
                     }
