@@ -72,7 +72,7 @@
   <string name="biometric_dialog_title">Kunci biometrik</string>
   <string name="black">Hitam</string>
   <string name="blocked_tag">Buku memiliki tag yang diblokir (%s)\nUnduhan dibatalkan</string>
-  <string name="blocked_tag_double">Buku ini terdapat tag yang di blokir (%s)\nklik dua kali untuk mengunduh</string>
+  <string name="blocked_tag_double">Buku ini terdapat tag yang di blokir (%s)\ klik dua kali untuk mengunduh</string>
   <string name="blocked_tag_queued">Buku memiliki tag yang diblokir (%s)\nDimasukkan ke antrean sebagai kesalahan</string>
   <plurals name="book">
     <item quantity="one">Buku</item>
@@ -94,6 +94,7 @@
   </plurals>
   <string name="book_launchcode">Kode peluncuran: %s</string>
   <string name="book_list_loading_failed">Gagal memuat daftar buku</string>
+  <string name="book_loaded">Buku termuat : %s</string>
   <string name="book_prefs">Pengaturan buku</string>
   <plurals name="book_progress">
     <item quantity="one">%1$d / %2$d buku</item>
@@ -136,10 +137,14 @@
   <string name="category_undefined">Tidak ditentukan</string>
   <string name="category_uploader">Pengungah</string>
   <string name="changelog">Catatan Perubahan</string>
+  <plurals name="chapter">
+    <item quantity="one">Bab</item>
+    <item quantity="other">Bab</item>
+  </plurals>
   <string name="chapter_move_failed">Tidak dapat memindahkan bab</string>
   <string name="chapter_toggle_failed">Tidak dapat mengubah status bab pada halaman %d</string>
   <string name="chapters_remove_failed">Tidak dapat menghapus bab</string>
-  <string name="checking_file">Memeriksa berkas…</string>
+  <string name="checking_file">Memeriksa berkas?</string>
   <string name="checking_updates">Memeriksa pembaruan</string>
   <string name="clean_items_progress">Membersihkan item</string>
   <string name="clear_rating">Hapus penilaian</string>
@@ -175,7 +180,7 @@
   <string name="delete_items_progress">Menghapus item</string>
   <string name="delete_limit">Tidak dapat menghapus lebih dari 1000 buku sekaligus</string>
   <string name="delete_pages_progress">Menghapus halaman</string>
-  <string name="delete_progress">Menghapus…</string>
+  <string name="delete_progress">Menghapus?</string>
   <string name="delete_success">Dihapus</string>
   <plurals name="delete_success_books">
     <item quantity="one">%d buku</item>
@@ -185,13 +190,16 @@
     <item quantity="one">%d grup</item>
     <item quantity="other">%d grup</item>
   </plurals>
+  <string name="device">Perangkat</string>
   <string name="dialog_prompt">Pilih Folder</string>
   <string name="dimensions_warning">Pengaturan yang Anda pilih akan menghasilkan gambar dengan dimensi yang sangat besar. Apakah Anda yakin menginginkannya?</string>
+  <string name="disable_long_tap">Matikan fitur tekan lama</string>
   <string name="disabled_generic">Dinonaktifkan</string>
   <string name="display">Tampilan</string>
   <string name="display_artists">Artis</string>
   <string name="display_groups">Grup</string>
   <string name="display_groups_title">Tampilkan grup</string>
+  <string name="dl_lrr">Unduh dari LRR</string>
   <string name="download_canceled">Unduhan dibatalkan, buku tidak tersedia secara online</string>
   <string name="download_canceled_merged">Unduhan dibatalkan, setidaknya satu bab tidak tersedia secara online</string>
   <plurals name="download_confirm">
@@ -238,6 +246,7 @@
   <string name="duplicate_empty_no_result">Tidak ditemukan duplikat</string>
   <string name="duplicate_find">Mendeteksi buku duplikat</string>
   <string name="duplicate_find_action">Cari duplikat</string>
+  <string name="duplicate_ignore">Abaikan</string>
   <string name="duplicate_ignore_chapters">Abaikan bab dan sekuel</string>
   <string name="duplicate_in_library">Di perpustakaan</string>
   <string name="duplicate_in_queue">Dalam antrean</string>
@@ -247,13 +256,20 @@
     <item quantity="one">%d item tersisa</item>
     <item quantity="other">%d item tersisa</item>
   </plurals>
+  <string name="duplicate_metadata">Metadata:</string>
+  <string name="duplicate_metadata_popup_minus">Buku hilang: %s</string>
+  <string name="duplicate_metadata_popup_plus">Pilihan tambahan : %s</string>
+  <string name="duplicate_metadata_popup_same">Buku Mirip: %s</string>
   <plurals name="duplicate_notif_complete_desc">
     <item quantity="one">%d duplikat terdeteksi</item>
     <item quantity="other">%d duplikat terdeteksi</item>
   </plurals>
   <string name="duplicate_notif_complete_title">Deteksi duplikat selesai</string>
   <string name="duplicate_notif_start">Memulai deteksi duplikat</string>
-  <string name="duplicate_processing">Mendeteksi duplikat…</string>
+  <string name="duplicate_processing">Mendeteksi duplikat?</string>
+  <string name="duplicate_sources">Sumber :%s</string>
+  <string name="duplicate_sources_all">Semua halaman</string>
+  <string name="duplicate_sources_many">Sumber %d</string>
   <string name="duplicate_title_score">Judul: %.0f%%</string>
   <string name="duplicate_title_score_nodata">Judul: tidak ada data</string>
   <string name="duplicate_use_artist">Artis</string>
@@ -266,7 +282,7 @@
   </string-array>
   <string name="duplicate_use_sensitivity">Sensitivitas</string>
   <string name="duplicate_use_title">Judul</string>
-  <string name="duplicate_wait_index">Mengindeks…</string>
+  <string name="duplicate_wait_index">Mengindeks?</string>
   <string name="edit_generic">Rubah</string>
   <string name="empty">Kosong</string>
   <string name="enabled_generic">Diaktifkan</string>
@@ -298,6 +314,10 @@
   <string name="errortype_undefined">Tidak ditentukan</string>
   <string name="exclude">Kecualikan</string>
   <string name="export_answer_yes">Fitur ini TIDAK dibuat untuk memindahkan koleksi Anda ke ponsel lain. Meskipun dapat berfungsi dalam beberapa kasus, sebagian buku Anda mungkin tidak dapat diunduh ulang!</string>
+  <plurals name="export_external_library">
+    <item quantity="one">Ekspor perpustakaan eksternal (%d Buku)</item>
+    <item quantity="other">Ekspor perpustakaan eksternal (%d Buku)</item>
+  </plurals>
   <string name="export_failed">Ekspor gagal</string>
   <string name="export_favs_only">Hanya ekspor favorit</string>
   <plurals name="export_file_bookmarks">
@@ -341,7 +361,7 @@
   <string name="fix_permissions">Perbaiki</string>
   <string name="folder_device_downloads">Folder Unduhan perangkat</string>
   <string name="folder_not_found">Kesalahan: folder induk tidak ditemukan</string>
-  <string name="folder_other">Pilih folder…</string>
+  <string name="folder_other">Pilih folder?</string>
   <string name="folder_undefined">Kesalahan: folder induk tidak terdefinisi</string>
   <string name="freeze">tombol Jeda</string>
   <string name="gallery_add_remove_chapters">Tambah &amp; hapus bab</string>
@@ -407,6 +427,7 @@
   <string name="groups_dynamic">Pencarian tersimpan</string>
   <string name="groups_flat">Semua buku</string>
   <string name="groups_folders">Folder</string>
+  <string name="groups_lrr">LANraragi</string>
   <string name="help_generic">Bantuan</string>
   <string name="help_page_slider">Anda dapat menjelajah lebih cepat dengan menggeser nomor halaman</string>
   <string name="help_search">Cari apa saja: judul, artis, tag\nbahkan kode peluncuran juga!</string>
@@ -416,9 +437,9 @@
   <string name="help_web_hires_eh_account">Untuk mengunduh gambar resolusi tinggi, Anda perlu menggunakan atau membuat akun e-Hentai</string>
   <string name="help_web_incomplete_exh_credentials">Kredensial tidak lengkap, silakan masuk kembali. Jika masalah tetap berlanjut, pertimbangkan untuk mengakses situs dari negara lain atau membuat akun baru.</string>
   <string name="help_web_invalid_exh_credentials">Kredensial tidak valid, silakan masuk kembali</string>
-  <string name="image_extracting">Mengekstrak gambar…</string>
+  <string name="image_extracting">Mengekstrak gambar?</string>
   <string name="image_not_found">Gambar tidak ditemukan</string>
-  <string name="image_streaming">Streaming gambar…</string>
+  <string name="image_streaming">Streaming gambar?</string>
   <string name="import_app_folder">Anda tidak dapat memilih folder aplikasi sebagai folder eksternal, silakan pilih folder lain</string>
   <plurals name="import_bookmarks_found">
     <item quantity="one">%d bookmark valid ditemukan</item>
@@ -499,9 +520,9 @@
   <string name="import_streamed">Impor sebagai buku streaming</string>
   <string name="import_title">Impor metadata</string>
   <string name="import_unexpected">Proses impor berhenti secara tidak terduga</string>
-  <string name="importing_downloads">Mengimpor unduhan…</string>
+  <string name="importing_downloads">Mengimpor unduhan?</string>
   <string name="importing_library">Mengimpor Perpustakaan</string>
-  <string name="importing_metadata">Mengimpor metadata…</string>
+  <string name="importing_metadata">Mengimpor metadata?</string>
   <string name="information_help">Informasi</string>
   <string name="invalid_selection_generic">pilihan tidak valid</string>
   <string name="invert_queue">Balikan antrian</string>
@@ -561,6 +582,10 @@
   <string name="logs_open">Buka log</string>
   <string name="logs_share">Bagikan log</string>
   <string name="logs_title">Log terbaru</string>
+  <string name="lrr_offline">Server LRR OFFLINE</string>
+  <string name="lrr_online">Server LRR Aktif</string>
+  <string name="lrr_pending">Server LRR : Status menunggu</string>
+  <string name="lrr_server_extracting">Server LRR sedang meng-ekstrak...</string>
   <string name="malformed_url">Kesalahan: URL tidak valid</string>
   <string name="mass_delete_action">Hapus massal</string>
   <string name="mass_delete_confirm">Saya tahu apa yang saya lakukan</string>
@@ -620,7 +645,7 @@
   <string name="merge_delete_after_merging">Hapus buku-buku ini setelah penggabungan</string>
   <string name="merge_fail">Konten gagal digabungkan</string>
   <string name="merge_merge">Gabungkan</string>
-  <string name="merge_progress">Menggabungkan buku…</string>
+  <string name="merge_progress">Menggabungkan buku?</string>
   <string name="merge_split">Pisahkan</string>
   <string name="merge_success">Konten berhasil digabungkan</string>
   <string name="merge_use_book_title">Buat satu bab per buku</string>
@@ -632,7 +657,7 @@
   <string name="meta_remove_all_type_confirm">Hapus semua metadata %s dari buku yang dipilih?</string>
   <string name="meta_rename_new_name">Nama baru</string>
   <string name="meta_rename_new_rule">Ingat untuk unduhan berikutnya</string>
-  <string name="meta_replace_with">Ganti dengan…</string>
+  <string name="meta_replace_with">Ganti dengan?</string>
   <string name="meta_rule_source">Sumber</string>
   <string name="meta_rule_target">Target</string>
   <string name="meta_rule_wildcard">Jika target memiliki wildcard, sumber juga harus memiliki wildcard</string>
@@ -725,6 +750,7 @@
   <string name="open_drawer">Buka panel</string>
   <string name="open_folder">Buka folder</string>
   <string name="open_settings">Buka pengaturan</string>
+  <string name="original">Original</string>
   <plurals name="page">
     <item quantity="one">Laman</item>
     <item quantity="other">Laman</item>
@@ -757,6 +783,7 @@
   <string name="personalDataStatement1">PERNYATAAN PRIVASI DATA PRIBADI\n\nHentoid adalah perangkat lunak gratis dan sumber terbuka yang dikelola oleh Komunitas Hentoid (bergabunglah dengan kami di Discord, lihat tautan di atas)</string>
   <string name="personalDataStatement2">Hentoid mengumpulkan data pribadi berikut dan mengirimkannya ke Google untuk diproses melalui pustaka Firebase:\n  - ID sesi\n  - Alamat IP</string>
   <string name="personalDataStatement3">Data yang disebutkan di atas akan dihapus dari sistem aktif dan cadangan Firebase dalam waktu 180 hari (lihat https://firebase.google.com/support/privacy/ untuk detail lebih lanjut)\n\nTidak ada data pribadi lain yang dikumpulkan maupun dikirim ke pihak lain.</string>
+  <string name="picture_generic">Gambar</string>
   <string name="pin_current">Masukin PIN</string>
   <string name="pin_explanation">Kunci Aplikasi mencegah penggunaan aplikasi ini tanpa izin dengan mewajibkan PIN 4 digit atau verifikasi biometrik saat aplikasi dibuka</string>
   <string name="pin_lock_on_restore">Kunci saat dipulihkan\ndari latar belakang</string>
@@ -772,7 +799,7 @@
   <string name="primary_library">Perpustakaan utama</string>
   <string name="primary_library_subtitle">Unduhan</string>
   <string name="process_limit">Tidak dapat memproses lebih dari 1000 buku sekaligus</string>
-  <string name="purge_progress">Membersihkan…</string>
+  <string name="purge_progress">Membersihkan?</string>
   <string name="queue_add_bottom">Tambahkan ke bawah</string>
   <string name="queue_add_top">Tambahkan ke atas</string>
   <plurals name="queue_bottom_bar_errors">
@@ -792,7 +819,10 @@
   <string name="queue_paused">Antrian dijeda</string>
   <string name="queue_preparing">Menyiapkan unduhan</string>
   <string name="queue_queue_tab">dalam proses</string>
+  <string name="range_caption">Sintaks tersedia : 1-5 / 1;3;8 / 1-2;5-7</string>
   <string name="range_check">Nilai harus berada antara %1$d dan %2$d</string>
+  <string name="range_download_prompt">Rentang untuk di download</string>
+  <string name="range_process_prompt">Rentang untuk diproses</string>
   <string name="rating_help">Penilaian buku</string>
   <string name="read_log">Baca log</string>
   <string name="reader_two_pages_mode">Mode dua halaman (buku)</string>
@@ -812,7 +842,7 @@
     <item quantity="other">%d buku yang dipilih disimpan di perpustakaan eksternal dan tidak dapat diunduh ulang\nBuku-buku tersebut akan diabaikan.</item>
   </plurals>
   <string name="redownload_first_error">Kesalahan pertama: %s</string>
-  <string name="redownload_generating_log_file">Membuat berkas log…</string>
+  <string name="redownload_generating_log_file">Membuat berkas log?</string>
   <string name="redownload_limit">Tidak dapat mengunduh ulang lebih dari 1000 buku sekaligus</string>
   <string name="redownload_nocando">Buku yang dipilih tidak memenuhi syarat untuk diunduh ulang maupun diperbarui</string>
   <string name="redownload_open_log">Buka log kesalahan</string>
@@ -826,14 +856,14 @@
   </plurals>
   <string name="redownloaded_updating_webview">Webview sedang di update saat ini, tidak bisa mengunduh ulang saat ini.</string>
   <string name="refresh_allow_write">Mohon izinkan aplikasi untuk menyimpan data di perangkat</string>
-  <string name="refresh_auto_processing">Menyegarkan otomatis perpustakaan eksternal (%1$d/%2$d)</string>
+  <string name="refresh_auto_processing">Menyegarkan otomatis perpustakaan eksternal (%d/%d)</string>
   <string name="refresh_caption">Segarkan data perpustakaan secara otomatis dengan memindai ulang berkas dan folder.</string>
   <string name="refresh_location_external">Perpustakaan eksternal</string>
   <string name="refresh_location_internal">Perpustakaan utama (semua)</string>
   <string name="refresh_location_internal_1">Perpustakaan utama 1</string>
   <string name="refresh_location_internal_2">Perpustakaan utama 2</string>
   <string name="refresh_options">Opsi pembersihan</string>
-  <string name="refresh_options_remove">Hapus folder yang…</string>
+  <string name="refresh_options_remove">Hapus folder yang?</string>
   <string name="refresh_options_remove_1">Hapus folder yang tidak memiliki berkas JSON (disarankan)</string>
   <string name="refresh_options_remove_2">Hapus folder yang tidak memiliki gambar yang telah diunduh</string>
   <string name="refresh_options_remove_or">atau</string>
@@ -853,12 +883,12 @@
   <string name="refresh_step3">Memindai perpustakaan buku (%1$d / %2$d)</string>
   <string name="refresh_step3_init">Memindai perpustakaan buku</string>
   <string name="refresh_step3_nomax">Memindai perpustakaan buku (%1$d)</string>
-  <string name="refresh_step4_init">Mengimpor antrian…</string>
+  <string name="refresh_step4_init">Mengimpor antrian...</string>
   <string name="refresh_title">Segarkan lokasi</string>
   <string name="remove_generic">Hapus</string>
-  <string name="remove_thumb_progress">Menghapus thumbnail sampul…</string>
-  <string name="renaming_progress">Mengganti nama berkas…</string>
-  <string name="reorder_progress">Mengatur ulang halaman…</string>
+  <string name="remove_thumb_progress">Menghapus thumbnail sampul...</string>
+  <string name="renaming_progress">Mengganti nama berkas?</string>
+  <string name="reorder_progress">Mengatur ulang halaman?</string>
   <string name="reset">Mulai ulang</string>
   <string name="resize_method_1">Maks. % dari dimensi layar</string>
   <string name="resize_method_1_prompt">% dari dimensi layar</string>
@@ -878,7 +908,7 @@
   <string name="revive_updating_webview">WebView sedang diperbarui, belum dapat memulihkan unduhan</string>
   <string name="revive_wait">Harap tetap berada di layar ini selama unduhan Anda sedang dipulihkan</string>
   <string name="search_and">DAN</string>
-  <string name="search_bookid_label">Cari \'%s\' di…</string>
+  <string name="search_bookid_label">Cari \'%s\' di?</string>
   <plurals name="search_button">
     <item quantity="one">%s Hasil ditemukan</item>
     <item quantity="other">%s Hasil ditemukan</item>
@@ -887,7 +917,7 @@
   <string name="search_entry_not_found">Tidak ada di sini, silakan unduh terlebih dahulu.</string>
   <string name="search_location">Lokasi</string>
   <string name="search_location_entries_1">Semua lokasi</string>
-  <string name="search_or">ATAU</string>
+  <string name="search_or">Atau</string>
   <string name="search_prompt">Cari %s</string>
   <string name="search_select_a_filter">Pilih filter</string>
   <string name="search_type">tipe</string>
@@ -928,11 +958,11 @@
   <string name="split_delete_after_splitting">Hapus bab-bab ini setelah pemisahan</string>
   <string name="split_fail">Konten gagal dipisahkan</string>
   <string name="split_no_chapters">Belum ada bab yang dibuat :-(</string>
-  <string name="split_progress">Memisahkan buku…</string>
+  <string name="split_progress">Memisahkan buku?</string>
   <string name="split_select_help">Tekan dan seret untuk memilih\nSetiap bab yang dipilih akan membuat satu buku baru</string>
   <string name="split_success">Konten berhasil dipisahkan</string>
   <string name="starting_download">Memulai unduhan</string>
-  <string name="starting_import">Memulai impor…</string>
+  <string name="starting_import">Memulai impor?</string>
   <string name="step_complete_download">Menyelesaikan unduhan</string>
   <string name="step_encode_animation">Menyiapkan animasi</string>
   <string name="step_fetch_img">Mengunduh gambar</string>
@@ -945,7 +975,7 @@
   <string name="step_start_download">Antrian unduhan dimulai!</string>
   <string name="step_wait_purge">Menunggu pengosongan selesai</string>
   <string name="stop">Berhenti</string>
-  <string name="storage_action_change">Ubah lokasi…</string>
+  <string name="storage_action_change">Ubah lokasi?</string>
   <string name="storage_action_merge_to_1">Gabungkan ke Lokasi 1</string>
   <string name="storage_action_remove">Lepaskan</string>
   <string name="storage_archive">Arsip (CBZ)</string>
@@ -984,7 +1014,7 @@
   </plurals>
   <string name="stream_limit">Tidak dapat mengalihkan lebih dari 1000 buku ke streaming sekaligus</string>
   <string name="stream_missing_webview">Streaming dibatalkan, WebView tidak tersedia</string>
-  <string name="stream_progress">Streaming…</string>
+  <string name="stream_progress">Streaming?</string>
   <string name="stream_updating_webview">Streaming dibatalkan, WebView sedang diperbarui</string>
   <string name="streamed_help">Buku streaming</string>
   <string name="tag_completed">Selesai</string>
@@ -1011,26 +1041,50 @@
   <string name="title_activity_storage">Pengaturan penyimpanan</string>
   <string name="title_startup">Startup</string>
   <string name="title_startup_complete">Startup selesai</string>
-  <string name="title_startup_progress">Memulai…</string>
+  <string name="title_startup_progress">Memulai?</string>
   <string name="title_submenu_content">Konten</string>
   <string name="title_submenu_library">Perpustakaan saya</string>
   <string name="title_submenu_settings">Fitur lanjutan</string>
   <string name="torrent_dl_fail">Gagal mengunduh torrent: %s</string>
-  <string name="lossless_generic">lossless</string>
-  <string name="lossy_generic">lossy</string>
+  <string name="transcode_encoder_avif">AVIF</string>
+  <string name="transcode_encoder_jpeg">JPEG</string>
+  <string name="transcode_encoder_jpegli">JPEGLI</string>
+  <string name="transcode_encoder_jxl_lossless">JXL (lossless)</string>
+  <string name="transcode_encoder_jxl_lossy">JXL (lossy)</string>
+  <string name="transcode_encoder_png">PNG</string>
+  <string name="transcode_encoder_webp_lossless">WEBP (lossless)</string>
+  <string name="transcode_encoder_webp_lossy">WEBP (lossy)</string>
   <string name="transcode_method_1">Encoder yang sama untuk semua gambar</string>
   <string name="transcode_method_2">Bedakan gambar lossy dan lossless</string>
   <string name="transform">Transformasi</string>
+  <string name="transform_all_pages">Semua halaman</string>
+  <string name="transform_animations">Animasi</string>
   <string name="transform_complete">Transformasi selesai</string>
   <plurals name="transform_complete_details">
     <item quantity="one">%d gambar berhasil ditransformasi</item>
     <item quantity="other">%d gambar berhasil ditransformasi</item>
   </plurals>
+  <string name="transform_download_settings">Pengaturan unduhan</string>
+  <string name="transform_encoder">Encoder (%s)</string>
+  <string name="transform_error">Terjadi kesalahan - Tidak bisa merubah dengan pengaturan dan berkas yang ada</string>
+  <string name="transform_images">Foto</string>
   <string name="transform_limit">Tidak dapat mentransformasi lebih dari 1000 buku sekaligus</string>
+  <string name="transform_lock_values">tetapkan maksimal parameter</string>
+  <string name="transform_media">Rubah format media</string>
   <string name="transform_pics">Transformasi gambar</string>
   <string name="transform_progress">Mentransformasi gambar</string>
+  <string name="transform_range">Jangka</string>
+  <string name="transform_range_change">Rubah</string>
+  <string name="transform_resize">Rubah ukuran</string>
+  <string name="transform_resize_enable">Rubah ukuran media</string>
+  <string name="transform_resize_pics">Ubah ukuran gambar</string>
+  <string name="transform_resizing">Ubah ukuran</string>
+  <string name="transform_skip_transformed_pics">Lewati gambar yang telah dirubah</string>
   <string name="transform_start">Mentransformasi gambar</string>
+  <string name="transform_transcoding">Transkode</string>
+  <string name="transform_unlock_values">Buka batasan nominal</string>
   <string name="transform_unsupported">Transformasi tidak didukung</string>
+  <string name="transformed">Terubah</string>
   <string name="u_byte">bytes</string>
   <string name="u_gigabyte">GB</string>
   <string name="u_kilobyte">KB</string>
@@ -1077,10 +1131,14 @@
   <string name="web_back">Kembali</string>
   <string name="web_bookmarks">Bookmark</string>
   <string name="web_download">Unduh</string>
+  <string name="web_download_image">Unduh 1 Gambar</string>
   <string name="web_forward">Maju</string>
   <string name="web_gallery">Kembali ke halaman galeri terakhir</string>
   <string name="web_home">Kembali ke perpustakaan</string>
+  <string name="web_long_tap_actions_notice">ps : Pengaturan ini dapat dirubah dari menu pengaturan aplikasi</string>
+  <string name="web_long_tap_actions_title">Pilih aksi tekan lama</string>
   <string name="web_open_ext_browser">Peramban eksternal</string>
+  <string name="web_range_download_prompt">Rentang halaman galeri untuk di unduh  (e.g. 1-5 / 1;3;8 / 1-2;5-7)</string>
   <string name="web_refresh_stop">Segarkan/hentikan</string>
   <string name="web_storage_permission_denied">Izin penyimpanan ditolak, tidak dapat menggunakan pengunduh</string>
   <string name="web_target_page_outside_restricted_domains">Host %s di luar domain yang dibatasi</string>
