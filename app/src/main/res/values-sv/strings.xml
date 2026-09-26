@@ -94,6 +94,7 @@
     </plurals>
     <string name="book_launchcode">Kärnvapenkod: %s</string>
     <string name="book_list_loading_failed">Inläsning av boklista misslyckades</string>
+    <string name="book_loaded">Bok inläst :</string>
     <string name="book_prefs">Bokinställningar</string>
     <plurals name="book_progress">
         <item quantity="one">%1$d / %2$d bok</item>
@@ -136,6 +137,10 @@
     <string name="category_undefined">Odefinierad</string>
     <string name="category_uploader">Uppladdare</string>
     <string name="changelog">Ändringslogg</string>
+    <plurals name="chapter">
+        <item quantity="one">Kapitel</item>
+        <item quantity="other">Kapitel</item>
+    </plurals>
     <string name="chapter_move_failed">Kunde inte flytta kapitel</string>
     <string name="chapter_toggle_failed">Kunde inte växla kapitel vid sida %d</string>
     <string name="chapters_remove_failed">Kunde inte ta bort kapitel</string>
@@ -148,12 +153,8 @@
     <string name="close_drawer">Stäng låda</string>
     <string name="confirm">Bekräfta</string>
     <string name="confirm_cancel_all">Avbryt hela kön?</string>
-    <plurals name="confirm_cancel_all_errors" tools:ignore="MissingQuantity">
-        <item quantity="other">Avbryt alla %d böcker med fel?</item>
-    </plurals>
-    <plurals name="confirm_redownload_all" tools:ignore="MissingQuantity">
-        <item quantity="other">Ladda ner pånytt %d föremål?</item>
-    </plurals>
+    <string name="confirm_cancel_all_errors">Avbryt alla %d böcker med fel?</string>
+    <string name="confirm_redownload_all">Ladda ner pånytt %d föremål?</string>
     <string name="content_not_found">Fel - innehåll kunde inte hittas</string>
     <string name="content_removal_failed">Innehållsborttagning misslyckades</string>
     <string name="contents_detected">Hentoid har upptäckt ett existerande bibliotek på den här platsen.\nVill du importera det här biblioteket\?</string>
@@ -185,13 +186,16 @@
         <item quantity="one">%d grupp</item>
         <item quantity="other">%d grupper</item>
     </plurals>
+    <string name="device">Enhet</string>
     <string name="dialog_prompt">Välj en mapp</string>
     <string name="dimensions_warning">Inställningarna du valde kommer att skapa bilder med väldigt stora dimensioner. Är du säker på att detta är vad du vill?</string>
+    <string name="disable_long_tap">Stäng av långt tryck</string>
     <string name="disabled_generic">Inaktiverad</string>
     <string name="display">Visning</string>
     <string name="display_artists">Konstnärer</string>
     <string name="display_groups">Grupper</string>
     <string name="display_groups_title">Visar grupper</string>
+    <string name="dl_lrr">Ladda ner från LRR</string>
     <string name="download_canceled">Nerladdning avbruten - bok otillgänglig online</string>
     <string name="download_canceled_merged">Nerladdning avbruten - åtminstone ett kapitel är otillgängligt online</string>
     <plurals name="download_confirm">
@@ -238,6 +242,7 @@
     <string name="duplicate_empty_no_result">Inga dubbletter hittades</string>
     <string name="duplicate_find">Detekterar dubblettböcker</string>
     <string name="duplicate_find_action">Hitta dubbletter</string>
+    <string name="duplicate_ignore">Ignorera</string>
     <string name="duplicate_ignore_chapters">Ignorera kapitel och uppföljare</string>
     <string name="duplicate_in_library">I bibliotek</string>
     <string name="duplicate_in_queue">I kö</string>
@@ -247,6 +252,10 @@
         <item quantity="one">%d föremål kvar</item>
         <item quantity="other">%d föremål kvar</item>
     </plurals>
+    <string name="duplicate_metadata">Metadata: </string>
+    <string name="duplicate_metadata_popup_minus">Saknade värden:</string>
+    <string name="duplicate_metadata_popup_plus">Ytterligare värden: %s</string>
+    <string name="duplicate_metadata_popup_same">Identiska värden: %s</string>
     <plurals name="duplicate_notif_complete_desc">
         <item quantity="one">%d dubblett hittad</item>
         <item quantity="other">%d dubbletter hittade</item>
@@ -254,6 +263,9 @@
     <string name="duplicate_notif_complete_title">Dubblett detektering komplett</string>
     <string name="duplicate_notif_start">Startar dubblett detektering</string>
     <string name="duplicate_processing">Detekterar dubbletter…</string>
+    <string name="duplicate_sources">Källor :</string>
+    <string name="duplicate_sources_all">Alla</string>
+    <string name="duplicate_sources_many">%d källor</string>
     <string name="duplicate_title_score">Titel: %.0f%%</string>
     <string name="duplicate_title_score_nodata">Titel: ingen data</string>
     <string name="duplicate_use_artist">Konstnär</string>
@@ -298,6 +310,10 @@
     <string name="errortype_undefined">Odefinierad</string>
     <string name="exclude">Exkludera</string>
     <string name="export_answer_yes">Den här funktionen gjordes inte för att låta dig överföra din samling till en annan telefon. Det fungerar i vissa fall men några av dina böcker kanske blir omöjliga att åternerladda!</string>
+    <plurals name="export_external_library">
+        <item quantity="one">Exportera externt bibliotek (%d bok)</item>
+        <item quantity="other">Exportera externt bibliotek (%d böcker)</item>
+    </plurals>
     <string name="export_failed">Exporten misslyckades</string>
     <string name="export_favs_only">Exportera endast favoriter</string>
     <plurals name="export_file_bookmarks">
@@ -407,6 +423,7 @@
     <string name="groups_dynamic">Sparade sökningar</string>
     <string name="groups_flat">Alla böcker</string>
     <string name="groups_folders">Mappar</string>
+    <string name="groups_lrr">LANraragi</string>
     <string name="help_generic">Hjälp</string>
     <string name="help_page_slider">Du kan söka fortare genom att bläddra sidnummer</string>
     <string name="help_search">Sök vadsom: titel, konstnär, etikett\noch kärnvapenkod också!</string>
@@ -563,6 +580,12 @@
     <string name="logs_open">Öppna logg</string>
     <string name="logs_share">Dela logg</string>
     <string name="logs_title">Senaste loggar</string>
+    <string name="lossless_generic">förlustfri</string>
+    <string name="lossy_generic">förlustbenägen</string>
+    <string name="lrr_offline">LRR-server OFFLINE</string>
+    <string name="lrr_online">LRR-server ONLINE</string>
+    <string name="lrr_pending">LRR-server : status avvaktar (pending)</string>
+    <string name="lrr_server_extracting">LRR-server packar upp…</string>
     <string name="malformed_url">Fel - Missbildad URL</string>
     <string name="mass_delete_confirm">Jag vet vad jag gör</string>
     <string name="mass_external_tip">Notera : Externa böcker kommer tas bort av den här handlingen</string>
@@ -726,6 +749,7 @@
     <string name="open_drawer">Öppna låda</string>
     <string name="open_folder">Öppna mapp</string>
     <string name="open_settings">Öppna inställningar</string>
+    <string name="original">Original</string>
     <plurals name="page">
         <item quantity="one">sida</item>
         <item quantity="other">sidor</item>
@@ -758,6 +782,7 @@
     <string name="personalDataStatement1">SEKRETESSINFORMATION ANGÅENDE PERSONUPPGIFTER\n\nHentoid är en gratis och öppenkällkodsprogramvara underhållen av Hentoid-gemenskapen (gå med i vår Discord - se länk ovanför)</string>
     <string name="personalDataStatement2">Hentoid samlar in följande personliga data och skickar den till Google för behandling genom Firebasebiblioteket:\n  - Sessions-ID\n  - IP-address</string>
     <string name="personalDataStatement3">Ovannämnda datan tas bort från Firebases körande samt backupsystem inom 180 dagar (se https://firebase.google.com/support/privacy/ för fler detaljer)\n\nIngen annan personlig data samlas varken in eller skickas till någon annan part.</string>
+    <string name="picture_generic">Bild</string>
     <string name="pin_current">Mata in nuvarande PIN-kod</string>
     <string name="pin_explanation">Applås förhindrar obehörig användning av appen genom att begära en 4-siffrig PIN-kod eller en biometrikontroll innan åtkomst beviljas</string>
     <string name="pin_lock_on_restore">Lås vid återställande\nfrån bakgrund</string>
@@ -793,7 +818,10 @@
     <string name="queue_paused">Kö pausad</string>
     <string name="queue_preparing">Förbereder nedladdning</string>
     <string name="queue_queue_tab">Pågående</string>
+    <string name="range_caption">Tillgänglig syntax : 1-5 / 1;3;8 / 1-2;5-7</string>
     <string name="range_check">Värdet måste vara mellan %1$d och %2$d</string>
+    <string name="range_download_prompt">Omfång att ladda ner</string>
+    <string name="range_process_prompt">Omfång att behandla</string>
     <string name="rating_help">Bokbetyg</string>
     <string name="read_log">Läs logg</string>
     <string name="reader_two_pages_mode">Tvåsidorsläge (bok)</string>
@@ -1017,21 +1045,34 @@
     <string name="title_submenu_library">Mitt bibliotek</string>
     <string name="title_submenu_settings">Avancerat</string>
     <string name="torrent_dl_fail">Nerladdning av torrent misslyckades: %s</string>
-    <string name="lossless_generic">förlustfri</string>
-    <string name="lossy_generic">förlustbenägen</string>
     <string name="transcode_method_1">Samma kodare för alla bilder</string>
     <string name="transcode_method_2">Särskilj förlustbenägna kontra förlustfria bilder</string>
     <string name="transform">Transformera</string>
+    <string name="transform_all_pages">Samtliga sidor</string>
+    <string name="transform_animations">animeringar</string>
     <string name="transform_complete">Transformation färdig</string>
     <plurals name="transform_complete_details">
         <item quantity="one">%d bild transformerad framgångsrikt</item>
         <item quantity="other">%d bilder transformerade framgångsrikt</item>
     </plurals>
+    <string name="transform_download_settings">Nerladdningsinställningar</string>
+    <string name="transform_encoder">Kodare (%s)</string>
+    <string name="transform_error">Fel – Kan inte transformera med nuvarande inställningar och filer</string>
+    <string name="transform_images">bilder</string>
     <string name="transform_limit">Kan inte transformera fler än 1000 böcker samtidigt</string>
+    <string name="transform_lock_values">Lås värdetak</string>
+    <string name="transform_media">Transformera media</string>
     <string name="transform_pics">Transformera bilder</string>
     <string name="transform_progress">Transformerar bilder</string>
+    <string name="transform_range">Omfång</string>
+    <string name="transform_range_change">Ändra</string>
+    <string name="transform_resize">Ändra storlek</string>
+    <string name="transform_resize_enable">Byt storlek på medium</string>
+    <string name="transform_skip_transformed_pics">Skippa transformerade bilder</string>
     <string name="transform_start">Transformera bilder</string>
+    <string name="transform_unlock_values">Lås upp värdetak</string>
     <string name="transform_unsupported">Transformation stöds ej</string>
+    <string name="transformed">Transformerad</string>
     <string name="u_byte">bitar</string>
     <string name="u_gigabyte">GB</string>
     <string name="u_kilobyte">KB</string>
@@ -1078,9 +1119,12 @@
     <string name="web_back">Tillbaka</string>
     <string name="web_bookmarks">Bokmärken</string>
     <string name="web_download">Ladda ner</string>
+    <string name="web_download_image">Ladda ner enskild bild</string>
     <string name="web_forward">Framåt</string>
     <string name="web_gallery">Tillbaka till senaste gallerisida</string>
     <string name="web_home">Tillbaka till biblioteket</string>
+    <string name="web_long_tap_actions_notice">Notera : Dessa inställningar kan ändras senare via inställningsskärmen</string>
+    <string name="web_long_tap_actions_title">Välj vad som händer vid långt tryck</string>
     <string name="web_open_ext_browser">Extern webbläsare</string>
     <string name="web_refresh_stop">Fräscha upp/stoppa</string>
     <string name="web_storage_permission_denied">Lagringstillstånd nekat - får inte använda nerladdaren</string>
