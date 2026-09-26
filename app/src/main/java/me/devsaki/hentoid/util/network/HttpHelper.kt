@@ -987,8 +987,9 @@ class UriParts(uri: String, lowercase: Boolean = false) {
 
     private fun parseQueryArgs(): Map<String, String> {
         val result: MutableMap<String, String> = HashMap()
-        query.split('&').forEach {
-            val args = it.split('=')
+        query.split('&').forEach { q ->
+            val args = q.split('=')
+                .map { URLDecoder.decode(it, "UTF-8") }
             result[args[0]] = if (args.size > 1) args[1] else ""
         }
         return result

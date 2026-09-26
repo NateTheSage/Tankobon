@@ -33,6 +33,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.IOException
 import java.io.OutputStream
+import java.net.URLDecoder
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -751,7 +752,8 @@ fun getArchivedFileName(archiveUri: String, fileUri: String): String {
     return if (uri.authority == BuildConfig.FILECHUNK_AUTHORITY) {
         FileChunkInfo.fromUri(uri).displayName
     } else {
-        fileUri.replace(archiveUri + File.separator, "")
+        val encoded = fileUri.replace(archiveUri + File.separator, "")
+        URLDecoder.decode(encoded, "UTF-8")
     }
 }
 
