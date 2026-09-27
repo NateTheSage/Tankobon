@@ -1032,19 +1032,39 @@ private fun scanFolderImages(
 private fun mapMetadata(recipient: List<ImageFile>, ref: List<ImageFile>) {
     // Clear chapters contained in ref images (their content will be replaced by images from 'recipient')
     ref.mapNotNull { it.linkedChapter }.distinct().forEach { it.clearImageFiles() }
-    // Map refs for faster mapping
-    val refMap = ref.groupBy { it.name }
-    // Copy metadata from ref to recipient images, using name as pivot
+    // Map refs for faster mapping (raw name _and_ numeral value to ease mapping)
+    val refMap: MutableMap<String, ImageFile> = HashMap()
+    ref.forEach {
+        refMap[it.name] = it
+        if (isInteger(it.name)) refMap[it.name.toLong().toString()] = it
+    }
+
+    // Copy metadata from ref to recipient images, using name or numeral value as pivot
     recipient.forEach { img ->
-        refMap[img.name]?.firstOrNull()?.let { rf ->
-            img.apply {
-                url = rf.url
-                pageUrl = rf.pageUrl
-                read = rf.read
-                favourite = rf.favourite
-                isTransformed = rf.isTransformed
-                isCover = rf.isCover
-                chapter = rf.chapter
+        if (refMap.containsKey(img.name)) {
+            refMap[img.name]?.let { rf ->
+                img.apply {
+                    url = rf.url
+                    pageUrl = rf.pageUrl
+                    read = rf.read
+                    favourite = rf.favourite
+                    isTransformed = rf.isTransformed
+                    isCover = rf.isCover
+                    chapter = rf.chapter
+                }
+            }
+        } else if (isInteger(img.name)) {
+            // Try with numeral value
+            refMap[img.name.toLong().toString()]?.let { rf ->
+                img.apply {
+                    url = rf.url
+                    pageUrl = rf.pageUrl
+                    read = rf.read
+                    favourite = rf.favourite
+                    isTransformed = rf.isTransformed
+                    isCover = rf.isCover
+                    chapter = rf.chapter
+                }
             }
         }
     }

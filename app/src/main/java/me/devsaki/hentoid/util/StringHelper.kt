@@ -10,6 +10,7 @@ import java.util.regex.Pattern
 import kotlin.math.min
 
 private val NUMERIC_PATTERN by lazy { Pattern.compile("-?\\d+(\\.\\d+)?") }
+private val INTEGER_PATTERN by lazy { Pattern.compile("-?\\d+") }
 private val STRING_CLEANUP_INVALID_CHARS_PATTERN by lazy { Pattern.compile("[(\\[\\-+?!_~/,:;|.#\"'’=&)\\]]") }
 private val SEPARATOR_PATTERN by lazy { "\\W".toRegex() }
 val LATIN_1: Charset by lazy { Charset.forName("ISO-8859-1") }
@@ -113,14 +114,27 @@ fun isPresentAsWord(toDetect: String, expression: String): Boolean {
     }
 }
 
+
+/**
+ * Determine whether the given string represents en integer value or not
+ * NB : Integer is meant as "non-decimal" and may be a long
+ *
+ * @param str Value to test
+ * @return True if the given value is an integer value (including negative numbers); false if not
+ */
+fun isInteger(str: String): Boolean {
+    return isNumeric(str, true)
+}
+
 /**
  * Determine whether the given string represents a numeric value or not
  *
  * @param str Value to test
  * @return True if the given value is numeric (including negative and decimal numbers); false if not
  */
-fun isNumeric(str: String): Boolean {
-    val m = NUMERIC_PATTERN.matcher(str)
+fun isNumeric(str: String, integerOnly: Boolean = false): Boolean {
+    val m = if (integerOnly) INTEGER_PATTERN.matcher(str)
+    else NUMERIC_PATTERN.matcher(str)
     return m.matches()
 }
 
@@ -286,7 +300,7 @@ fun decode64(encodedString: String?): ByteArray {
  * @param rawString Raw string to encode
  * @return Encoded string
  */
-fun encode64(rawString: String, flags : Int = Base64.DEFAULT): String {
+fun encode64(rawString: String, flags: Int = Base64.DEFAULT): String {
     return Base64.encodeToString(rawString.toByteArray(), flags)
 }
 
@@ -313,7 +327,7 @@ fun isTransposition(referenceCleanup: String, comparisonCleanup: String): Boolea
     return true
 }
 
-fun isRangeChapters(range : String) : Boolean {
+fun isRangeChapters(range: String): Boolean {
     return range.startsWith('c')
 }
 
