@@ -630,6 +630,7 @@ class LibraryActivity : BaseActivity(), LibraryExportDialogFragment.Parent {
                     // Without that handler the view displays with an empty value
                         Handler(Looper.getMainLooper()).postDelayed({
                             invalidateNextQueryTextChange = true
+                            Timber.d("setQuery 1 ${getQuery()}")
                             actionSearchView?.setQuery(getQuery(), false)
                         }, 100)
                     return true
@@ -722,7 +723,8 @@ class LibraryActivity : BaseActivity(), LibraryExportDialogFragment.Parent {
         actionSearchView?.let {
             if (isSearchQueryActive()) {
                 if (getQuery().isNotEmpty()) {
-                    if (!it.isFocusedRecursive) {
+                    if (!it.isFocusedRecursive && !searchSubmitDebouncer.isActive() && !searchLongSubmitDebouncer.isActive()) {
+                        Timber.d("setQuery 2 ${getQuery()}")
                         it.setQuery(getQuery(), false)
                         expandSearchMenu()
                     }

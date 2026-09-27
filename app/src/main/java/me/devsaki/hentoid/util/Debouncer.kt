@@ -15,6 +15,10 @@ class Debouncer<T>(
 ) {
     private var taskJob: Job? = null
 
+    fun isActive(): Boolean {
+        return taskJob?.isActive ?: false
+    }
+
     fun clear() {
         taskJob?.cancel()
     }
