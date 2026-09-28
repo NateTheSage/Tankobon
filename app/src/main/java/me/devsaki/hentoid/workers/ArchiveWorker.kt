@@ -55,6 +55,7 @@ import me.devsaki.hentoid.util.getOrCreateSiteDownloadDir
 import me.devsaki.hentoid.util.getStorageRoot
 import me.devsaki.hentoid.util.image.imageNamesFilter
 import me.devsaki.hentoid.util.network.UriFileRequestBody
+import me.devsaki.hentoid.util.network.getExtensionFromUri
 import me.devsaki.hentoid.util.notification.BaseNotification
 import me.devsaki.hentoid.util.pause
 import me.devsaki.hentoid.util.persistJson
@@ -315,7 +316,7 @@ class ArchiveWorker(context: Context, parameters: WorkerParameters) :
 
         // Create temp archive if there's none
         var tempFolder: File? = null
-        val archiveUri = if (!content.isArchive && !content.isPdf) {
+        val archiveUri = if (!content.isArchive && !content.isPdf) { // Folder
             // Include the JSON so that metadata is not lost when reimporting the book
             val files = listDocumentFiles(context, content.storageUri.toUri())
             if (files.isEmpty()) return false
@@ -357,33 +358,41 @@ class ArchiveWorker(context: Context, parameters: WorkerParameters) :
             // Take the archive itself if the JSON is included
             if (entries.any { it.path.substringAfterLast('/') == JSON_FILE_NAME_V2 }) {
                 content.storageUri.toUri()
-            } else { // Add the JSON if not
-                tempFolder = getOrCreateCacheFolder(context, "tmp" + content.id) ?: return false
-                val tempArchiveUri = copyFile(
-                    context,
-                    archiveUri,
-                    tempFolder,
-                    formatFolderName(content).first + ".zip"
-                ) ?: throw IOException("Couldn't create temp archive file")
+            } else { // If no JSON inside the archive...
+                // Append the JSON to the archive when it's a non-compressed ZIP/CBZ
+                val ext = getExtensionFromUri(archiveUri.toString())
+                if ((ext == "zip" || ext == "cbz") && entries.all { !it.isCompressed }) {
+                    tempFolder = getOrCreateCacheFolder(context, "tmp" + content.id) ?: return false
+                    val tempArchiveUri = copyFile(
+                        context,
+                        archiveUri,
+                        tempFolder,
+                        formatFolderName(content).first + ".zip"
+                    ) ?: throw IOException("Couldn't create temp archive file")
 
-                val archiveStreamer = ArchiveStreamer(
-                    context, tempArchiveUri,
-                    append = true,
-                    removeArchivedFiles = false
-                ) {
-                    globalProgress.setProgress(content.id.toString(), it)
-                    launchProgressNotification()
+                    val archiveStreamer = ArchiveStreamer(
+                        context, tempArchiveUri,
+                        append = true,
+                        removeArchivedFiles = false
+                    ) {
+                        globalProgress.setProgress(content.id.toString(), it)
+                        launchProgressNotification()
+                    }
+                    try {
+                        archiveStreamer.addFile(context, content.jsonUri.toUri(), JSON_FILE_NAME_V2)
+                        // Make sure all files have been processed before continuing
+                        do {
+                            pause(500)
+                        } while (archiveStreamer.queueActive)
+                    } finally {
+                        archiveStreamer.close()
+                    }
+                    tempArchiveUri
+                } else {
+                    // For other formats, don't do anything and upload the original archive as is
+                    // NB : There's no easy way to append files without extracting and archiving everything
+                    content.storageUri.toUri()
                 }
-                try {
-                    archiveStreamer.addFile(context, content.jsonUri.toUri(), JSON_FILE_NAME_V2)
-                    // Make sure all files have been processed before continuing
-                    do {
-                        pause(500)
-                    } while (archiveStreamer.queueActive)
-                } finally {
-                    archiveStreamer.close()
-                }
-                tempArchiveUri
             }
         }
 

@@ -432,6 +432,9 @@ class ZipStream(context: Context, archiveUri: Uri, append: Boolean) : Closeable 
 
     /**
      * Write file record descriptor using STORED mode and ZIP64 structure
+
+     * NB : Will _not_ work to rewrite an existing TOC in an "append" scenario where the existing
+     * files (the ones left untouched) are compressed or have special flags
      */
     fun putStoredRecord(path: String, size: Long, crc: Long) {
         sink.write(FILE)
