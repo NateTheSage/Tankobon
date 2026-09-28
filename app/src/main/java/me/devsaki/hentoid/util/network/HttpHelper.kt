@@ -669,7 +669,7 @@ private fun peekCookies(
             return TextUtils.join("; ", cookielist)
         }
     } catch (e: IOException) {
-        Timber.e(e)
+        Timber.w(e)
     }
     return ""
 }

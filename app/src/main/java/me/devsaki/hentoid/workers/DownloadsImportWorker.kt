@@ -157,7 +157,7 @@ class DownloadsImportWorker(
                 nextOK()
             }
         } catch (e: IOException) {
-            trace(Log.WARN, "ERROR : While loading content @ %s", url)
+            trace(Log.WARN, "ERROR : While loading content @ $url : ${e.message}")
             nextKO(e)
         } catch (_: CloudflareProtectedException) {
             if (hasPassedCf) {
