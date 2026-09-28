@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.devsaki.hentoid.core.HentoidApp
 import me.devsaki.hentoid.database.CollectionDAO
+import me.devsaki.hentoid.database.domains.Content
 import me.devsaki.hentoid.database.domains.SiteBookmark
 import me.devsaki.hentoid.database.domains.SiteHistory
 import me.devsaki.hentoid.enums.Site
@@ -215,6 +216,18 @@ class BrowserViewModel(
         viewModelScope.launch {
             withContext(Dispatchers.IO) {
                 siteHistory.postValue(dao.selectHistory())
+                dao.cleanup()
+            }
+        }
+    }
+
+    fun clearPages(content: Content) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                dao.deleteImageFiles(content.imageList)
+                content.setImageFiles(emptyList())
+                content.qtyPages = 0
+                dao.insertContentCore(content)
                 dao.cleanup()
             }
         }

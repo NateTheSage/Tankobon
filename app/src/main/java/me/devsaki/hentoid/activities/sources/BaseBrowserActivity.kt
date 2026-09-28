@@ -191,9 +191,7 @@ abstract class BaseBrowserActivity : BaseActivity(), CustomWebViewClient.Browser
     private var backCallback: OnBackPressedCallback? = null
 
     private val settingsListener =
-        OnSharedPreferenceChangeListener { _, key: String? ->
-            onSharedPreferenceChanged(key ?: "")
-        }
+        OnSharedPreferenceChangeListener { _, key: String? -> onSettingsChanged(key ?: "") }
 
     private lateinit var viewModel: BrowserViewModel
 
@@ -1195,8 +1193,7 @@ abstract class BaseBrowserActivity : BaseActivity(), CustomWebViewClient.Browser
         currentContent?.apply {
             val prefix = if (isChapters) "c" else ""
             downloadRange = prefix + value
-            setImageFiles(emptyList())
-            qtyPages = 0
+            viewModel.clearPages(this)
         }
         onActionClick()
     }
@@ -2055,9 +2052,9 @@ abstract class BaseBrowserActivity : BaseActivity(), CustomWebViewClient.Browser
      *
      * @param key   Key that has been changed
      */
-    private fun onSharedPreferenceChanged(key: String) {
+    private fun onSettingsChanged(key: String) {
         var reload = false
-        Timber.v("onSharedPreferenceChanged $key")
+        Timber.v("onSettingsChanged $key")
         if (Settings.Key.BROWSER_DL_ACTION == key) {
             downloadIcon =
                 if (Settings.getBrowserDlAction() == DownloadMode.STREAM) R.drawable.selector_download_stream_action else R.drawable.selector_download_action
