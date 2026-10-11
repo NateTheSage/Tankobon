@@ -5,24 +5,15 @@ import me.devsaki.hentoid.enums.Site
 class Hentai2ReadActivity : BaseBrowserActivity() {
 
     companion object {
-        const val GALLERY_PATTERN = "//hentai2read.com/[\\w\\-]+/$"
+        const val GALLERY_PATTERN = "//hentai2read.com/[\\w\\-]+/[\\w\\-]+$"
 
         private const val DOMAIN_FILTER = "hentai2read.com"
-        private val GALLERY_FILTER =
-            arrayOf(GALLERY_PATTERN, GALLERY_PATTERN.replace("$", "[0-9\\.]+/$"))
+        private val GALLERY_FILTER = arrayOf(GALLERY_PATTERN)
         private val REMOVABLE_ELEMENTS =
             arrayOf("div[data-refresh]", ".js-rotating") // iframe[src*=ads]
 
-        private val JS_WHITELIST = arrayOf(DOMAIN_FILTER)
-        private val JS_CONTENT_BLACKLIST = arrayOf(
-            "exoloader",
-            "popunder",
-            "trackingurl",
-            "exo_slider",
-            "exojspop",
-            "data-exo",
-            "exoslider"
-        )
+        //private val JS_WHITELIST = arrayOf(DOMAIN_FILTER)
+        private val JS_CONTENT_BLACKLIST = arrayOf("popunder")
     }
 
 
@@ -35,7 +26,7 @@ class Hentai2ReadActivity : BaseBrowserActivity() {
         client.restrictTo(DOMAIN_FILTER)
         client.addRemovableElements(*REMOVABLE_ELEMENTS)
         client.addJsContentBlacklist(*JS_CONTENT_BLACKLIST)
-        client.adBlocker.addToJsUrlWhitelist(*JS_WHITELIST)
+        //client.adBlocker.addToJsUrlWhitelist(*JS_WHITELIST)
         return client
     }
 }

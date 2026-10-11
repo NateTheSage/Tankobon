@@ -1,15 +1,18 @@
  the ad tag
 "ads"
 "adverts"
+"schemeClicks"
 &abvar=0
+'adblockCounteraction'
+'ads:slot'
 'adsdomain'
 'closead'
-'plu_slider_frame'
 'getPsid'
+'plu_slider_frame'
 _usenativead
-'adblockCounteraction'
 ad-provider
 adMoxyCtrl
+adPick
 ad_popup_force
 ad_trigger_class
 adblock-proxy-super-secret
@@ -26,6 +29,7 @@ analytics_ads_v2
 close ad
 data-ad
 data-exo
+e.situation = "banner init"
 exo_slider
 exodocumentprotocol
 exodynamicparams
@@ -34,10 +38,8 @@ exoloader
 exoslider
 exosrv.com
 exovideoslider
+popunderjs.com
 realsrv.com
 trackingurl
 zfgloadedbanner
 zfgloadedpopup
-"schemeClicks"
-e.situation = "banner init"
-popunderjs.com
