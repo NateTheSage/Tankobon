@@ -27,7 +27,7 @@ import me.devsaki.hentoid.util.network.getOnlineResourceFast
 import me.devsaki.hentoid.util.pause
 import me.devsaki.hentoid.util.rangeToNumbers
 import me.devsaki.hentoid.util.serializeToJson
-import me.devsaki.hentoid.views.HitomiBackgroundWebView
+import me.devsaki.hentoid.views.PrerenderBackgroundWebView
 import org.greenrobot.eventbus.EventBus
 import timber.log.Timber
 import java.util.concurrent.atomic.AtomicBoolean
@@ -37,7 +37,7 @@ private const val DOMAIN = "ltn.gold-usergeneratedcontent.net"
 
 class HitomiParser : BaseImageListParser() {
 
-    private var webview: HitomiBackgroundWebView? = null
+    private var webview: PrerenderBackgroundWebView? = null
 
 
     override fun parseImages(content: Content): List<String> {
@@ -100,7 +100,7 @@ class HitomiParser : BaseImageListParser() {
         val handler = Handler(Looper.getMainLooper())
         if (null == webview) {
             handler.post {
-                this.webview = HitomiBackgroundWebView(getInstance(), Site.HITOMI)
+                this.webview = PrerenderBackgroundWebView(getInstance(), Site.HITOMI)
                 Timber.d(">> loading url $pageUrl")
 
                 this.webview?.apply {

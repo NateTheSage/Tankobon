@@ -21,7 +21,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 private val RETURN_PATTERN by lazy { "\\{[\\s]*return[\\s]+[0-9]+;[\\s]*\\}".toRegex() }
 
-class HitomiBackgroundWebView(context: Context, site: Site) : WebView(context) {
+class PrerenderBackgroundWebView(context: Context, site: Site) : WebView(context) {
     private var client: SingleLoadWebViewClient
 
     init {

@@ -32,8 +32,8 @@ function eval() {
   return new Promise((resolve) => {
     setTimeout(() => {
         if (document.querySelector("$selector") != null) {
-            console.info("resolve OK IMG");
-            $interface.$fun(document.URL, document.querySelector("html").innerHTML);
+            console.info("resolve OK SELECTOR");
+            $interface.$fun(document.URL, document.querySelector("$selector").innerHTML);
             resolve(true);
         } else if (document.querySelector("#pic_container canvas") != null) {
             console.info("resolve OK CANVAS");

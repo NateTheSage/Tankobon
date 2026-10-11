@@ -1,84 +1,92 @@
 package me.devsaki.hentoid.parsers.images
 
-import me.devsaki.hentoid.database.domains.Chapter
+import android.content.Context
+import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import me.devsaki.hentoid.activities.sources.Hentai2ReadActivity
+import me.devsaki.hentoid.core.HentoidApp
 import me.devsaki.hentoid.database.domains.Content
-import me.devsaki.hentoid.database.domains.ImageFile
-import me.devsaki.hentoid.enums.StatusContent
-import me.devsaki.hentoid.parsers.fetchHeaders
-import me.devsaki.hentoid.parsers.urlsToImageFiles
-import me.devsaki.hentoid.util.isNumeric
+import me.devsaki.hentoid.json.sources.h2r.H2RContent
+import me.devsaki.hentoid.util.exception.EmptyResultException
 import me.devsaki.hentoid.util.jsonToObject
-import me.devsaki.hentoid.util.network.getOnlineDocument
-import org.jsoup.nodes.Element
+import me.devsaki.hentoid.util.pause
+import me.devsaki.hentoid.views.WysiwygBackgroundWebView
 import timber.log.Timber
-import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
 
-const val IMAGE_PATH = "https://static.hentaicdn.com/hentai"
+class Hentai2ReadParser : BaseImageListParser() {
+    private var webview: WysiwygBackgroundWebView? = null
 
-class Hentai2ReadParser : BaseChapteredImageListParser() {
-    companion object {
-        @Throws(IOException::class)
-        fun getDataFromScripts(scripts: List<Element>?): H2RInfo? {
-            if (scripts != null) {
-                for (e in scripts) {
-                    if (e.childNodeSize() > 0 && e.childNode(0).toString().contains("'images' :")) {
-                        val jsonStr = e.childNode(0).toString().replace("\n", "").trim { it <= ' ' }
-                            .replace("var gData = ", "").replace("};", "}")
-                        return jsonToObject(jsonStr, H2RInfo::class.java)
+    @OptIn(DelicateCoroutinesApi::class)
+    override fun clear() {
+        GlobalScope.launch(Dispatchers.Main) {
+            webview?.clear()
+            webview = null
+        }
+    }
+
+    private suspend fun initWv(context: Context) {
+        if (null == webview) {
+            withContext(Dispatchers.Main) {
+                webview = WysiwygBackgroundWebView(
+                    context,
+                    Hentai2ReadActivity.Hentai2ReadParseWebClient()
+                )
+            }
+        }
+    }
+
+    suspend fun parseContent(
+        context: Context,
+        url: String,
+        content: Content,
+        updateImages: Boolean
+    ) {
+        parseH2R(context, url)?.update(content, updateImages)
+            ?: throw EmptyResultException("Unable to detect page")
+    }
+
+    @OptIn(DelicateCoroutinesApi::class)
+    override fun parseImages(content: Content): List<String> {
+        val context = HentoidApp.getInstance()
+        val result = ArrayList<String>()
+        progressStart(content)
+        val done = AtomicBoolean(false)
+        GlobalScope.launch(Dispatchers.IO) {
+            val chapters = content.chaptersList
+            chapters.forEachIndexed { index, ch ->
+                parseH2R(context, ch.url)?.let { result.addAll(it.images) }
+                progressPlus((index + 1) * 1f / chapters.size)
+            }
+            done.set(true)
+        }
+        while (!done.get()) pause(250)
+        progressComplete()
+        return result
+    }
+
+
+    suspend fun parseH2R(context: Context, url: String): H2RContent? {
+        initWv(context)
+
+        Timber.d("Loading page : $url")
+        webview?.loadUrlBlocking(url, 0, processHalted, true)?.let { res ->
+            Timber.d("Document loaded !")
+            res.doc?.let { doc ->
+                doc.select("body script").forEach {
+                    var str = it.toString()
+                    if (str.contains("Book\\/Show") || str.contains("Reader\\/Show")) {
+                        val braceFirst = str.indexOf('{')
+                        val braceLast = str.lastIndexOf('}')
+                        str = str.substring(braceFirst, braceLast + 1).replace("\\/", "/")
+                        return jsonToObject(str, H2RContent::class.java)
                     }
                 }
             }
-            return null
         }
-    }
-
-    data class H2RInfo(
-        val title: String,
-        val images: List<String>
-    )
-
-
-    override fun isChapterUrl(url: String): Boolean {
-        val parts = url.split("/")
-        var part = parts[parts.size - 1]
-        if (part.isEmpty()) part = parts[parts.size - 2]
-        return isNumeric(part)
-    }
-
-    override fun getChapterSelector(): ChapterSelector {
-        return ChapterSelector(listOf(".nav-chapters a[href^=$GALLERY_URL_PLACEHOLDER]"))
-    }
-
-    @Throws(Exception::class)
-    override fun parseChapterImageFiles(
-        content: Content,
-        chp: Chapter,
-        targetOrder: Int,
-        headers: List<Pair<String, String>>?,
-        fireProgressEvents: Boolean
-    ): List<ImageFile> {
-        getOnlineDocument(
-            chp.url,
-            headers ?: fetchHeaders(content),
-            content.site.useMobileAgent,
-            content.site.useHentoidAgent,
-            content.site.useWebviewAgent
-        )?.let { doc ->
-            val scripts: List<Element> = doc.select("script")
-            getDataFromScripts(scripts)?.let { info ->
-                val imageUrls = info.images.map { IMAGE_PATH + it }
-                if (imageUrls.isNotEmpty()) return urlsToImageFiles(
-                    imageUrls,
-                    content.downloadRange,
-                    targetOrder,
-                    StatusContent.SAVED,
-                    1000,
-                    chp
-                )
-            } ?: run { Timber.i("Chapter parsing failed for ${chp.url} : no pictures found") }
-        } ?: run {
-            Timber.i("Chapter parsing failed for ${chp.url} : no response")
-        }
-        return emptyList()
+        return null
     }
 }

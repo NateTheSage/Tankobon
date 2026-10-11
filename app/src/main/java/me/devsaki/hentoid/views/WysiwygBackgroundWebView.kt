@@ -9,7 +9,6 @@ import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.core.graphics.createBitmap
-import androidx.documentfile.provider.DocumentFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.devsaki.hentoid.BuildConfig
@@ -111,15 +110,11 @@ class WysiwygBackgroundWebView(
         imageIndex = imgIndex
 
         Timber.v("Loading %d : %s", imgIndex, url)
-        withContext(Dispatchers.Main) {
-            loadUrl(url)
-        }
+        withContext(Dispatchers.Main) { loadUrl(url) }
         var remainingIterations = 6 * 2 // Timeout 6s
         while (!isLoaded.get() && remainingIterations-- > 0 && !killSwitch.get()) pause(500)
         Timber.v("%s with %d iterations remaining", isLoaded.get(), remainingIterations)
-        withContext(Dispatchers.Main) {
-            stopLoading()
-        }
+        withContext(Dispatchers.Main) { stopLoading() }
         if (!isLoaded.get()) return null
         return result
     }

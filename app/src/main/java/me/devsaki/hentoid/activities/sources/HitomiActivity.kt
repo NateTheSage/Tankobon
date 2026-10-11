@@ -228,7 +228,7 @@ class HitomiActivity : BaseBrowserActivity() {
                 }
             }
             for (e in doc.select("head style")) {
-                if (e.data().trim { it <= ' ' }.isNotEmpty()) {
+                if (e.data().trim().isNotEmpty()) {
                     Timber.d("Removing style %s", e.toString())
                     e.remove()
                 }
