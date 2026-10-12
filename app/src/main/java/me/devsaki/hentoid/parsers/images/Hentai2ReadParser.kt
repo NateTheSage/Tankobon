@@ -9,7 +9,12 @@ import kotlinx.coroutines.withContext
 import me.devsaki.hentoid.activities.sources.Hentai2ReadActivity
 import me.devsaki.hentoid.core.HentoidApp
 import me.devsaki.hentoid.database.domains.Content
+import me.devsaki.hentoid.database.domains.ImageFile
+import me.devsaki.hentoid.enums.Site
+import me.devsaki.hentoid.enums.StatusContent
 import me.devsaki.hentoid.json.sources.h2r.H2RContent
+import me.devsaki.hentoid.parsers.urlsToImageFiles
+import me.devsaki.hentoid.util.Settings
 import me.devsaki.hentoid.util.exception.EmptyResultException
 import me.devsaki.hentoid.util.jsonToObject
 import me.devsaki.hentoid.util.pause
@@ -49,16 +54,43 @@ class Hentai2ReadParser : BaseImageListParser() {
             ?: throw EmptyResultException("Unable to detect page")
     }
 
-    @OptIn(DelicateCoroutinesApi::class)
     override fun parseImages(content: Content): List<String> {
+        // We won't use that as parseImageListImpl is overriden directly
+        return emptyList()
+    }
+
+    @OptIn(DelicateCoroutinesApi::class)
+    @Throws(Exception::class)
+    override fun parseImageListImpl(
+        onlineContent: Content,
+        storedContent: Content?
+    ): List<ImageFile> {
         val context = HentoidApp.getInstance()
-        val result = ArrayList<String>()
-        progressStart(content)
+        val result = ArrayList<ImageFile>()
+
+        val coverUrl = onlineContent.coverImageUrl
+        if (coverUrl.isNotEmpty() && Settings.isThumbSeparateFile(Site.HENTAI2READ))
+            result.add(ImageFile.newThumb(coverUrl, StatusContent.SAVED))
+
+        progressStart(onlineContent)
         val done = AtomicBoolean(false)
         GlobalScope.launch(Dispatchers.IO) {
-            val chapters = content.chaptersList
+            val chapters = onlineContent.chaptersList
+            var currentOrder = 1
             chapters.forEachIndexed { index, ch ->
-                parseH2R(context, ch.url)?.let { result.addAll(it.images) }
+                parseH2R(context, ch.url)?.let {
+                    result.addAll(
+                        urlsToImageFiles(
+                            it.images,
+                            onlineContent.downloadRange,
+                            currentOrder,
+                            StatusContent.SAVED,
+                            999,
+                            ch
+                        )
+                    )
+                    currentOrder = result.count() + 1
+                }
                 progressPlus((index + 1) * 1f / chapters.size)
             }
             done.set(true)
@@ -68,8 +100,7 @@ class Hentai2ReadParser : BaseImageListParser() {
         return result
     }
 
-
-    suspend fun parseH2R(context: Context, url: String): H2RContent? {
+    private suspend fun parseH2R(context: Context, url: String): H2RContent? {
         initWv(context)
 
         Timber.d("Loading page : $url")

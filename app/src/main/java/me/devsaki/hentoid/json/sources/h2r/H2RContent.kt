@@ -130,7 +130,7 @@ data class H2RContent(
             if (it.value.lowercase() == "completed") content.completed = true
         }
 
-        val chaps = props.chapters.mapIndexed { index, ch ->
+        val chaps = props.chapters.asReversed().mapIndexed { index, ch ->
             val number = ch.number ?: "${index + 1}"
             Chapter(
                 uniqueId = ch.id.toString(),
