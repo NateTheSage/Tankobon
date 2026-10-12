@@ -7,10 +7,8 @@ import me.devsaki.hentoid.util.network.getOnlineDocument
 import org.jsoup.nodes.Element
 
 class HdPornComicsParser : BaseImageListParser() {
-    companion object {
-        fun parseImages(pages: List<Element>): List<String> {
-            return pages.map { getImgSrc(it) }.map { it.replace("thumbs", "uploads") }
-        }
+    fun parseImages(pages: List<Element>): List<String> {
+        return pages.map { getImgSrc(it) }.map { it.replace("thumbs", "uploads") }
     }
 
     override fun parseImages(content: Content): List<String> {

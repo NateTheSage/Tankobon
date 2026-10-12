@@ -25,24 +25,22 @@ class EdoujinParser : BaseChapteredImageListParser() {
         val images: List<String>?
     )
 
-    companion object {
-        @Throws(IOException::class)
-        fun getDataFromScripts(scripts: List<Element>?): EdoujinInfo? {
-            if (scripts != null) {
-                for (e in scripts) {
-                    if (e.childNodeSize() > 0
-                        && e.childNode(0).toString().contains("\"noimagehtml\"")
-                    ) {
-                        var jsonStr = e.childNode(0).toString()
-                            .replace("\n", "").trim()
-                            .replace("});", "}")
-                        jsonStr = jsonStr.substring(jsonStr.indexOf('{'))
-                        return jsonToObject(jsonStr, EdoujinInfo::class.java)
-                    }
+    @Throws(IOException::class)
+    fun getDataFromScripts(scripts: List<Element>?): EdoujinInfo? {
+        if (scripts != null) {
+            for (e in scripts) {
+                if (e.childNodeSize() > 0
+                    && e.childNode(0).toString().contains("\"noimagehtml\"")
+                ) {
+                    var jsonStr = e.childNode(0).toString()
+                        .replace("\n", "").trim()
+                        .replace("});", "}")
+                    jsonStr = jsonStr.substring(jsonStr.indexOf('{'))
+                    return jsonToObject(jsonStr, EdoujinInfo::class.java)
                 }
             }
-            return null
         }
+        return null
     }
 
 

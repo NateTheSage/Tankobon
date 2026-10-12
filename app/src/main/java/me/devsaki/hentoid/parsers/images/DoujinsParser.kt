@@ -6,10 +6,8 @@ import me.devsaki.hentoid.util.network.getOnlineDocument
 import org.jsoup.nodes.Element
 
 class DoujinsParser : BaseImageListParser() {
-    companion object {
-        fun parseImages(images: List<Element>): List<String> {
-            return images.map { it.attr("data-file") }
-        }
+    fun parseImages(images: List<Element>): List<String> {
+        return images.map { it.attr("data-file") }
     }
 
     override fun parseImages(content: Content): List<String> {
