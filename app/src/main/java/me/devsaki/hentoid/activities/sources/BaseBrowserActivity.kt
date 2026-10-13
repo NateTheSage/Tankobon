@@ -2012,32 +2012,26 @@ abstract class BaseBrowserActivity : BaseActivity(), CustomWebViewClient.Browser
     private fun computeCustomCss(): String {
         if (null == internalCustomCss) {
             val sb = StringBuilder()
-            if (Settings.isBrowserMarkDownloaded || Settings.isBrowserMarkMerged || Settings.isBrowserMarkQueued || Settings.isBrowserMarkBlockedTags) getAssetAsString(
-                assets, "downloaded.css", sb
-            )
-            if (getStartSite() == Site.NHENTAI && Settings.isBrowserNhentaiInvisibleBlacklist) getAssetAsString(
-                assets, "nhentai_invisible_blacklist.css", sb
-            )
-            if (getStartSite() == Site.NHENTAI) getAssetAsString(
-                assets, "nhentai.css", sb
-            )
-            if (getStartSite() == Site.IMHENTAI) getAssetAsString(
-                assets, "imhentai.css", sb
-            )
-            if (getStartSite() == Site.EROMANGA) getAssetAsString(
-                assets, "eromanga-sora.css", sb
-            )
-            if (getStartSite() == Site.HENTAIFOX) getAssetAsString(
-                assets, "hentaifox.css", sb
-            )
-            if (getStartSite() == Site.HIPERDEX) getAssetAsString(
-                assets, "hiperdex.css", sb
-            )
+            if (Settings.isBrowserMarkDownloaded || Settings.isBrowserMarkMerged || Settings.isBrowserMarkQueued || Settings.isBrowserMarkBlockedTags)
+                getAssetAsString(assets, "downloaded.css", sb)
+            if (getStartSite() == Site.NHENTAI && Settings.isBrowserNhentaiInvisibleBlacklist)
+                getAssetAsString(assets, "nhentai_invisible_blacklist.css", sb)
+            if (getStartSite() == Site.NHENTAI)
+                getAssetAsString(assets, "nhentai.css", sb)
+            if (getStartSite() == Site.IMHENTAI)
+                getAssetAsString(assets, "imhentai.css", sb)
+            if (getStartSite() == Site.EROMANGA)
+                getAssetAsString(assets, "eromanga-sora.css", sb)
+            if (getStartSite() == Site.HENTAIFOX)
+                getAssetAsString(assets, "hentaifox.css", sb)
+            if (getStartSite() == Site.HIPERDEX)
+                getAssetAsString(assets, "hiperdex.css", sb)
             if (getStartSite() == Site.PIXIV && Settings.isBrowserAugmented(getStartSite()))
                 getAssetAsString(assets, "pixiv.css", sb)
-            if (getStartSite() == Site.YIFFER) getAssetAsString(
-                assets, "yiffer.css", sb
-            )
+            if (getStartSite() == Site.YIFFER)
+                getAssetAsString(assets, "yiffer.css", sb)
+            if (getStartSite() == Site.HENTAI2READ)
+                getAssetAsString(assets, "h2r.css", sb)
             internalCustomCss = sb.toString()
         }
         return internalCustomCss!!

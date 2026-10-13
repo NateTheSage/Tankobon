@@ -21,7 +21,7 @@ class Hentai2ReadActivity : BaseBrowserActivity() {
     companion object {
         const val H2R_GALLERY = "//hentai2read.com/[\\w\\-]+/[\\w\\-]+$"
 
-        const val H2R_DOMAIN_FILTER = "hentai2read.com"
+        const val H2R_DOMAIN = "hentai2read.com"
         private val GALLERY_FILTER = arrayOf(H2R_GALLERY)
 
         val H2R_CHAPTER = H2R_GALLERY.replace("$", "") + "/[%\\w\\-._]+(/page-[%\\w\\-_]+)?$"
@@ -30,8 +30,10 @@ class Hentai2ReadActivity : BaseBrowserActivity() {
         private val REMOVABLE_ELEMENTS =
             arrayOf("div[data-refresh]", ".js-rotating") // iframe[src*=ads]
 
-        //private val JS_WHITELIST = arrayOf(DOMAIN_FILTER)
+//        private val JS_WHITELIST = arrayOf("/js/ads.js", "consent-", "announcements-","reader-ads-") // First one is a trap :O
+        private val JS_WHITELIST = arrayOf("$H2R_DOMAIN/build/assets", "$H2R_DOMAIN/js")
         private val JS_CONTENT_BLACKLIST = arrayOf("popunder")
+        private val JS_BLACKLIST = arrayOf("/media/spots/")
     }
 
 
@@ -41,10 +43,11 @@ class Hentai2ReadActivity : BaseBrowserActivity() {
 
     override fun createWebClient(): CustomWebViewClient {
         val client = Hentai2ReadWebClient(getStartSite(), GALLERY_FILTER, this)
-        client.restrictTo(H2R_DOMAIN_FILTER)
+        client.restrictTo(H2R_DOMAIN)
         client.addRemovableElements(*REMOVABLE_ELEMENTS)
         client.addJsContentBlacklist(*JS_CONTENT_BLACKLIST)
-        //client.adBlocker.addToJsUrlWhitelist(*JS_WHITELIST)
+        client.adBlocker.addToJsUrlWhitelist(*JS_WHITELIST)
+        client.adBlocker.addToUrlBlacklist(*JS_BLACKLIST)
         return client
     }
 

@@ -1,0 +1,38 @@
+/* Custom style to hide ad space */
+
+/* element containing ad space */
+a.spot-link {
+    height: 0px !important;
+    display: none !important;
+    --ad-room-0: 0px !important;
+    --ad-room-640: 0px !important;
+    --ad-room-737: 0px !important;
+    --ad-room-768: 0px !important;
+    --ad-room-1024: 0px !important;
+    --ad-room-1080: 0px !important;
+    --ad-room-1280: 0px !important;
+}
+
+img.spot-image {
+    height: 0px !important;
+    display: none !important;
+    --ad-room-0: 0px !important;
+    --ad-room-640: 0px !important;
+    --ad-room-737: 0px !important;
+    --ad-room-768: 0px !important;
+    --ad-room-1024: 0px !important;
+    --ad-room-1080: 0px !important;
+    --ad-room-1280: 0px !important;
+}
+
+div[data-refresh] {
+    height: 0px !important;
+    display: none !important;
+    --ad-room-0: 0px !important;
+    --ad-room-640: 0px !important;
+    --ad-room-737: 0px !important;
+    --ad-room-768: 0px !important;
+    --ad-room-1024: 0px !important;
+    --ad-room-1080: 0px !important;
+    --ad-room-1280: 0px !important;
+}

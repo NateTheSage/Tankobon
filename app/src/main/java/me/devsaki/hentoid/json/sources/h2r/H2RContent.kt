@@ -1,7 +1,7 @@
 package me.devsaki.hentoid.json.sources.h2r
 
 import com.squareup.moshi.JsonClass
-import me.devsaki.hentoid.activities.sources.Hentai2ReadActivity.Companion.H2R_DOMAIN_FILTER
+import me.devsaki.hentoid.activities.sources.Hentai2ReadActivity.Companion.H2R_DOMAIN
 import me.devsaki.hentoid.database.domains.Attribute
 import me.devsaki.hentoid.database.domains.AttributeMap
 import me.devsaki.hentoid.database.domains.Chapter
@@ -73,7 +73,7 @@ data class H2RContent(
         content.site = Site.HENTAI2READ
         content.title = meta.title
         content.coverImageUrl = meta.cover
-        val url = "https://$H2R_DOMAIN_FILTER${meta.url}"
+        val url = "https://$H2R_DOMAIN${meta.url}"
         //TODO ?
         //if (chapterId.isNotEmpty()) url += "/$chapterId"
         content.setRawUrl(url)
@@ -88,7 +88,7 @@ data class H2RContent(
                 Attribute(
                     AttributeType.CATEGORY,
                     it.value,
-                    "https://$H2R_DOMAIN_FILTER${meta.type.url}",
+                    "https://$H2R_DOMAIN${meta.type.url}",
                     Site.HENTAI2READ
                 )
             )
@@ -99,7 +99,7 @@ data class H2RContent(
                 Attribute(
                     AttributeType.TAG,
                     it.value,
-                    "https://$H2R_DOMAIN_FILTER${it.url}",
+                    "https://$H2R_DOMAIN${it.url}",
                     Site.HENTAI2READ
                 )
             )
@@ -117,7 +117,7 @@ data class H2RContent(
                     Attribute(
                         attrType,
                         it.value,
-                        "https://$H2R_DOMAIN_FILTER${it.url}",
+                        "https://$H2R_DOMAIN${it.url}",
                         Site.HENTAI2READ
                     )
                 )
@@ -135,7 +135,7 @@ data class H2RContent(
             Chapter(
                 uniqueId = ch.id.toString(),
                 name = ch.title ?: "$chapterStr $number",
-                url = "https://$H2R_DOMAIN_FILTER${ch.url}",
+                url = "https://$H2R_DOMAIN${ch.url}",
                 order = index + 1
             )
         }
