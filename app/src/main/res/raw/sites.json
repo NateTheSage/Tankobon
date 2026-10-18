@@ -72,7 +72,8 @@
       "hasUniqueBookId": true
     },
     "HENTAI2READ": {
-      "galleryHeight": 4
+      "galleryHeight": 4,
+      "useWebviewAgent": false
     },
     "MULTPORN": {
       "galleryHeight": 2,
