@@ -66,6 +66,7 @@ class DuplicateDetailsFragment : Fragment(R.layout.fragment_duplicate_details),
     private val itemAdapter = ItemAdapter<DuplicateItem>()
     private val fastAdapter = FastAdapter.with(itemAdapter)
     private var selectExtension: SelectExtension<DuplicateItem>? = null
+    private val selectedContent = ArrayList<Content>()
 
     // Vars
     private var enabled = true
@@ -223,19 +224,18 @@ class DuplicateDetailsFragment : Fragment(R.layout.fragment_duplicate_details),
         val selectedItems = selectExtension?.selectedItems ?: return
         val selectedCount = selectedItems.size
 
-        val externalCount = selectedItems.mapNotNull { it.content }
-            .count { it.status == StatusContent.EXTERNAL }
-        val streamedCount = selectedItems.mapNotNull { it.content }
-            .count { it.downloadMode == DownloadMode.STREAM }
+        selectedContent.clear()
+        selectedContent.addAll(selectedItems.mapNotNull { it.content })
+
+        val externalCount = selectedContent.count { it.status == StatusContent.EXTERNAL }
+        val streamedCount = selectedContent.count { it.downloadMode == DownloadMode.STREAM }
         val localCount = selectedCount - externalCount - streamedCount
 
         // streamed, external
         activity.get()
             ?.updateSelectionToolbar(selectedCount > 0, localCount, externalCount, streamedCount)
 
-        if (0 == selectedCount) {
-            selectExtension?.selectOnLongClick = true
-        }
+        if (0 == selectedCount) selectExtension?.selectOnLongClick = true
     }
 
     private fun addCustomBackControl() {
@@ -386,14 +386,14 @@ class DuplicateDetailsFragment : Fragment(R.layout.fragment_duplicate_details),
     }
 
     private fun onSelectionToolbarItemClicked(menuItem: MenuItem): Boolean {
-        val items = selectExtension?.selectedItems ?: return true
         when (menuItem.itemId) {
             R.id.action_merge -> {
-                MergeDialogFragment.invoke(
-                    this,
-                    items.mapNotNull { it.content },
-                    true
-                )
+                if (selectedContent.isNotEmpty())
+                    MergeDialogFragment.invoke(
+                        this,
+                        selectedContent,
+                        true
+                    )
             }
         }
         return true
