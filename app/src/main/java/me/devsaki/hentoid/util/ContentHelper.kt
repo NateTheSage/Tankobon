@@ -396,7 +396,7 @@ suspend fun createJson(context: Context, content: Content): DocumentFile? =
 suspend fun persistJson(context: Context, content: Content): Boolean = withContext(Dispatchers.IO) {
     var result = false
     if (content.jsonUri.isNotEmpty()) result = updateJson(context, content)
-    return@withContext if (result) true else (createJson(context, content) != null)
+    return@withContext result || (createJson(context, content) != null)
 }
 
 /**
@@ -1642,8 +1642,8 @@ fun getFlagResourceId(
     content: Content
 ): Int {
     val langAttributes = content.attributeMap[AttributeType.LANGUAGE]
-    if (!langAttributes.isNullOrEmpty()) for (lang in langAttributes) {
-        @DrawableRes val resId = getFlagFromLanguage(context, lang.name)
+    if (!langAttributes.isNullOrEmpty()) for ((_, name) in langAttributes) {
+        @DrawableRes val resId = getFlagFromLanguage(context, name)
         if (resId != 0) return resId
     }
     return 0
@@ -1690,8 +1690,8 @@ fun formatArtistForDisplay(
         )
     } else {
         val allArtists: MutableList<String?> = ArrayList()
-        for (attribute in attributes) {
-            allArtists.add(attribute.name)
+        for ((_, name) in attributes) {
+            allArtists.add(name)
         }
         val artists = TextUtils.join(", ", allArtists)
         return context.getString(R.string.work_artist, artists)
@@ -1714,8 +1714,8 @@ fun formatSeriesForDisplay(
         return ""
     } else {
         val allSeries: MutableList<String?> = ArrayList()
-        for (attribute in seriesAttributes) {
-            allSeries.add(attribute.name)
+        for ((_, name) in seriesAttributes) {
+            allSeries.add(name)
         }
         val series = TextUtils.join(", ", allSeries)
         return context.getString(R.string.work_series, series)

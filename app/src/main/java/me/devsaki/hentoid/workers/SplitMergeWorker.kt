@@ -309,6 +309,7 @@ abstract class BaseSplitMergeWorker(
                 if (isError) {
                     nbErrors = contentList.size
                     this.errorMsg = errorMsg
+                    trace(Log.WARN, errorMsg, "")
                 }
                 progressDone(contentList.size)
             }

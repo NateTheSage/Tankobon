@@ -384,7 +384,7 @@ fun Context.extractArchiveEntriesBlocking(
                         entriesToExtract.filterIndexed { idx, _ -> !result.keys.contains(idx) }
                     Timber.w("Incomplete extraction for $archive - Missing ${missingEntries.size} entries")
                     missingEntries.forEach { Timber.w(it.first) }
-                    throw IOException("Extraction timed out (${result.size} / ${entriesToExtract.size})")
+                    throw IOException("Extraction timed out (${result.size} / ${entriesToExtract.size}) for ${archive.lastPathSegment}")
                 }
             } else {
                 nbPauses = 0
