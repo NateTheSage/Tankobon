@@ -74,7 +74,7 @@ class ZipReader(context: Context, archiveUri: Uri, failOnUnsupported: Boolean = 
             tocOffset = footerData.tocOffset
             var hasOneCompressed = false
             var hasError = footerData.error
-            val tocSizes: MutableList<Pair<Long, Long>> = ArrayList()
+            val tocSizesAndOffset: MutableList<Triple<Long, Long, Long>> = ArrayList()
             if (!hasError) {
                 Timber.d("footerData ${footerData.cdrCount} ${footerData.cdrSize} $tocOffset")
 
@@ -87,7 +87,9 @@ class ZipReader(context: Context, archiveUri: Uri, failOnUnsupported: Boolean = 
 
                 // Keep sizes declared in ToC in case local headers refer to them (0 or 0xFFFF)
                 if (tocInfo.isInconsistent)
-                    tocSizes.addAll(records.map { Pair(it.compressedSize, it.size) })
+                    tocSizesAndOffset.addAll(records.map {
+                        Triple(it.compressedSize, it.size, it.offset)
+                    })
             }
 
             // Try parsing all file entries if table of contents is corrupted
@@ -156,11 +158,11 @@ class ZipReader(context: Context, archiveUri: Uri, failOnUnsupported: Boolean = 
                             val headerSize = 30 + nameLength + extraDataLength
 
                             // Use sizes declared in the ToC if locally-declared sizes are unusable
-                            if (tocSizes.size > records.size) {
+                            if (tocSizesAndOffset.size > records.size) {
                                 if (0L == compressedSize || UInt.MAX_VALUE.toLong() == compressedSize)
-                                    compressedSize = tocSizes[records.size].first
+                                    compressedSize = tocSizesAndOffset[records.size].first
                                 if (0L == uncompressedSize || UInt.MAX_VALUE.toLong() == uncompressedSize)
-                                    uncompressedSize = tocSizes[records.size].second
+                                    uncompressedSize = tocSizesAndOffset[records.size].second
                             }
 
                             records.add(
@@ -188,6 +190,24 @@ class ZipReader(context: Context, archiveUri: Uri, failOnUnsupported: Boolean = 
                                 extra += if (uses64) 16 else 8 // Sizes
                                 it.skip(extra - 4) // First 4 already read
                                 offset += extra
+                                id = it.readByteArray(4)
+                            }
+
+                            // We've reached a TOC and we're far from tocOffset
+                            // => it's an old TOC that has been rewritten (append mode)
+                            // => skip it to read the next files
+                            if (id.contentEquals(TOCFILE) && offset < tocOffset) {
+                                // Get offset of next file
+                                val nextOffset =
+                                    if (records.size < tocSizesAndOffset.size) tocSizesAndOffset[records.size].third else 0
+                                if (nextOffset > offset) Timber.d("Skipping intermediary TOC @$offset to offset $nextOffset")
+                                else throw UnsupportedOperationException("Can't find extra files after intermediary header @ $offset")
+                                val delta = nextOffset - offset - 4
+                                offset = nextOffset
+                                // Fast ugly skip
+                                if (it is FileInputStream) {
+                                    it.channel.position(offset)
+                                } else it.skip(delta)
                                 id = it.readByteArray(4)
                             }
                         } while (id.contentEquals(FILE))
