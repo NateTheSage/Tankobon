@@ -395,16 +395,15 @@ private suspend fun downloadToFile(
                         resourceId,
                         mimeType,
                         targetFileUri.path,
-                        formatHumanReadableSize(
-                            targetFileSize,
-                            context.resources
-                        )
+                        formatHumanReadableSize(targetFileSize, context.resources)
                     )
                 }
                 return@withContext targetFileUri
             }
-        }
-    }
+        } // ByteStream.use
+    } // Body.use
+
+    // IF WE'RE HERE, AN ISSUE HAPPENED
     // Remove the remaining file chunk if download has been interrupted
     if (targetFileUri != null) removeFile(context, targetFileUri)
     throw DownloadInterruptedException("Download interrupted 2")

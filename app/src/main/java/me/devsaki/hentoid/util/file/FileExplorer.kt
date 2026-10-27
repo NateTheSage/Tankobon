@@ -50,7 +50,7 @@ class FileExplorer : Closeable {
 
 
     /**
-     * List all subfolders inside the given parent folder (non recursive)
+     * List all subfolders inside the given parent folder (non-recursive)
      *
      * @param context Context to use
      * @param parent  Parent folder to list subfolders from
@@ -96,7 +96,7 @@ class FileExplorer : Closeable {
     }
 
     /**
-     * List all files (non-folders) inside the given parent folder (non recursive) that match the given name filter
+     * List all files (non-folders) inside the given parent folder (non-recursive) that match the given name filter
      *
      * @param context Context to use
      * @param parent  Parent folder to list files from
@@ -117,7 +117,7 @@ class FileExplorer : Closeable {
     }
 
     /**
-     * Count all files (non-folders) inside the given parent folder (non recursive) that match the given name filter
+     * Count all files (non-folders) inside the given parent folder (non-recursive) that match the given name filter
      *
      * @param parent Parent folder to count files from
      * @param filter Name filter to use to filter the files to count
@@ -128,7 +128,7 @@ class FileExplorer : Closeable {
     }
 
     /**
-     * Count all folders inside the given parent folder (non recursive) that match the given name filter
+     * Count all folders inside the given parent folder (non-recursive) that match the given name filter
      *
      * @param parent Parent folder to count folders from
      * @param filter Name filter to use to filter the folders to count
@@ -139,12 +139,12 @@ class FileExplorer : Closeable {
     }
 
     /**
-     * Find the folder inside the given parent folder (non recursive) that has the given name
+     * Find the folder inside the given parent folder (non-recursive) that has the given name
      *
      * @param context       Context to use
      * @param parent        Parent folder of the folder to find
      * @param subfolderName Name of the folder to find
-     * @return Folder inside the given parent folder (non recursive) that has the given name; null if not found
+     * @return Folder inside the given parent folder (non-recursive) that has the given name; null if not found
      */
     fun findFolder(context: Context, parent: Uri, subfolderName: String): DocumentFile? {
         val result = listDocumentFiles(
@@ -155,17 +155,16 @@ class FileExplorer : Closeable {
             listFiles = false,
             stopFirst = true
         )
-        return if (result.isNotEmpty()) result[0]
-        else null
+        return result.firstOrNull()
     }
 
     /**
-     * Find the file inside the given parent folder (non recursive) that has the given name
+     * Find the file inside the given parent folder (non-recursive) that has the given name
      *
      * @param context  Context to use
      * @param parent   Parent folder of the file to find
      * @param fileName Name of the file to find
-     * @return File inside the given parent folder (non recursive) that has the given name; null if not found
+     * @return File inside the given parent folder (non-recursive) that has the given name; null if not found
      */
     fun findFile(context: Context, parent: Uri, fileName: String): DocumentFile? {
         val result =
@@ -175,12 +174,11 @@ class FileExplorer : Closeable {
                 listFiles = true,
                 stopFirst = true
             )
-        return if (result.isNotEmpty()) result[0]
-        else null
+        return result.firstOrNull()
     }
 
     /**
-     * List the children of a given folder (non recursive) matching the given criteria
+     * List the children of a given folder (non-recursive) matching the given criteria
      *
      * @param context     Context to use for the query
      * @param parent      Folder containing the documents to list
@@ -252,7 +250,7 @@ class FileExplorer : Closeable {
     }
 
     /**
-     * List the properties of the children of the given folder (non recursive) matching the given criteria
+     * List the properties of the children of the given folder (non-recursive) matching the given criteria
      *
      * @param parent      Folder containing the document to list
      * @param nameFilter  NameFilter defining which documents to include
@@ -332,7 +330,7 @@ class FileExplorer : Closeable {
     }
 
     /**
-     * Count the children of the given folder (non recursive) matching the given criteria
+     * Count the children of the given folder (non-recursive) matching the given criteria
      *
      * @param parent      Folder containing the document to count
      * @param nameFilter  NameFilter defining which documents to include
@@ -390,7 +388,7 @@ class FileExplorer : Closeable {
         parent: Uri,
         properties: DocumentProperties
     ): DocumentFile? {
-        // Following line should be the proper way to go but it's inefficient as it calls queryIntentContentProviders from scratch repeatedly
+        // Following line should be the proper way to go, but it's inefficient as it calls queryIntentContentProviders from scratch repeatedly
         //DocumentFile docFile = DocumentFile.fromTreeUri(context, uri.left);
         val uri = contract.buildDocumentUriUsingTree(parent, properties.documentId)
         return contract.fromTreeUri(context, uri)?.let { doc ->
@@ -421,7 +419,7 @@ class FileExplorer : Closeable {
     }
 
     /**
-     * Properties of a stored document
+     * Properties of a stored document (lighter structure than DocumentFile for mass-processing)
      */
     data class DocumentProperties(
         val documentId: String,
