@@ -42,6 +42,7 @@ import androidx.webkit.ServiceWorkerClientCompat
 import androidx.webkit.ServiceWorkerControllerCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.skydoves.balloon.ArrowOrientation
 import com.skydoves.powermenu.PowerMenuItem
@@ -141,6 +142,7 @@ import me.devsaki.hentoid.widget.showImageMenu
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
+import org.json.JSONObject
 import timber.log.Timber
 import java.io.IOException
 import java.time.Instant
@@ -1104,6 +1106,15 @@ abstract class BaseBrowserActivity : BaseActivity(), CustomWebViewClient.Browser
         currentContent?.let { processDownload(it, archiveUrl = url) }
     }
 
+    override fun confirmExternalAction(message: String, onConfirm: () -> Unit) {
+        if (isFinishing) return
+        MaterialAlertDialogBuilder(this)
+            .setMessage(message)
+            .setPositiveButton(android.R.string.ok) { _, _ -> onConfirm() }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     override fun updateBookmarkButton(newValue: Boolean) {
         if (newValue) bookmarkMenu?.setIcon(R.drawable.ic_bookmark_full)
         else bookmarkMenu?.setIcon(R.drawable.ic_bookmark)
@@ -2038,7 +2049,8 @@ abstract class BaseBrowserActivity : BaseActivity(), CustomWebViewClient.Browser
     }
 
     private fun browserFetch(url: String) {
-        webView.evaluateJavascript("fetch(\"$url\")", null)
+        // Hendroid : the URL comes from the page; quote it as a JS string literal
+        webView.evaluateJavascript("fetch(${JSONObject.quote(url)})", null)
     }
 
     /**

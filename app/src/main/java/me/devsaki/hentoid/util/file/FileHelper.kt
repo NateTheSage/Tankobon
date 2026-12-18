@@ -795,6 +795,21 @@ fun getExtension(fileName: String): String {
     return if (dotIdx > -1) fileName.substring(dotIdx + 1).lowercase() else ""
 }
 
+private val SAFE_EXTENSION = Regex("^[a-z0-9]{1,5}$")
+
+/**
+ * Extension of the given file name or path, for building a new file name from it.
+ * Only returns letters and digits, so that a path coming from an untrusted source
+ * (e.g. an archive entry) can't smuggle path elements into the new name
+ *
+ * @param fileName File name or path to get the extension from
+ * @return Extension, or "bin" if it isn't a plain extension
+ */
+fun safeExtension(fileName: String): String {
+    val ext = getExtension(fileName.substringAfterLast('/').substringAfterLast('\\'))
+    return if (SAFE_EXTENSION.matches(ext)) ext else "bin"
+}
+
 /**
  * Returns the filename of the given file path, without the extension
  *

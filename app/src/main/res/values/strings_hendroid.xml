@@ -23,4 +23,7 @@ Your downloaded books stay in your folders: you can still import them later with
     <string name="hendroid_rebuild_location_primary_2">second folder</string>
     <string name="hendroid_rebuild_location_external">external library</string>
     <string name="hendroid_rebuild_alert">Your library hasn\'t been rebuilt yet. Tap here to rebuild it.</string>
+    <!-- Browser confirmations -->
+    <string name="hendroid_confirm_torrent">This page wants to download a torrent file from %1$s and open it in another app. Continue?</string>
+    <string name="hendroid_confirm_archive_download">This page wants to download an archive from %1$s. Download it?</string>
 </resources>

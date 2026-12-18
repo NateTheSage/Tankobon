@@ -78,6 +78,7 @@ import me.devsaki.hentoid.util.file.getArchivedFileName
 import me.devsaki.hentoid.util.file.getDocumentFromTreeUri
 import me.devsaki.hentoid.util.file.getDocumentFromTreeUriString
 import me.devsaki.hentoid.util.file.getExtension
+import me.devsaki.hentoid.util.file.safeExtension
 import me.devsaki.hentoid.util.file.getFileFromSingleUri
 import me.devsaki.hentoid.util.file.getFileFromSingleUriString
 import me.devsaki.hentoid.util.file.getFileNameWithoutExtension
@@ -2079,7 +2080,7 @@ suspend fun mergeContents(
                             Triple(
                                 filePath,
                                 it.id,
-                                "${it.id}.${getExtension(filePath)}" // Using ID to avoid name collisions when unarchiving multiple Contents
+                                "${it.id}.${safeExtension(filePath)}" // Using ID to avoid name collisions when unarchiving multiple Contents
                             )
                         }
                             .distinctBy { it.first } // Prevent failures when processing corrupted archives with duplicate entries

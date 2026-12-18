@@ -382,9 +382,7 @@ open class CustomWebViewClient : WebViewClient {
     fun isOutsideRestrictedDomains(uri: Uri): Boolean {
         val host = uri.host ?: return true
         if (restrictedDomainNames.isEmpty()) return false
-        for (s in restrictedDomainNames) {
-            if (host.contains(s)) return false
-        }
+        if (isHostInDomains(host, restrictedDomainNames)) return false
         Timber.i("Unrestricted host detected : $host")
         return true
     }
@@ -462,12 +460,17 @@ open class CustomWebViewClient : WebViewClient {
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
         val headers: Map<String, String>? = request.requestHeaders
         return shouldOverrideUrlLoadingInternal(
-            view, request.url.toString(), headers ?: emptyMap(), request.isForMainFrame
+            view, request.url.toString(), headers ?: emptyMap(), request.isForMainFrame,
+            request.hasGesture()
         )
     }
 
     private fun shouldOverrideUrlLoadingInternal(
-        view: WebView, url: String, headers: Map<String, String>, isMainPage: Boolean
+        view: WebView,
+        url: String,
+        headers: Map<String, String>,
+        isMainPage: Boolean,
+        hasGesture: Boolean
     ): Boolean {
         if (Settings.isBrowserAugmented(site)
             && (!isMainPage && adBlocker.isBlocked(url, headers)) // Don't block the main page
@@ -477,7 +480,10 @@ open class CustomWebViewClient : WebViewClient {
         // Download and open the torrent file
         // NB : Opening the URL itself won't work when the tracker is private
         // as the 3rd party torrent app doesn't have access to it
-        if (getExtensionFromUri(url) == "torrent") {
+        // Hendroid : always ask first, as the file gets opened by another app
+        if (getExtensionFromUri(url) == "torrent") activity?.confirmExternalAction(
+            view.context.getString(R.string.hendroid_confirm_torrent, url.toUri().host ?: url)
+        ) {
             scope.launch {
                 try {
                     val file = withContext(Dispatchers.IO) {
@@ -493,7 +499,13 @@ open class CustomWebViewClient : WebViewClient {
 
         // Queue archives as archive direct downloads
         val uri = url.toUri()
-        if (isSupportedDirectDownload(uri) && isMainPage) activity?.downloadContentArchivePdf(url)
+        if (isSupportedDirectDownload(uri) && isMainPage) {
+            // Hendroid : ask first when the page navigated there by itself (e.g. redirect from an ad)
+            if (hasGesture) activity?.downloadContentArchivePdf(url)
+            else activity?.confirmExternalAction(
+                view.context.getString(R.string.hendroid_confirm_archive_download, uri.host ?: url)
+            ) { activity?.downloadContentArchivePdf(url) }
+        }
 
         return isOutsideRestrictedDomains(uri)
     }
@@ -1238,6 +1250,11 @@ open class CustomWebViewClient : WebViewClient {
          */
         fun downloadContentArchivePdf(url: String)
 
+        /**
+         * Ask the user to confirm an action triggered by the page (download, opening another app)
+         */
+        fun confirmExternalAction(message: String, onConfirm: () -> Unit)
+
 
         // CALLBACKS
         fun onPageStarted(
@@ -1265,4 +1282,13 @@ open class CustomWebViewClient : WebViewClient {
         val scope: CoroutineScope
         val alertStatus: AlertStatus
     }
+}
+
+/**
+ * Hendroid : true if the given host is one of the given domains or one of their subdomains
+ * (a leading dot in a domain is ignored)
+ */
+fun isHostInDomains(host: String, domains: Collection<String>): Boolean = domains.any {
+    val domain = it.removePrefix(".")
+    domain.isNotEmpty() && (host.equals(domain, true) || host.endsWith(".$domain", true))
 }

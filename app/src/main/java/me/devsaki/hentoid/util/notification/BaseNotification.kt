@@ -4,15 +4,13 @@ import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 
-private val pendingIntentActivityFlags: Int = if (Build.VERSION.SDK_INT > 30)
+// Hendroid : immutable on every API level (FLAG_IMMUTABLE exists since API 23)
+private const val pendingIntentActivityFlags: Int =
     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-else PendingIntent.FLAG_UPDATE_CURRENT
 
-private val pendingIntentActionFlags: Int = if (Build.VERSION.SDK_INT > 30)
+private const val pendingIntentActionFlags: Int =
     PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE
-else PendingIntent.FLAG_CANCEL_CURRENT
 
 abstract class BaseNotification {
     abstract fun onCreateNotification(context: Context): Notification
