@@ -174,7 +174,8 @@ dependencies {
     implementation 'io.github.awxkee:jxl-coder-coil:2.6.1'
 
     // Coil support for AVIF
-    implementation 'com.github.awxkee:avif-coder-coil:2.1.4'
+    // Hendroid : 2.2.1 from Maven Central (newer libavif; 3.x requires Kotlin 2.4 and Coil 3.6)
+    implementation 'io.github.awxkee:avif-coder-coil:2.2.1'
 
     // JPEGLI encoder
     implementation 'com.github.awxkee:jpegli-coder:1.0.2'
@@ -185,6 +186,9 @@ dependencies {
     implementation "com.github.penfeizhou.android.animation:gif:$APNG4Android_version"
     implementation "com.github.penfeizhou.android.animation:apng:$APNG4Android_version"
     implementation "com.github.penfeizhou.android.animation:avif:$APNG4Android_version"
+    // Hendroid : libavif 1.3.0 instead of the 1.1.1 APNG4Android depends on (integer overflow fixes,
+    // CVE-2025-48174 / CVE-2025-48175); same Java API
+    implementation "org.aomedia.avif.android:avif:1.3.0.841110fd"
     implementation "com.github.penfeizhou.android.animation:awebp:$APNG4Android_version"
 
     // Animated GIF creator -> https://github.com/shaksternano/gif.kt

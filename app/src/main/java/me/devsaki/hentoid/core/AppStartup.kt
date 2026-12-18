@@ -14,6 +14,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import coil3.ImageLoader
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.SingletonImageLoader
 import coil3.gif.AnimatedImageDecoder
 import coil3.gif.GifDecoder
@@ -50,6 +51,7 @@ import me.devsaki.hentoid.util.initResources
 import me.devsaki.hentoid.util.jsonToObject
 import me.devsaki.hentoid.util.updateBookmarksJson
 import me.devsaki.hentoid.workers.StartupWorker
+import me.devsaki.hentoid.util.network.OkHttpClientManager
 import org.conscrypt.Conscrypt
 import org.greenrobot.eventbus.EventBus
 import timber.log.Timber
@@ -326,6 +328,8 @@ object AppStartup {
                         add(AnimatedAvifDecoder.Factory())
                         add(AnimatedJxlDecoder.Factory())
                         add(HeifDecoder.Factory())
+                        // Hendroid : use the app's HTTP client (and its cleartext policy)
+                        add(OkHttpNetworkFetcherFactory(callFactory = { OkHttpClientManager.getInstance() }))
                     }
                     .build()
             }

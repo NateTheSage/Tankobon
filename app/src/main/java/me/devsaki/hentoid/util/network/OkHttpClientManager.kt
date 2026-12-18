@@ -63,6 +63,8 @@ object OkHttpClientManager {
         val cacheSize = 5L * 1024 * 1024 // 5 MB
 
         return OkHttpClient.Builder()
+            .addInterceptor(CleartextPolicy.upgradeInterceptor) // Hendroid
+            .addNetworkInterceptor(CleartextPolicy.blockInterceptor) // Hendroid
             .addInterceptor(this::rewriteUserAgentInterceptor)
             .addInterceptor(BrotliInterceptor)
             .cache(Cache(HentoidApp.getInstance().cacheDir, cacheSize))

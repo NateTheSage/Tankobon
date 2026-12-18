@@ -68,7 +68,7 @@ dependencies {
     implementation 'io.github.awxkee:jxl-coder-coil:2.6.1'
 
     // Support for decoding AVIF
-    implementation 'com.github.awxkee:avif-coder-coil:2.1.4'
+    implementation 'io.github.awxkee:avif-coder-coil:2.2.1'
 
     implementation project(path: ':app:gles-renderer')
     implementation 'androidx.documentfile:documentfile:1.1.0'
