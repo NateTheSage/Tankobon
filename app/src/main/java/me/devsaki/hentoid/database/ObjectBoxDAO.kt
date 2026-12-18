@@ -8,8 +8,6 @@ import androidx.lifecycle.MutableLiveData
 import androidx.paging.DataSource
 import androidx.paging.LivePagedListBuilder
 import androidx.paging.PagedList
-import io.objectbox.android.ObjectBoxDataSource
-import io.objectbox.android.ObjectBoxLiveData
 import me.devsaki.hentoid.R
 import me.devsaki.hentoid.activities.bundles.SearchActivityBundle.Companion.buildSearchUri
 import me.devsaki.hentoid.activities.bundles.SearchActivityBundle.Companion.parseSearchUri
@@ -83,12 +81,12 @@ class ObjectBoxDAO : CollectionDAO {
         orderDesc: Boolean,
         consumer: Consumer<Content>
     ) {
-        ObjectBoxDB.selectStoredContentQ(includeQueued, orderField, orderDesc, sitesFilter).build()
+        ObjectBoxDB.selectStoredContentQ(includeQueued, orderField, orderDesc, sitesFilter)
             .use { query -> query.forEach { consumer(it) } }
     }
 
     override fun countStoredContent(includeQueued: Boolean): Long {
-        return ObjectBoxDB.selectStoredContentQ(includeQueued, -1, false).build().count()
+        return ObjectBoxDB.selectStoredContentQ(includeQueued, -1, false).count()
     }
 
     override fun searchStoredContentIds(searchBundle: ContentSearchBundle): List<Long> {
@@ -166,7 +164,7 @@ class ObjectBoxDAO : CollectionDAO {
     }
 
     override fun selectErrorContentLive(): LiveData<List<Content>> {
-        return ObjectBoxLiveData(ObjectBoxDB.selectErrorContentQ())
+        return QueryLiveData(ObjectBoxDB.selectErrorContentQ())
     }
 
     override fun selectErrorContentLive(query: String?, source: Site?): LiveData<List<Content>> {
@@ -176,7 +174,7 @@ class ObjectBoxDAO : CollectionDAO {
         if (source != null) sourceAttr.add(Attribute(source))
         bundle.attributes = buildSearchUri(sourceAttr, null, "", 0, 0).toString()
         bundle.sortField = Settings.Value.ORDER_FIELD_DOWNLOAD_PROCESSING_DATE
-        return ObjectBoxLiveData(
+        return QueryLiveData(
             ObjectBoxDB.selectContentFullTextQ(
                 bundle,
                 LongArray(0),
@@ -193,7 +191,7 @@ class ObjectBoxDAO : CollectionDAO {
         // This is not optimal because it fetches all the content and returns its size only
         // That's because ObjectBox v2.4.0 does not allow watching Query.count or Query.findLazy using LiveData, but only Query.find
         // See https://github.com/objectbox/objectbox-java/issues/776
-        val livedata = ObjectBoxLiveData(ObjectBoxDB.selectVisibleContentQ())
+        val livedata = QueryLiveData(ObjectBoxDB.selectVisibleContentQ())
         val result = MediatorLiveData<Int>()
         result.addSource(livedata) { result.value = it.size }
         return result
@@ -215,7 +213,7 @@ class ObjectBoxDAO : CollectionDAO {
         bundle.contentType = contentType.value
         bundle.sortField = Settings.Value.ORDER_FIELD_NONE
         bundle.combinationMode = combinationMode
-        val livedata = ObjectBoxLiveData(
+        val livedata = QueryLiveData(
             ObjectBoxDB.selectContentQ(
                 bundle,
                 getDynamicGroupContent(groupId),
@@ -234,7 +232,7 @@ class ObjectBoxDAO : CollectionDAO {
 
     override fun selectNoContent(): LiveData<PagedList<Content>> {
         return LivePagedListBuilder(
-            ObjectBoxDataSource.Factory(ObjectBoxDB.selectNoContentQ()),
+            QueryDataSource.Factory(ObjectBoxDB.selectNoContentQ()),
             1
         ).build()
     }
@@ -279,7 +277,7 @@ class ObjectBoxDAO : CollectionDAO {
         return if (isRandom) {
             val shuffledIds = ObjectBoxDB.getShuffledIds()
             Pair(query.count(), RandomDataSourceFactory(query, shuffledIds))
-        } else Pair(query.count(), ObjectBoxDataSource.Factory(query))
+        } else Pair(query.count(), QueryDataSource.Factory(query))
     }
 
     private fun getPagedContentByListGroupOrder(searchBundle: ContentSearchBundle): Pair<Long, DataSource.Factory<Int, Content>> {
@@ -313,13 +311,7 @@ class ObjectBoxDAO : CollectionDAO {
         }
 
         val ids = if (searchBundle.sortField == Settings.Value.ORDER_FIELD_AVG_SIZE) {
-            val weighedResults = ArrayList<Pair<Float, Long>>()
-            contentQ.forEach { weighedResults.add(Pair(it.size / (1f * it.qtyPages), it.id)) }
-            if (searchBundle.sortDesc)
-                weighedResults.sortByDescending { it.first }
-            else
-                weighedResults.sortBy { it.first }
-            weighedResults.map { it.second }.toLongArray()
+            ObjectBoxDB.selectIdsByAverageSize(contentQ, searchBundle.sortDesc)
         } else contentQ.safeFindIds()
 
         return Pair(
@@ -479,7 +471,7 @@ class ObjectBoxDAO : CollectionDAO {
         // This is not optimal because it fetches all the content and returns its size only
         // That's because ObjectBox v2.4.0 does not allow watching Query.count or Query.findLazy using LiveData, but only Query.find
         // See https://github.com/objectbox/objectbox-java/issues/776
-        val livedata = ObjectBoxLiveData(ObjectBoxDB.selectAllQueueBooksQ())
+        val livedata = QueryLiveData(ObjectBoxDB.selectAllQueueBooksQ())
         val result = MediatorLiveData<Int>()
         result.addSource(livedata) { result.value = it.size }
         return result
@@ -591,7 +583,7 @@ class ObjectBoxDAO : CollectionDAO {
                     filterRating,
                     countAll
                 )
-            else ObjectBoxLiveData(
+            else QueryLiveData(
                 // Database-persisted (static) groups
                 ObjectBoxDB.selectGroupsQ(
                     grouping,
@@ -761,7 +753,7 @@ class ObjectBoxDAO : CollectionDAO {
         countAll: Boolean
     ): LiveData<List<Group>> {
         // Select as many groups as there are non-empty artist/circle master data
-        val attrsLive: LiveData<List<Attribute>> = ObjectBoxLiveData(
+        val attrsLive: LiveData<List<Attribute>> = QueryLiveData(
             ObjectBoxDB.selectSeriesQ(query, orderDesc)
         )
 
@@ -821,7 +813,7 @@ class ObjectBoxDAO : CollectionDAO {
         noSeriesLive.postValue(listOf(noSeriesGroup))
 
         // Flagged groups
-        val flaggedLive: LiveData<List<Group>> = ObjectBoxLiveData(
+        val flaggedLive: LiveData<List<Group>> = QueryLiveData(
             ObjectBoxDB.selectGroupsByGroupingQ(Grouping.SERIES.id, false)
         )
 
@@ -866,7 +858,7 @@ class ObjectBoxDAO : CollectionDAO {
         countAll: Boolean
     ): LiveData<List<Group>> {
         // Select as many groups as there are non-empty artist/circle master data
-        val attrsLive: LiveData<List<Attribute>> = ObjectBoxLiveData(
+        val attrsLive: LiveData<List<Attribute>> = QueryLiveData(
             ObjectBoxDB.selectArtistsQ(query, orderDesc, artistGroupVisibility)
         )
 
@@ -937,7 +929,7 @@ class ObjectBoxDAO : CollectionDAO {
         noArtistLive.postValue(listOf(noArtistGroup))
 
         // Flagged (i.e. favourited or starred) groups
-        val flaggedLive: LiveData<List<Group>> = ObjectBoxLiveData(
+        val flaggedLive: LiveData<List<Group>> = QueryLiveData(
             ObjectBoxDB.selectGroupsByGroupingQ(Grouping.ARTIST.id, false)
         )
 
@@ -1216,7 +1208,7 @@ class ObjectBoxDAO : CollectionDAO {
         id: Long,
         downloadedOnly: Boolean
     ): LiveData<List<ImageFile>> {
-        return ObjectBoxLiveData(ObjectBoxDB.selectImagesFromContentQ(id, downloadedOnly))
+        return QueryLiveData(ObjectBoxDB.selectImagesFromContentQ(id, downloadedOnly))
     }
 
     override fun selectImagesFromContent(id: Long, downloadedOnly: Boolean): List<ImageFile> {
@@ -1224,14 +1216,14 @@ class ObjectBoxDAO : CollectionDAO {
     }
 
     override fun selectAllFavouritePagesLive(): LiveData<List<ImageFile>> {
-        return ObjectBoxLiveData(ObjectBoxDB.selectAllFavouritePagesQ())
+        return QueryLiveData(ObjectBoxDB.selectAllFavouritePagesQ())
     }
 
     override fun countAllFavouritePagesLive(): LiveData<Int> {
         // This is not optimal because it fetches all the content and returns its size only
         // That's because ObjectBox v2.4.0 does not allow watching Query.count or Query.findLazy using LiveData, but only Query.find
         // See https://github.com/objectbox/objectbox-java/issues/776
-        val livedata = ObjectBoxLiveData(ObjectBoxDB.selectAllFavouritePagesQ())
+        val livedata = QueryLiveData(ObjectBoxDB.selectAllFavouritePagesQ())
         val result = MediatorLiveData<Int>()
         result.addSource(livedata) { result.value = it.size }
         return result
@@ -1427,11 +1419,11 @@ class ObjectBoxDAO : CollectionDAO {
     }
 
     override fun selectQueueLive(): LiveData<List<QueueRecord>> {
-        return ObjectBoxLiveData(ObjectBoxDB.selectQueueRecordsQ())
+        return QueryLiveData(ObjectBoxDB.selectQueueRecordsQ())
     }
 
     override fun selectQueueLive(query: String?, source: Site?): LiveData<List<QueueRecord>> {
-        return ObjectBoxLiveData(ObjectBoxDB.selectQueueRecordsQ(query, source))
+        return QueryLiveData(ObjectBoxDB.selectQueueRecordsQ(query, source))
     }
 
     override fun selectQueue(): List<QueueRecord> {
@@ -1514,7 +1506,7 @@ class ObjectBoxDAO : CollectionDAO {
 
     // SEARCH HISTORY
     override fun selectSearchRecordsLive(): LiveData<List<SearchRecord>> {
-        return ObjectBoxLiveData(ObjectBoxDB.selectSearchRecordsQ())
+        return QueryLiveData(ObjectBoxDB.selectSearchRecordsQ())
     }
 
     private fun selectSearchRecords(entityType: SearchRecord.EntityType): List<SearchRecord> {
@@ -1555,7 +1547,7 @@ class ObjectBoxDAO : CollectionDAO {
         type: AttributeType,
         nameFilter: String?
     ): LiveData<List<RenamingRule>> {
-        return ObjectBoxLiveData(
+        return QueryLiveData(
             ObjectBoxDB.selectRenamingRulesQ(
                 type,
                 nameFilter ?: ""

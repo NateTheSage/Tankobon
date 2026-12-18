@@ -1,20 +1,19 @@
 package me.devsaki.hentoid.database.domains
 
-import io.objectbox.annotation.Convert
-import io.objectbox.annotation.Entity
-import io.objectbox.annotation.Id
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.PrimaryKey
 import me.devsaki.hentoid.enums.Site
-import me.devsaki.hentoid.enums.Site.SiteConverter
 import java.util.Objects
 
-@Entity
+@Entity(tableName = "site_bookmark")
 data class SiteBookmark(
-    @Id
+    @PrimaryKey(autoGenerate = true)
     var id: Long = 0,
-    @Convert(converter = SiteConverter::class, dbType = Long::class)
     val site: Site = Site.NONE,
     var title: String = "",
     val url: String = "",
+    @ColumnInfo(name = "orderIndex")
     var order: Int = -1,
     var isHomepage: Boolean = false
 ) {

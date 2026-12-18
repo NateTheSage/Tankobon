@@ -10,7 +10,6 @@ import me.devsaki.hentoid.mocks.AbstractObjectBoxTest
 import me.devsaki.hentoid.util.importBookmarks
 import net.lachlanmckee.timberjunit.TimberTestRule
 import org.junit.Assert
-import org.junit.BeforeClass
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,28 +27,26 @@ class BookmarksTest : AbstractObjectBoxTest() {
 
     companion object {
         lateinit var dao: CollectionDAO
+    }
 
-        @BeforeClass
-        @JvmStatic
-        fun prepareDB() {
-            println(">> Preparing DB...")
-            dao = ObjectBoxDAO(/*store*/)
-            dao.insertBookmark(
-                SiteBookmark(
-                    site = Site.ASMHENTAI,
-                    title = "aaa",
-                    url = Site.ASMHENTAI.url + "/stuff1"
-                )
+    override fun prepareData() {
+        println(">> Preparing DB...")
+        dao = ObjectBoxDAO()
+        dao.insertBookmark(
+            SiteBookmark(
+                site = Site.ASMHENTAI,
+                title = "aaa",
+                url = Site.ASMHENTAI.url + "/stuff1"
             )
-            dao.insertBookmark(
-                SiteBookmark(
-                    site = Site.ASMHENTAI,
-                    title = "aaa",
-                    url = Site.ASMHENTAI.url + "/stuff2/"
-                )
+        )
+        dao.insertBookmark(
+            SiteBookmark(
+                site = Site.ASMHENTAI,
+                title = "aaa",
+                url = Site.ASMHENTAI.url + "/stuff2/"
             )
-            println(">> DB prepared")
-        }
+        )
+        println(">> DB prepared")
     }
 
     @Test

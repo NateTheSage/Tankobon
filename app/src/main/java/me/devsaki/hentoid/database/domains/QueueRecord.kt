@@ -1,19 +1,26 @@
 package me.devsaki.hentoid.database.domains
 
-import io.objectbox.annotation.Entity
-import io.objectbox.annotation.Id
-import io.objectbox.relation.ToOne
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.Ignore
+import androidx.room.PrimaryKey
+import me.devsaki.hentoid.database.relation.ToOne
 import me.devsaki.hentoid.database.safeReach
 
-@Entity
+@Entity(tableName = "queue_record")
 data class QueueRecord(
-    @Id
+    @PrimaryKey(autoGenerate = true)
     var id: Long = 0,
     var rank: Int = 0,
     var frozen: Boolean = false
 ) {
-    lateinit var content: ToOne<Content>
+    @ColumnInfo(name = "contentId", index = true)
+    var dbContentId: Long = 0
 
+    @Ignore
+    var content: ToOne<Content> = ToOne(this, Content::class.java, { dbContentId }, { dbContentId = it })
+
+    @Ignore
     constructor(contentId: Long, rank: Int) : this(0, rank, false) {
         content.targetId = contentId
     }

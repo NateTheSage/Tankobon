@@ -1,6 +1,6 @@
 package me.devsaki.hentoid.enums
 
-import io.objectbox.converter.PropertyConverter
+import me.devsaki.hentoid.database.converters.PropertyConverter
 
 /**
  * Content Status enumerator

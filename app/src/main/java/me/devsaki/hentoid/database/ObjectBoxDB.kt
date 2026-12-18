@@ -1,14 +1,10 @@
 package me.devsaki.hentoid.database
 
+import android.content.Context
 import android.util.SparseIntArray
-import io.objectbox.BoxStore
-import io.objectbox.Property
-import io.objectbox.android.Admin
-import io.objectbox.query.Query
-import io.objectbox.query.QueryBuilder
-import io.objectbox.query.QueryBuilder.StringOrder
-import io.objectbox.query.QueryCondition
-import me.devsaki.hentoid.BuildConfig
+import androidx.room.Room
+import androidx.sqlite.db.SimpleSQLiteQuery
+import androidx.sqlite.db.SupportSQLiteQuery
 import me.devsaki.hentoid.activities.bundles.SearchActivityBundle.Companion.buildSearchUri
 import me.devsaki.hentoid.activities.bundles.SearchActivityBundle.Companion.parseSearchUri
 import me.devsaki.hentoid.core.HentoidApp
@@ -16,33 +12,25 @@ import me.devsaki.hentoid.core.SEED_CONTENT
 import me.devsaki.hentoid.database.domains.Attribute
 import me.devsaki.hentoid.database.domains.AttributeLocation
 import me.devsaki.hentoid.database.domains.AttributeMap
-import me.devsaki.hentoid.database.domains.Attribute_
 import me.devsaki.hentoid.database.domains.Chapter
-import me.devsaki.hentoid.database.domains.Chapter_
 import me.devsaki.hentoid.database.domains.Content
-import me.devsaki.hentoid.database.domains.Content_
 import me.devsaki.hentoid.database.domains.DownloadMode
 import me.devsaki.hentoid.database.domains.ErrorRecord
-import me.devsaki.hentoid.database.domains.ErrorRecord_
 import me.devsaki.hentoid.database.domains.Group
 import me.devsaki.hentoid.database.domains.GroupItem
-import me.devsaki.hentoid.database.domains.GroupItem_
-import me.devsaki.hentoid.database.domains.Group_
 import me.devsaki.hentoid.database.domains.ImageFile
-import me.devsaki.hentoid.database.domains.ImageFile_
-import me.devsaki.hentoid.database.domains.MyObjectBox
 import me.devsaki.hentoid.database.domains.QueueRecord
-import me.devsaki.hentoid.database.domains.QueueRecord_
 import me.devsaki.hentoid.database.domains.RenamingRule
-import me.devsaki.hentoid.database.domains.RenamingRule_
 import me.devsaki.hentoid.database.domains.SearchRecord
-import me.devsaki.hentoid.database.domains.SearchRecord_
 import me.devsaki.hentoid.database.domains.ShuffleRecord
-import me.devsaki.hentoid.database.domains.ShuffleRecord_
 import me.devsaki.hentoid.database.domains.SiteBookmark
-import me.devsaki.hentoid.database.domains.SiteBookmark_
 import me.devsaki.hentoid.database.domains.SiteHistory
-import me.devsaki.hentoid.database.domains.SiteHistory_
+import me.devsaki.hentoid.database.relation.RelationResolver
+import me.devsaki.hentoid.database.relation.Relations
+import me.devsaki.hentoid.database.relation.ToMany
+import me.devsaki.hentoid.database.relation.ToOne
+import me.devsaki.hentoid.database.room.ContentAttribute
+import me.devsaki.hentoid.database.room.HentoidDatabase
 import me.devsaki.hentoid.enums.AttributeType
 import me.devsaki.hentoid.enums.Grouping
 import me.devsaki.hentoid.enums.Site
@@ -58,14 +46,33 @@ import me.devsaki.hentoid.util.getQueueStatuses
 import me.devsaki.hentoid.util.getQueueTabStatuses
 import me.devsaki.hentoid.widget.ContentSearchManager.ContentSearchBundle
 import timber.log.Timber
+import java.io.File
 import java.time.Instant
 import java.util.EnumMap
 import java.util.Locale
 import java.util.Random
-import kotlin.math.abs
+import java.util.concurrent.Executor
 
+/**
+ * Hendroid : collection database, backed by SQLite through Room
+ *
+ * NB : this object keeps its former name and API (it used to be built on ObjectBox) so that
+ * changes from upstream Hentoid can still be merged into the DAOs that call it.
+ * Each function reproduces the behaviour of its former ObjectBox implementation.
+ */
 object ObjectBoxDB {
-    val store: BoxStore by lazy { initStore() }
+    @Volatile
+    private var instance: HentoidDatabase? = null
+
+    val db: HentoidDatabase
+        get() = instance ?: synchronized(this) {
+            instance ?: build(HentoidApp.getInstance().applicationContext, false).also {
+                instance = it
+            }
+        }
+
+    val executor: Executor
+        get() = db.queryExecutor
 
     // Status displayed in the library view (all books of the library; both internal and external)
     val libraryStatus: IntArray = getLibraryStatuses()
@@ -74,124 +81,482 @@ object ObjectBoxDB {
 
     private const val DAY_IN_MILLIS = 1000L * 60 * 60 * 24
 
-    // Cached queries
-    private val contentFromAttributesSearchQ: Query<Content> by lazy { buildContentFromAttributesSearchQ() }
-    private val contentFromAttributeTypesSearchQ: Query<Content> by lazy { buildContentFromAttributeTypesSearchQ() }
-    private val contentFromSourceSearchQ: Query<Content> by lazy { buildContentFromSourceSearchQ() }
+    // == TABLES
+    // NB : column names are the names of the entities' properties
+    private const val CONTENT_T = "content"
+    private const val IMAGE_T = "image_file"
+    private const val CHAPTER_T = "chapter"
+    private const val ATTR_T = "attribute"
+    private const val LOCATION_T = "attribute_location"
+    private const val CONTENT_ATTR_T = "content_attribute"
+    private const val GROUP_T = "groups"
+    private const val GROUP_ITEM_T = "group_item"
+    private const val QUEUE_T = "queue_record"
+    private const val ERROR_T = "error_record"
+    private const val SEARCH_T = "search_record"
+    private const val BOOKMARK_T = "site_bookmark"
+    private const val HISTORY_T = "site_history"
+    private const val SHUFFLE_T = "shuffle_record"
+    private const val RULE_T = "renaming_rule"
+
+    val CONTENT = Table(CONTENT_T, "id") { db.raw().contents(it) }
+    val IMAGE = Table(IMAGE_T, "id") { db.raw().imageFiles(it) }
+    val CHAPTER = Table(CHAPTER_T, "id") { db.raw().chapters(it) }
+    val ATTRIBUTE = Table(ATTR_T, "dbId") { db.raw().attributes(it) }
+    val LOCATION = Table(LOCATION_T, "id") { db.raw().attributeLocations(it) }
+    val GROUP = Table(GROUP_T, "id") { db.raw().groups(it) }
+    val GROUP_ITEM = Table(GROUP_ITEM_T, "id") { db.raw().groupItems(it) }
+    val QUEUE = Table(QUEUE_T, "id") { db.raw().queueRecords(it) }
+    val ERROR = Table(ERROR_T, "id") { db.raw().errorRecords(it) }
+    val SEARCH = Table(SEARCH_T, "id") { db.raw().searchRecords(it) }
+    val BOOKMARK = Table(BOOKMARK_T, "id") { db.raw().siteBookmarks(it) }
+    val HISTORY = Table(HISTORY_T, "id") { db.raw().siteHistories(it) }
+    val SHUFFLE = Table(SHUFFLE_T, "id") { db.raw().shuffleRecords(it) }
+    val RULE = Table(RULE_T, "id") { db.raw().renamingRules(it) }
 
 
-    private fun initStore(): BoxStore {
-        val context = HentoidApp.getInstance().applicationContext
-        val mStore = MyObjectBox.builder().androidContext(context)
-            .maxSizeInKByte(Settings.maxDbSizeKb).build()
-        if (BuildConfig.DEBUG && BuildConfig.INCLUDE_OBJECTBOX_BROWSER) {
-            val started = Admin(mStore).start(context)
-            Timber.i("ObjectBrowser started: %s", started)
+    // == LIFECYCLE
+
+    private fun build(context: Context, inMemory: Boolean): HentoidDatabase {
+        val builder = if (inMemory) Room.inMemoryDatabaseBuilder(context, HentoidDatabase::class.java)
+        else Room.databaseBuilder(context, HentoidDatabase::class.java, HentoidDatabase.NAME)
+        // ObjectBox allowed queries from any thread; some calls are still made from the UI thread
+        // TODO move remaining DB calls off the main thread and remove that
+        val result = builder.allowMainThreadQueries().build()
+        Relations.setResolver(resolver)
+        return result
+    }
+
+    /**
+     * Use an in-memory database (tests only)
+     */
+    fun initInMemory(context: Context) {
+        synchronized(this) {
+            instance?.close()
+            instance = build(context, true)
         }
-        return mStore
     }
 
     fun cleanup() {
-        store.closeThreadResources()
+        // Nothing to do; ObjectBox needed to release thread resources
     }
 
     fun tearDown() {
-        store.closeThreadResources()
-        store.close()
-        store.deleteAllFiles()
+        synchronized(this) {
+            val context = HentoidApp.getInstance().applicationContext
+            instance?.close()
+            instance = null
+            context.deleteDatabase(HentoidDatabase.NAME)
+        }
     }
 
     fun getDbSizeBytes(): Long {
-        return store.dbSize
+        val dbFile = HentoidApp.getInstance().applicationContext.getDatabasePath(HentoidDatabase.NAME)
+        return listOf("", "-wal", "-shm").sumOf { File(dbFile.path + it).length() }
     }
 
-    private fun buildContentFromAttributesSearchQ(): Query<Content> {
-        val contentFromAttributesQueryBuilder = store.boxFor(
-            Content::class.java
-        ).query()
-        contentFromAttributesQueryBuilder.`in`(Content_.status, libraryStatus)
-        contentFromAttributesQueryBuilder.link(Content_.attributes).equal(Attribute_.type, 0)
-            .equal(Attribute_.name, "", QueryBuilder.StringOrder.CASE_INSENSITIVE)
-        return contentFromAttributesQueryBuilder.build()
+
+    // == LOW-LEVEL ACCESS
+
+    fun longs(q: SupportSQLiteQuery): List<Long> = db.raw().longs(q)
+
+    fun strings(q: SupportSQLiteQuery): List<String> = db.raw().strings(q)
+
+    private fun longs(sql: String, vararg args: Any?): List<Long> =
+        longs(SimpleSQLiteQuery(sql, args))
+
+    private fun exec(sql: String, vararg args: Any?) {
+        db.runInTransaction {
+            db.openHelper.writableDatabase.execSQL(sql, args)
+        }
     }
 
-    private fun buildContentFromAttributeTypesSearchQ(): Query<Content> {
-        val qb = store.boxFor(Content::class.java).query()
-        qb.`in`(Content_.status, libraryStatus)
-        qb.link(Content_.attributes).equal(Attribute_.type, 0)
-        return qb.build()
+    // NB : as with ObjectBox, observers of the query are only notified of changes to its main table
+    private fun <T : Any> select(
+        table: Table<T>,
+        where: Cond = Cond.TRUE,
+        orderBy: String = table.id
+    ) = Query(table, where, orderBy)
+
+    private fun <T : Any> get(table: Table<T>, id: Long): T? =
+        if (id < 1) null else select(table, Cond.eq(table.id, id)).findFirst()
+
+    /**
+     * Entities of the given IDs, mapped by ID
+     */
+    fun <T : Any> selectByIds(table: Table<T>, ids: LongArray): Map<Long, T> {
+        if (ids.isEmpty()) return emptyMap()
+        val result = HashMap<Long, T>()
+        ids.asList().chunked(5000).forEach { chunk ->
+            select(table, Cond.oneOf(table.id, chunk)).find().forEach { result[idOf(it)] = it }
+        }
+        return result
     }
 
-    private fun buildContentFromSourceSearchQ(): Query<Content> {
-        val contentFromSourceQueryBuilder = store.boxFor(Content::class.java).query()
-        contentFromSourceQueryBuilder.`in`(Content_.status, libraryStatus)
-        contentFromSourceQueryBuilder.equal(Content_.site, 1)
-        return contentFromSourceQueryBuilder.build()
+    /**
+     * Entities of the given IDs, in the order of the given IDs (ignoring unknown IDs)
+     */
+    private fun <T : Any> getAll(table: Table<T>, ids: Collection<Long>): List<T> {
+        val map = selectByIds(table, ids.toLongArray())
+        return ids.mapNotNull { map[it] }
     }
+
+    fun removeByIds(table: Table<*>, ids: LongArray) {
+        if (ids.isEmpty()) return
+        db.runInTransaction {
+            ids.asList().chunked(5000).forEach { chunk ->
+                val list = chunk.joinToString(",")
+                // Remove links of many-to-many relations
+                when (table.name) {
+                    CONTENT_T -> exec("DELETE FROM $CONTENT_ATTR_T WHERE contentId IN ($list)")
+                    ATTR_T -> exec("DELETE FROM $CONTENT_ATTR_T WHERE attributeId IN ($list)")
+                }
+                exec("DELETE FROM ${table.name} WHERE ${table.idColumn} IN ($list)")
+            }
+        }
+    }
+
+    private fun removeById(table: Table<*>, vararg ids: Long) = removeByIds(table, ids)
+
+
+    // == ENTITY STORAGE
+    // Reproduces ObjectBox's put : new to-one targets are stored first, then the entity itself,
+    // then the pending changes of its to-many relations
+
+    private fun idOf(entity: Any): Long = when (entity) {
+        is Content -> entity.id
+        is ImageFile -> entity.id
+        is Chapter -> entity.id
+        is Attribute -> entity.dbId
+        is AttributeLocation -> entity.id
+        is Group -> entity.id
+        is GroupItem -> entity.id
+        is QueueRecord -> entity.id
+        is ErrorRecord -> entity.id
+        is SearchRecord -> entity.id
+        is SiteBookmark -> entity.id
+        is SiteHistory -> entity.id
+        is ShuffleRecord -> entity.id
+        is RenamingRule -> entity.id
+        else -> throw IllegalArgumentException("Unsupported entity : ${entity.javaClass}")
+    }
+
+    /**
+     * Store the given entity and its pending relation changes
+     *
+     * @return ID of the stored entity
+     */
+    fun put(entity: Any): Long {
+        return db.runInTransaction<Long> {
+            val w = db.write()
+            when (entity) {
+                is Content -> {
+                    entity.contentToReplace.internalPrepareForPut()
+                    if (0L == entity.id) entity.id = w.insert(entity) else w.upsert(entity)
+                    applyToMany(entity, entity.attributes)
+                    applyToMany(entity, entity.imageFiles)
+                    applyToMany(entity, entity.chapters)
+                    applyToMany(entity, entity.groupItems)
+                    applyToMany(entity, entity.queueRecords)
+                    applyToMany(entity, entity.errorLog)
+                    entity.id
+                }
+
+                is ImageFile -> {
+                    entity.content.internalPrepareForPut()
+                    entity.chapter.internalPrepareForPut()
+                    if (0L == entity.id) entity.id = w.insert(entity) else w.upsert(entity)
+                    entity.id
+                }
+
+                is Chapter -> {
+                    entity.content.internalPrepareForPut()
+                    if (0L == entity.id) entity.id = w.insert(entity) else w.upsert(entity)
+                    applyToMany(entity, entity.imageFiles)
+                    entity.id
+                }
+
+                is Attribute -> {
+                    entity.group.internalPrepareForPut()
+                    if (0L == entity.dbId) entity.dbId = w.insert(entity) else w.upsert(entity)
+                    applyToMany(entity, entity.locations)
+                    applyToMany(entity, entity.contents)
+                    entity.dbId
+                }
+
+                is AttributeLocation -> {
+                    entity.attribute.internalPrepareForPut()
+                    if (0L == entity.id) entity.id = w.insert(entity) else w.upsert(entity)
+                    entity.id
+                }
+
+                is Group -> {
+                    entity.coverContent.internalPrepareForPut()
+                    if (0L == entity.id) entity.id = w.insert(entity) else w.upsert(entity)
+                    applyToMany(entity, entity.itemsRelation)
+                    entity.id
+                }
+
+                is GroupItem -> {
+                    entity.content.internalPrepareForPut()
+                    entity.group.internalPrepareForPut()
+                    if (0L == entity.id) entity.id = w.insert(entity) else w.upsert(entity)
+                    entity.id
+                }
+
+                is QueueRecord -> {
+                    entity.content.internalPrepareForPut()
+                    if (0L == entity.id) entity.id = w.insert(entity) else w.upsert(entity)
+                    entity.id
+                }
+
+                is ErrorRecord -> {
+                    entity.content.internalPrepareForPut()
+                    if (0L == entity.id) entity.id = w.insert(entity) else w.upsert(entity)
+                    entity.id
+                }
+
+                is SearchRecord -> {
+                    if (0L == entity.id) entity.id = w.insert(entity) else w.upsert(entity)
+                    entity.id
+                }
+
+                is SiteBookmark -> {
+                    if (0L == entity.id) entity.id = w.insert(entity) else w.upsert(entity)
+                    entity.id
+                }
+
+                is SiteHistory -> {
+                    if (0L == entity.id) entity.id = w.insert(entity) else w.upsert(entity)
+                    entity.id
+                }
+
+                is ShuffleRecord -> {
+                    entity.id = w.insert(entity)
+                    entity.id
+                }
+
+                is RenamingRule -> {
+                    if (0L == entity.id) entity.id = w.insert(entity) else w.upsert(entity)
+                    entity.id
+                }
+
+                else -> throw IllegalArgumentException("Unsupported entity : ${entity.javaClass}")
+            }
+        }
+    }
+
+    fun putAll(entities: Collection<Any>) {
+        if (entities.isEmpty()) return
+        db.runInTransaction { entities.forEach { put(it) } }
+    }
+
+    /**
+     * Access to the to-one relation of the target that backs the given to-many relation
+     * (e.g. ImageFile.content for Content.imageFiles); null for many-to-many relations
+     */
+    private fun backlinkOf(relation: String, target: Any): ToOne<*>? = when (relation) {
+        "Content.imageFiles" -> (target as ImageFile).content
+        "Content.chapters" -> (target as Chapter).content
+        "Content.groupItems" -> (target as GroupItem).content
+        "Content.queueRecords" -> (target as QueueRecord).content
+        "Content.errorLog" -> (target as ErrorRecord).content
+        "Chapter.imageFiles" -> (target as ImageFile).chapter
+        "Attribute.locations" -> (target as AttributeLocation).attribute
+        "Group.items" -> (target as GroupItem).group
+        "Content.attributes", "Attribute.contents" -> null
+        else -> throw IllegalArgumentException("Unknown relation : $relation")
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun applyToMany(owner: Any, rel: ToMany<*>) {
+        if (!rel.internalHasPendingChanges()) return
+        val ownerId = idOf(owner)
+        if (0L == ownerId) return
+        // Take pending changes first to avoid applying them twice in case of reentrance
+        val added = rel.internalGetAdded().filterNotNull()
+        val removed = rel.internalGetRemoved().filterNotNull()
+        rel.internalClearPendingChanges()
+
+        db.runInTransaction {
+            when (rel.relation) {
+                "Content.attributes" -> {
+                    removed.forEach {
+                        exec(
+                            "DELETE FROM $CONTENT_ATTR_T WHERE contentId=? AND attributeId=?",
+                            ownerId, idOf(it)
+                        )
+                    }
+                    added.forEach {
+                        if (0L == idOf(it)) put(it)
+                        db.write().insert(ContentAttribute(ownerId, idOf(it)))
+                    }
+                }
+
+                "Attribute.contents" -> {
+                    removed.forEach {
+                        exec(
+                            "DELETE FROM $CONTENT_ATTR_T WHERE contentId=? AND attributeId=?",
+                            idOf(it), ownerId
+                        )
+                    }
+                    added.forEach {
+                        if (0L == idOf(it)) put(it)
+                        db.write().insert(ContentAttribute(idOf(it), ownerId))
+                    }
+                }
+
+                else -> { // Backlinks
+                    removed.forEach {
+                        val toOne = backlinkOf(rel.relation, it) as ToOne<Any>
+                        if (toOne.targetId == ownerId) toOne.setTarget(null)
+                        put(it)
+                    }
+                    added.forEach {
+                        val toOne = backlinkOf(rel.relation, it) as ToOne<Any>
+                        toOne.setTarget(owner)
+                        put(it)
+                    }
+                }
+            }
+        }
+    }
+
+    private val resolver = object : RelationResolver {
+        override fun idOf(entity: Any): Long = this@ObjectBoxDB.idOf(entity)
+
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : Any?> get(type: Class<T>, id: Long): T? = when (type) {
+            Content::class.java -> get(CONTENT, id)
+            ImageFile::class.java -> get(IMAGE, id)
+            Chapter::class.java -> get(CHAPTER, id)
+            Attribute::class.java -> get(ATTRIBUTE, id)
+            Group::class.java -> get(GROUP, id)
+            else -> throw IllegalArgumentException("Unsupported type : $type")
+        } as T?
+
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : Any?> getMany(relation: String, ownerId: Long, type: Class<T>): List<T> =
+            when (relation) {
+                "Content.attributes" -> Query(
+                    ATTRIBUTE,
+                    Cond.eq("ca.contentId", ownerId),
+                    "ca.rowid",
+                    "$ATTR_T JOIN $CONTENT_ATTR_T ca ON ca.attributeId = $ATTR_T.dbId"
+                ).find()
+
+                "Attribute.contents" -> Query(
+                    CONTENT,
+                    Cond.eq("ca.attributeId", ownerId),
+                    "ca.rowid",
+                    "$CONTENT_T JOIN $CONTENT_ATTR_T ca ON ca.contentId = $CONTENT_T.id"
+                ).find()
+
+                "Content.imageFiles" -> select(IMAGE, Cond.eq("contentId", ownerId)).find()
+                "Content.chapters" -> select(CHAPTER, Cond.eq("contentId", ownerId)).find()
+                "Content.groupItems" -> select(GROUP_ITEM, Cond.eq("contentId", ownerId)).find()
+                "Content.queueRecords" -> select(QUEUE, Cond.eq("contentId", ownerId)).find()
+                "Content.errorLog" -> select(ERROR, Cond.eq("contentId", ownerId)).find()
+                "Chapter.imageFiles" -> select(IMAGE, Cond.eq("chapterId", ownerId)).find()
+                "Attribute.locations" -> select(LOCATION, Cond.eq("attributeId", ownerId)).find()
+                "Group.items" -> select(GROUP_ITEM, Cond.eq("groupId", ownerId)).find()
+                else -> throw IllegalArgumentException("Unknown relation : $relation")
+            } as List<T>
+
+        override fun put(entity: Any) {
+            this@ObjectBoxDB.put(entity)
+        }
+
+        override fun applyToMany(owner: Any, relation: ToMany<*>) {
+            db.runInTransaction {
+                if (0L == idOf(owner)) this@ObjectBoxDB.put(owner)
+                else this@ObjectBoxDB.applyToMany(owner, relation)
+            }
+        }
+    }
+
+
+    // == CONTENT
+
+    private fun statusIn(statuses: IntArray) = Cond.oneOf("$CONTENT_T.status", statuses)
+
+    private fun c(col: String) = "$CONTENT_T.$col"
+
+    // Content linked to an attribute of the given type (and name, if provided)
+    private fun hasAttribute(type: AttributeType, name: String? = null): Cond {
+        val nameSql = if (null == name) "" else " AND a.name = ? COLLATE NOCASE"
+        val args = if (null == name) listOf<Any?>(type.code.toLong())
+        else listOf<Any?>(type.code.toLong(), name)
+        return Cond(
+            "EXISTS (SELECT 1 FROM $CONTENT_ATTR_T ca JOIN $ATTR_T a ON a.dbId = ca.attributeId " +
+                    "WHERE ca.contentId = $CONTENT_T.id AND a.type = ?$nameSql)", args
+        )
+    }
+
+    // Content attached to a queue record
+    private val hasQueueRecord =
+        Cond("EXISTS (SELECT 1 FROM $QUEUE_T q WHERE q.contentId = $CONTENT_T.id)")
+
+    // Content that are _actually_ part of the queue (i.e. attached to a QueueRecord)
+    private val isInQueue =
+        Cond.oneOf(c("status"), getQueueStatuses()) and
+                (Cond.eq(c("status"), StatusContent.ERROR.code) or hasQueueRecord)
 
     fun insertContentAndAttributes(content: Content): Pair<Long, Set<Attribute>> {
         val attributes = content.attributeList.toMutableList() // Work on a clone
-        val attrBox = store.boxFor(Attribute::class.java)
         val newAttrs: MutableSet<Attribute> = HashSet()
-        try {
-            // Master data management managed manually
-            // Ensure all known attributes are replaced by their ID before being inserted
-            // Watch https://github.com/objectbox/objectbox-java/issues/1023 for a lighter solution based on @Unique annotation
-            var dbAttr: Attribute?
-            var inputAttr: Attribute
-            attrBox.query().equal(Attribute_.type, 0)
-                .equal(Attribute_.name, "", QueryBuilder.StringOrder.CASE_INSENSITIVE).build()
-                .use { attrQuery ->
-                    for (i in attributes.indices) {
-                        inputAttr = attributes[i]
-                        dbAttr = attrQuery.setParameter(Attribute_.name, inputAttr.name)
-                            .setParameter(Attribute_.type, inputAttr.type.code.toLong())
-                            .findFirst() // Don't use the safe variant as it relies on attrQuery
-                        // Existing attribute -> set the existing attribute
-                        dbAttr?.let { attr ->
-                            attributes[i] = attr
-                            attr.addLocationsFrom(inputAttr) // Enrich with new locations
-                            attrBox.put(attr) // Store it back
-                        } ?: run { // New attribute -> normalize name
-                            inputAttr.name =
-                                inputAttr.name.lowercase(Locale.getDefault()).trim()
-                            if (inputAttr.type == AttributeType.ARTIST || inputAttr.type == AttributeType.CIRCLE)
-                                newAttrs.add(inputAttr)
-                            // New attr will be stored by insertContentCore
-                        }
+        return db.runInTransaction<Pair<Long, Set<Attribute>>> {
+            try {
+                // Master data management managed manually
+                // Ensure all known attributes are replaced by their ID before being inserted
+                for (i in attributes.indices) {
+                    val inputAttr = attributes[i]
+                    val dbAttr = select(
+                        ATTRIBUTE,
+                        Cond.eq("type", inputAttr.type.code) and Cond.eqNoCase(
+                            "name",
+                            inputAttr.name
+                        )
+                    ).findFirst()
+                    // Existing attribute -> set the existing attribute
+                    dbAttr?.let { attr ->
+                        attributes[i] = attr
+                        attr.addLocationsFrom(inputAttr) // Enrich with new locations
+                        put(attr) // Store it back
+                    } ?: run { // New attribute -> normalize name
+                        inputAttr.name = inputAttr.name.lowercase(Locale.getDefault()).trim()
+                        if (inputAttr.type == AttributeType.ARTIST || inputAttr.type == AttributeType.CIRCLE)
+                            newAttrs.add(inputAttr)
+                        // New attr will be stored by insertContentCore
                     }
                 }
-        } catch (e: Exception) {
-            Timber.e(e)
+            } catch (e: Exception) {
+                Timber.e(e)
+            }
+            content.putAttributes(attributes)
+            val result = insertContentCore(content)
+            Pair(result, newAttrs)
         }
-        content.putAttributes(attributes)
-        val result = insertContentCore(content)
-        return Pair<Long, Set<Attribute>>(result, newAttrs)
     }
 
     // Faster alternative to insertContent when Content fields only need to be updated
     fun insertContentCore(content: Content): Long {
-        return store.boxFor(Content::class.java).put(content)
+        return put(content)
     }
 
     fun updateContentStatus(updateFrom: StatusContent, updateTo: StatusContent) {
-        val contentList = selectContentByStatus(updateFrom)
-        for (c in contentList) c.status = updateTo
-        store.boxFor(Content::class.java).put(contentList)
+        exec(
+            "UPDATE $CONTENT_T SET status = ? WHERE status = ?",
+            updateTo.code, updateFrom.code
+        )
     }
 
     fun updateContentProcessedFlag(contentId: Long, flag: Boolean) {
-        store.boxFor(Content::class.java)[contentId]?.let { c ->
-            c.isBeingProcessed = flag
-            store.boxFor(Content::class.java).put(c)
-        }
+        markContentsAsBeingProcessed(longArrayOf(contentId), flag)
     }
 
     fun updateContentsProcessedFlag(contentIds: LongArray, flag: Boolean) {
-        val contentStore = store.boxFor(Content::class.java)
-        val data = contentStore[contentIds]
-        data.forEach { it.isBeingProcessed = flag }
-        contentStore.put(data)
+        markContentsAsBeingProcessed(contentIds, flag)
     }
 
     fun selectContentByStatus(status: StatusContent): List<Content> {
@@ -199,15 +564,10 @@ object ObjectBoxDB {
     }
 
     private fun selectContentByStatusCodes(statusCodes: IntArray): List<Content> {
-        return store.boxFor(Content::class.java).query()
-            .`in`(Content_.status, statusCodes).safeFind()
+        return select(CONTENT, statusIn(statusCodes)).find()
     }
 
-    fun selectAllInternalContentsQ(
-        rootPath: String,
-        favsOnly: Boolean,
-        includePlaceholders: Boolean
-    ): Query<Content> {
+    private fun internalStatuses(includePlaceholders: Boolean): IntArray {
         // All statuses except SAVED, DOWNLOADING, PAUSED and ERROR that imply the book is in the download queue
         // and EXTERNAL because we only want to manage internal books here
         var storedContentStatus = intArrayOf(
@@ -218,112 +578,89 @@ object ObjectBoxDB {
             StatusContent.CANCELED.code
         )
         if (includePlaceholders) storedContentStatus += StatusContent.PLACEHOLDER.code
-        val query =
-            store.boxFor(Content::class.java).query().`in`(Content_.status, storedContentStatus)
-                .startsWith(
-                    Content_.storageUri,
-                    rootPath,
-                    QueryBuilder.StringOrder.CASE_INSENSITIVE
-                )
-        if (favsOnly) query.equal(Content_.favourite, true)
-        return query.build()
+        return storedContentStatus
+    }
+
+    fun selectAllInternalContentsQ(
+        rootPath: String,
+        favsOnly: Boolean,
+        includePlaceholders: Boolean
+    ): Query<Content> {
+        var qc = statusIn(internalStatuses(includePlaceholders)) and
+                Cond.startsWith(c("storageUri"), rootPath)
+        if (favsOnly) qc = qc and Cond.eq(c("favourite"), true)
+        return select(CONTENT, qc)
     }
 
     fun selectAllInternalContentsQ(rootPath: String, includePlaceholders: Boolean): Query<Content> {
-        // All statuses except SAVED, DOWNLOADING, PAUSED and ERROR that imply the book is in the download queue
-        // and EXTERNAL because we only want to manage internal books here
-        var storedContentStatus: IntArray = intArrayOf(
-            StatusContent.DOWNLOADED.code,
-            StatusContent.MIGRATED.code,
-            StatusContent.IGNORED.code,
-            StatusContent.UNHANDLED_ERROR.code,
-            StatusContent.CANCELED.code
+        return select(
+            CONTENT,
+            statusIn(internalStatuses(includePlaceholders)) and
+                    Cond.startsWith(c("storageUri"), rootPath)
         )
-        if (includePlaceholders) storedContentStatus += StatusContent.PLACEHOLDER.code
-        val query = store.boxFor(Content::class.java)
-            .query().`in`(Content_.status, storedContentStatus)
-            .startsWith(Content_.storageUri, rootPath, QueryBuilder.StringOrder.CASE_INSENSITIVE)
-        return query.build()
     }
 
     fun selectAllExternalContentsQ(): Query<Content> {
-        return store.boxFor(Content::class.java).query()
-            .equal(Content_.status, StatusContent.EXTERNAL.code.toLong()).build()
+        return select(CONTENT, Cond.eq(c("status"), StatusContent.EXTERNAL.code))
     }
 
     fun selectAllErrorJsonBooksQ(): Query<Content> {
-        return store.boxFor(Content::class.java).query()
-            .equal(Content_.status, StatusContent.ERROR.code.toLong()).notNull(Content_.jsonUri)
-            .notEqual(Content_.jsonUri, "", QueryBuilder.StringOrder.CASE_INSENSITIVE).build()
+        return select(
+            CONTENT,
+            Cond.eq(c("status"), StatusContent.ERROR.code) and Cond.notEq(c("jsonUri"), "")
+        )
     }
 
     fun selectAllQueueBooksQ(): Query<Content> {
-        // Strong check to make sure selected books are _actually_ part of the queue (i.e. attached to a QueueRecord)
-        // NB : Can't use QueryCondition here because there's no way to query the existence of a relation (see https://github.com/objectbox/objectbox-java/issues/1110)
-        return store.boxFor(Content::class.java).query()
-            .`in`(Content_.status, getQueueStatuses()).filter { c: Content ->
-                StatusContent.ERROR == c.status || !c.queueRecords.isEmpty()
-            }.build()
+        return select(CONTENT, isInQueue)
     }
 
     fun selectAllQueueBooksQ(rootPath: String): Query<Content> {
-        // Strong check to make sure selected books are _actually_ part of the queue (i.e. attached to a QueueRecord)
-        // NB : Can't use QueryCondition here because there's no way to query the existence of a relation (see https://github.com/objectbox/objectbox-java/issues/1110)
-        return store.boxFor(Content::class.java).query()
-            .`in`(Content_.status, getQueueStatuses())
-            .startsWith(Content_.storageUri, rootPath, QueryBuilder.StringOrder.CASE_INSENSITIVE)
-            .filter { c: Content ->
-                StatusContent.ERROR == c.status || !c.queueRecords.isEmpty()
-            }.build()
+        return select(
+            CONTENT,
+            isInQueue and Cond.startsWith(c("storageUri"), rootPath)
+        )
     }
 
     fun selectQueueUrls(site: Site): HashSet<String> {
-        store.boxFor(Content::class.java).query()
-            .`in`(Content_.status, getQueueStatuses())
-            .equal(Content_.site, site.code.toLong())
-            .filter { c: Content ->
-                StatusContent.ERROR == c.status || !c.queueRecords.isEmpty()
-            }
-            .build().use { qb ->
-                return qb.property(Content_.dbUrl).findStrings().toHashSet()
-            }
+        return select(CONTENT, isInQueue and Cond.eq(c("site"), site.code))
+            .findStrings("dbUrl").toHashSet()
     }
 
     fun selectAllFlaggedContentsQ(): Query<Content> {
-        return store.boxFor(Content::class.java).query()
-            .equal(Content_.isFlaggedForDeletion, true).build()
+        return select(CONTENT, Cond.eq(c("isFlaggedForDeletion"), true))
     }
 
     fun selectAllFlaggedImgsQ(): Query<ImageFile> {
-        return store.boxFor(ImageFile::class.java).query()
-            .equal(ImageFile_.isFlaggedForDeletion, true).build()
+        return select(IMAGE, Cond.eq("isFlaggedForDeletion", true))
     }
 
     fun selectAllProcessedContentsQ(): Query<Content> {
-        return store.boxFor(Content::class.java).query()
-            .equal(Content_.isBeingProcessed, true)
-            .build()
+        return select(CONTENT, Cond.eq(c("isBeingProcessed"), true))
+    }
+
+    private fun updateFlag(table: Table<*>, column: String, ids: LongArray, flag: Boolean) {
+        if (ids.isEmpty()) return
+        db.runInTransaction {
+            ids.asList().chunked(5000).forEach { chunk ->
+                exec(
+                    "UPDATE ${table.name} SET $column = ? WHERE ${table.idColumn} IN (${chunk.joinToString(",")})",
+                    if (flag) 1 else 0
+                )
+            }
+        }
     }
 
     fun flagContentsForDeletion(ids: LongArray, flag: Boolean) {
-        val store = store.boxFor(Content::class.java)
-        val contents = store.get(ids)
-        contents.forEach { it.isFlaggedForDeletion = flag }
-        store.put(contents)
+        updateFlag(CONTENT, "isFlaggedForDeletion", ids, flag)
     }
 
     fun flagImagesForDeletion(ids: LongArray, flag: Boolean) {
-        val store = store.boxFor(ImageFile::class.java)
-        val images = store.get(ids)
-        images.forEach { it.isFlaggedForDeletion = flag }
-        store.put(images)
+        updateFlag(IMAGE, "isFlaggedForDeletion", ids, flag)
     }
 
     fun markContentsAsBeingProcessed(ids: LongArray, flag: Boolean) {
-        val store = store.boxFor(Content::class.java)
-        val contents = store.get(ids)
-        contents.forEach { it.isBeingProcessed = flag }
-        store.put(contents)
+        updateFlag(CONTENT, "isBeingProcessed", ids, flag)
     }
 
     fun deleteContentById(contentId: Long) {
@@ -332,50 +669,32 @@ object ObjectBoxDB {
 
     /**
      * Remove the given content and all related objects from the DB
-     * NB : ObjectBox v2.3.1 does not support cascade delete, so everything has to be done manually
      *
      * @param contentId IDs of the contents to be removed from the DB
      */
     fun deleteContentById(contentId: LongArray) {
-        val errorBox = store.boxFor(ErrorRecord::class.java)
-        val imageFileBox = store.boxFor(ImageFile::class.java)
-        val chapterBox = store.boxFor(Chapter::class.java)
-        val contentBox = store.boxFor(Content::class.java)
-        val groupItemBox = store.boxFor(GroupItem::class.java)
-        val groupBox = store.boxFor(Group::class.java)
         for (id in contentId) {
-            contentBox[id]?.let { c ->
-                store.runInTx {
-                    c.imageFiles.apply {
-                        imageFileBox.remove(this)
-                        clear() // Clear links to all imageFiles
-                    }
-                    c.chapters.apply {
-                        chapterBox.remove(this)
-                        clear() // Clear links to all chapters
-                    }
-                    c.errorLog.apply {
-                        errorBox.remove(this)
-                        clear() // Clear links to all errorRecords
-                    }
+            db.runInTransaction {
+                exec("DELETE FROM $IMAGE_T WHERE contentId = ?", id)
+                exec("DELETE FROM $CHAPTER_T WHERE contentId = ?", id)
+                exec("DELETE FROM $ERROR_T WHERE contentId = ?", id)
 
-                    // Clear links to all attributes
-                    // NB : Properly removing all attributes here is too costly, especially on large collections
-                    // It's done by calling cleanupOrphanAttributes
-                    c.attributes.clear()
+                // Clear links to all attributes
+                // NB : Properly removing all attributes here is too costly, especially on large collections
+                // It's done by calling cleanupOrphanAttributes
+                exec("DELETE FROM $CONTENT_ATTR_T WHERE contentId = ?", id)
 
-                    // Delete corresponding groupItem
-                    val groupItems = groupItemBox.query().equal(GroupItem_.contentId, id).safeFind()
-                    for (groupItem in groupItems) {
-                        // If we're not in the Custom grouping and it's the only item of its group, delete the group
-                        val g = groupItem.linkedGroup
-                        if (g != null && g.grouping != Grouping.CUSTOM && g.getItems().size < 2)
-                            groupBox.remove(g)
-                        // Delete the item
-                        groupItemBox.remove(groupItem)
-                    }
-                    contentBox.remove(c) // Remove the content itself
+                // Delete corresponding groupItem
+                val groupItems = select(GROUP_ITEM, Cond.eq("contentId", id)).find()
+                for (groupItem in groupItems) {
+                    // If we're not in the Custom grouping and it's the only item of its group, delete the group
+                    val g = groupItem.linkedGroup
+                    if (g != null && g.grouping != Grouping.CUSTOM && g.getItems().size < 2)
+                        removeById(GROUP, g.id)
+                    // Delete the item
+                    removeById(GROUP_ITEM, groupItem.id)
                 }
+                exec("DELETE FROM $CONTENT_T WHERE id = ?", id) // Remove the content itself
             }
         }
     }
@@ -384,25 +703,18 @@ object ObjectBoxDB {
      * Cleanup all Attributes that don't have any backlink among content
      */
     fun cleanupOrphanAttributes() {
-        val attributeBox = store.boxFor(Attribute::class.java)
-        // NB : QueryContent.relationCount doesn't work for many-to-many relations
-        val allAttrs = attributeBox.query().safeFindIds().toMutableSet()
-
-        val linkedAttrsQb = attributeBox.query()
-        linkedAttrsQb.link(Attribute_.contents)
-        val linkedAttrs = linkedAttrsQb.build().safeFindIds().toSet()
-
-        allAttrs.removeAll(linkedAttrs)
-        if (allAttrs.isEmpty()) return
-
-        val locationBox = store.boxFor(AttributeLocation::class.java)
-        // Clean the attributes
-        val toRemove = attributeBox.get(allAttrs.toLongArray())
-        for (attr in toRemove) {
-            Timber.v(">> Found empty attr : %s", attr.name)
-            locationBox.remove(attr.locations)
-            attr.locations.clear() // Clear location links
-            attributeBox.remove(attr) // Delete the attribute itself
+        db.runInTransaction {
+            // Links to content that doesn't exist anymore
+            exec("DELETE FROM $CONTENT_ATTR_T WHERE contentId NOT IN (SELECT id FROM $CONTENT_T)")
+            val orphans =
+                longs("SELECT dbId FROM $ATTR_T WHERE dbId NOT IN (SELECT attributeId FROM $CONTENT_ATTR_T)")
+            if (orphans.isEmpty()) return@runInTransaction
+            Timber.v(">> Found ${orphans.size} empty attributes")
+            orphans.chunked(5000).forEach { chunk ->
+                val list = chunk.joinToString(",")
+                exec("DELETE FROM $LOCATION_T WHERE attributeId IN ($list)")
+                exec("DELETE FROM $ATTR_T WHERE dbId IN ($list)")
+            }
         }
     }
 
@@ -410,52 +722,18 @@ object ObjectBoxDB {
      * Cleanup all Chapters that aren't linked to any Content
      */
     fun cleanupOrphanChapters() {
-        val chapterBox = store.boxFor(Chapter::class.java)
-        // NB : QueryContent.relationCount doesn't work properly even for toOne relations
-        val allChaps = chapterBox.query().safeFindIds().toMutableSet()
-
-        val linkedChapsQb = chapterBox.query()
-        linkedChapsQb.link(Chapter_.content)
-        val linkedChaps = linkedChapsQb.build().safeFindIds().toSet()
-
-        allChaps.removeAll(linkedChaps)
-        if (allChaps.isEmpty()) return
-
-        // Clean the chapters
-        val toRemove = chapterBox.get(allChaps.toLongArray())
-        for (chp in toRemove) {
-            Timber.v(">> Found empty chapter : ${chp.name}")
-            chapterBox.remove(chp)
-        }
+        exec("DELETE FROM $CHAPTER_T WHERE contentId NOT IN (SELECT id FROM $CONTENT_T)")
     }
 
     /**
      * Cleanup all ImageFile that aren't linked to any Content
      */
     fun cleanupOrphanImageFiles() {
-        val imgBox = store.boxFor(ImageFile::class.java)
-        // NB : QueryContent.relationCount doesn't work properly even for toOne relations
-        val allImgs = imgBox.query().safeFindIds().toMutableSet()
-
-        val linkedImgsQb = imgBox.query()
-        linkedImgsQb.link(ImageFile_.content)
-        val linkedImgs = linkedImgsQb.build().safeFindIds().toSet()
-
-        allImgs.removeAll(linkedImgs)
-        if (allImgs.isEmpty()) return
-
-        // Clean the images
-        Timber.v(">> Found ${allImgs.size} empty images")
-        imgBox.removeByIds(allImgs)
+        exec("DELETE FROM $IMAGE_T WHERE contentId NOT IN (SELECT id FROM $CONTENT_T)")
     }
 
     fun selectQueueContents(): List<Content> {
-        val result: MutableList<Content> = ArrayList()
-        val queueRecords = selectQueueRecordsQ().safeFind()
-        for (q in queueRecords) {
-            q.linkedContent?.let { result.add(it) }
-        }
-        return result
+        return selectQueueRecordsQ().find().mapNotNull { it.linkedContent }
     }
 
     fun selectQueueRecordsQ(): Query<QueueRecord> {
@@ -463,7 +741,7 @@ object ObjectBoxDB {
     }
 
     fun selectQueueRecordsQ(query: String?, source: Site?): Query<QueueRecord> {
-        val qb = store.boxFor(QueueRecord::class.java).query()
+        var qc = Cond.TRUE
         if (!query.isNullOrEmpty() || source != null && source != Site.NONE) {
             val bundle = ContentSearchBundle()
             bundle.query = query ?: ""
@@ -478,30 +756,25 @@ object ObjectBoxDB {
                 LongArray(0),
                 getQueueTabStatuses()
             )
-            qb.`in`(QueueRecord_.contentId, contentIds)
+            qc = Cond.oneOf("contentId", contentIds)
         }
-        return qb.order(QueueRecord_.rank).build()
+        return select(QUEUE, qc, "$QUEUE_T.rank, $QUEUE_T.id")
     }
 
     fun isContentInQueue(c: Content): Boolean {
-        return store.boxFor(QueueRecord::class.java)
-            .query().equal(QueueRecord_.contentId, c.id)
-            .safeCount() > 0
+        return select(QUEUE, Cond.eq("contentId", c.id)).count() > 0
     }
 
     fun selectMaxQueueOrder(): Long {
-        store.boxFor(QueueRecord::class.java).query().build().use { qrc ->
-            return qrc.property(QueueRecord_.rank).max()
-        }
+        return select(QUEUE).max("rank")
     }
 
     fun insertQueue(contentId: Long, order: Int) {
-        store.boxFor(QueueRecord::class.java).put(QueueRecord(contentId, order))
+        put(QueueRecord(contentId, order))
     }
 
     fun updateQueue(queue: List<QueueRecord>) {
-        val queueRecordBox = store.boxFor(QueueRecord::class.java)
-        queueRecordBox.put(queue)
+        putAll(queue)
     }
 
     fun deleteQueueRecords(content: Content) {
@@ -509,24 +782,21 @@ object ObjectBoxDB {
     }
 
     fun deleteQueueRecords(queueIndex: Int) {
-        store.boxFor(QueueRecord::class.java)
-            .remove(selectQueueRecordsQ().safeFind()[queueIndex].id)
+        removeById(QUEUE, selectQueueRecordsQ().find()[queueIndex].id)
     }
 
     fun deleteQueueRecords() {
-        store.boxFor(QueueRecord::class.java).removeAll()
+        exec("DELETE FROM $QUEUE_T")
     }
 
     private fun deleteQueueRecords(contentId: Long) {
-        val queueRecordBox = store.boxFor(QueueRecord::class.java)
-        val record =
-            queueRecordBox.query().equal(QueueRecord_.contentId, contentId).safeFindFirst()
-        if (record != null) queueRecordBox.remove(record)
+        select(QUEUE, Cond.eq("contentId", contentId)).findFirst()?.let {
+            removeById(QUEUE, it.id)
+        }
     }
 
     fun deleteQueueRecords(ids: LongArray) {
-        val queueRecordBox = store.boxFor(QueueRecord::class.java)
-        queueRecordBox.remove(*ids)
+        removeByIds(QUEUE, ids)
     }
 
     fun selectVisibleContentQ(): Query<Content> {
@@ -541,31 +811,27 @@ object ObjectBoxDB {
     }
 
     fun selectContentById(id: Long): Content? {
-        return store.boxFor(Content::class.java)[id]
+        return get(CONTENT, id)
     }
 
     fun selectContentById(ids: List<Long>): List<Content> {
-        return store.boxFor(Content::class.java)[ids]
+        return getAll(CONTENT, ids)
     }
 
     private fun selectContentIdsByChapterUrl(url: String): LongArray {
         if (url.isEmpty()) return LongArray(0)
-        store.boxFor(Chapter::class.java).query(
-            Chapter_.url.notEqual("", QueryBuilder.StringOrder.CASE_INSENSITIVE)
-                .and(Chapter_.url.endsWith(url, QueryBuilder.StringOrder.CASE_INSENSITIVE))
-        ).build().use { cq ->
-            return cq.property(Chapter_.contentId).findLongs()
-        }
+        return select(
+            CHAPTER,
+            Cond.notEq("url", "") and Cond.endsWith("url", url)
+        ).findLongs("contentId")
     }
 
     private fun selectContentIdsByChapterUniqueId(id: String): LongArray {
         if (id.isEmpty()) return LongArray(0)
-        store.boxFor(Chapter::class.java).query(
-            Chapter_.uniqueId.notEqual("", QueryBuilder.StringOrder.CASE_INSENSITIVE)
-                .and(Chapter_.uniqueId.equal(id, QueryBuilder.StringOrder.CASE_INSENSITIVE))
-        ).build().use { cq ->
-            return cq.property(Chapter_.contentId).findLongs()
-        }
+        return select(
+            CHAPTER,
+            Cond.notEq("uniqueId", "") and Cond.eqNoCase("uniqueId", id)
+        ).findLongs("contentId")
     }
 
     // Find any book that has the given content URL _or_ a chapter with the given content URL _or_ has a cover starting with the given cover URL
@@ -575,111 +841,60 @@ object ObjectBoxDB {
         coverUrlStart: String = "",
         searchChapters: Boolean = true
     ): List<Content> {
+        val siteCondition = Cond.eq(c("site"), site.code)
         val contentUrlCondition =
-            Content_.dbUrl.notEqual("", QueryBuilder.StringOrder.CASE_INSENSITIVE)
-                .and(
-                    Content_.dbUrl.equal(
-                        contentUrl,
-                        QueryBuilder.StringOrder.CASE_INSENSITIVE
-                    )
-                )
-                .and(Content_.site.equal(site.code))
+            Cond.notEq(c("dbUrl"), "") and Cond.eqNoCase(c("dbUrl"), contentUrl) and siteCondition
 
         val urlCondition = if (searchChapters) {
-            val chapterUrlCondition: QueryCondition<Content> =
-                Content_.id.oneOf(selectContentIdsByChapterUrl(contentUrl))
-                    .and(Content_.site.equal(site.code))
-
-            contentUrlCondition.or(chapterUrlCondition)
+            val chapterUrlCondition =
+                Cond.oneOf(c("id"), selectContentIdsByChapterUrl(contentUrl)) and siteCondition
+            contentUrlCondition or chapterUrlCondition
         } else contentUrlCondition
 
         return if (coverUrlStart.isNotBlank()) {
-            val coverCondition =
-                Content_.coverImageUrl.notEqual("", QueryBuilder.StringOrder.CASE_INSENSITIVE)
-                    .and(
-                        Content_.coverImageUrl.startsWith(
-                            coverUrlStart,
-                            QueryBuilder.StringOrder.CASE_INSENSITIVE
-                        )
-                    )
-                    .and(Content_.site.equal(site.code))
-
-            store.boxFor(Content::class.java).query(urlCondition.or(coverCondition))
-                .order(Content_.id).safeFind()
+            val coverCondition = Cond.notEq(c("coverImageUrl"), "") and
+                    Cond.startsWith(c("coverImageUrl"), coverUrlStart) and siteCondition
+            select(CONTENT, urlCondition or coverCondition).find()
         } else
-            store.boxFor(Content::class.java).query(urlCondition)
-                .order(Content_.id).safeFind()
+            select(CONTENT, urlCondition).find()
     }
 
     fun selectContentsByQtyPageAndSize(qtyPage: Int, size: Long): Set<Content> {
-        val contentUrlCondition =
-            Content_.size.equal(size)
-                .and(Content_.qtyPages.equal(qtyPage))
-
-        return store.boxFor(Content::class.java).query(contentUrlCondition)
-            .order(Content_.id).safeFind().toSet()
+        return select(
+            CONTENT,
+            Cond.eq(c("size"), size) and Cond.eq(c("qtyPages"), qtyPage)
+        ).find().toSet()
     }
 
     fun selectContentsByUniqueId(site: Site, id: String): Set<Content> {
-        val contentIdCondition =
-            Content_.uniqueSiteId.notEqual("", QueryBuilder.StringOrder.CASE_INSENSITIVE)
-                .and(
-                    Content_.uniqueSiteId.equal(
-                        id,
-                        QueryBuilder.StringOrder.CASE_INSENSITIVE
-                    )
-                )
-                .and(Content_.site.equal(site.code))
-
-        val chapterIdCondition: QueryCondition<Content> =
-            Content_.id.oneOf(selectContentIdsByChapterUniqueId(id))
-                .and(Content_.site.equal(site.code))
-
-        val idCondition = contentIdCondition.or(chapterIdCondition)
-
-        return store.boxFor(Content::class.java).query(idCondition)
-            .order(Content_.id).safeFind().toSet()
+        val siteCondition = Cond.eq(c("site"), site.code)
+        val contentIdCondition = Cond.notEq(c("uniqueSiteId"), "") and
+                Cond.eqNoCase(c("uniqueSiteId"), id) and siteCondition
+        val chapterIdCondition =
+            Cond.oneOf(c("id"), selectContentIdsByChapterUniqueId(id)) and siteCondition
+        return select(CONTENT, contentIdCondition or chapterIdCondition).find().toSet()
     }
 
     fun selectAllContentUrls(siteCode: Int): Set<String> {
-        store.boxFor(Content::class.java).query().equal(Content_.site, siteCode.toLong())
-            .`in`(Content_.status, libraryStatus).notNull(Content_.dbUrl)
-            .notEqual(Content_.dbUrl, "", QueryBuilder.StringOrder.CASE_INSENSITIVE).build()
-            .use { allContentQ ->
-                return allContentQ.property(Content_.dbUrl).findStrings().toHashSet()
-            }
+        return select(
+            CONTENT,
+            Cond.eq(c("site"), siteCode) and statusIn(libraryStatus) and
+                    Cond.notEq(c("dbUrl"), "")
+        ).findStrings("dbUrl").toHashSet()
     }
 
     fun selectAllMergedContentUrls(site: Site): Set<String> {
-        store.boxFor(Chapter::class.java).query()
-            .startsWith(Chapter_.url, site.url, QueryBuilder.StringOrder.CASE_INSENSITIVE)
-            .build()
-            .use { allChapterQ ->
-                return allChapterQ.property(Chapter_.url).findStrings().toHashSet()
-            }
+        return select(CHAPTER, Cond.startsWith("url", site.url)).findStrings("url").toHashSet()
     }
 
     fun selectContentEndWithStorageUri(folderUriEnd: String, onlyFlagged: Boolean): Content? {
-        val queryBuilder = store.boxFor(
-            Content::class.java
-        ).query()
-            .endsWith(
-                Content_.storageUri,
-                folderUriEnd,
-                QueryBuilder.StringOrder.CASE_INSENSITIVE
-            )
-        if (onlyFlagged) queryBuilder.equal(Content_.isFlaggedForDeletion, true)
-        return queryBuilder.build().safeFindFirst()
+        var qc = Cond.endsWith(c("storageUri"), folderUriEnd)
+        if (onlyFlagged) qc = qc and Cond.eq(c("isFlaggedForDeletion"), true)
+        return select(CONTENT, qc).findFirst()
     }
 
     fun selectContentStartWithStorageUri(folderUri: String): List<Content> {
-        return store.boxFor(Content::class.java)
-            .query()
-            .startsWith(
-                Content_.storageUri,
-                folderUri,
-                QueryBuilder.StringOrder.CASE_INSENSITIVE
-            ).build().safeFind()
+        return select(CONTENT, Cond.startsWith(c("storageUri"), folderUri)).find()
     }
 
     private fun getIdsFromAttributes(attrs: Set<Attribute>, combinationMode: Int): LongArray {
@@ -690,82 +905,61 @@ object ObjectBoxDB {
 
             // Find all content positively matching the given attributes
             // TODO... but the attrs are already negative ^^"
-            val query = store.boxFor(Content::class.java).query()
-            query.`in`(Content_.status, libraryStatus)
-            query.`in`(Content_.id, filteredBooks)
-            val content = query.safeFind()
-
             // Extract sites from them
-            val contentPerSite = content.groupBy { c -> c.site }
-            val filteredSiteCodes: MutableSet<Long> = HashSet()
-            contentPerSite.forEach {
-                filteredSiteCodes.add(it.key.code.toLong())
-            }
-            val result: List<Long> = ArrayList(filteredSiteCodes)
-            result.toLongArray()
+            longs(
+                "SELECT DISTINCT site FROM $CONTENT_T WHERE ${statusIn(libraryStatus).sql} AND " +
+                        Cond.oneOf("id", filteredBooks).sql
+            ).toLongArray()
         } else {
-            val result = LongArray(attrs.size)
-            if (attrs.isNotEmpty()) {
-                var index = 0
-                for (a in attrs) result[index++] = a.id
-            }
-            result
+            attrs.map { it.id }.toLongArray()
         }
     }
 
-    private fun applySortOrder(
-        query: QueryBuilder<Content>,
-        orderField: Int,
-        orderDesc: Boolean
-    ) {
-        // Random ordering is tricky (see https://github.com/objectbox/objectbox-java/issues/17)
-        // => Implemented post-query build
-        if (orderField == Settings.Value.ORDER_FIELD_RANDOM) return
-        // Custom ordering depends on another "table"
-        // => Implemented post-query build
-        if (orderField == Settings.Value.ORDER_FIELD_CUSTOM) {
-            /*
-            query.sort(new Content.GroupItemOrderComparator(groupId)); // doesn't work with PagedList because it uses Query.find(final long offset, final long limit)
-            query.backlink(GroupItem_.content).order(GroupItem_.order); // doesn't work yet (see https://github.com/objectbox/objectbox-java/issues/141)
-             */
-            return
-        }
-        // Average size is a calculated value, not a stored value
-        // => Implemented post-query build
-        if (orderField == Settings.Value.ORDER_FIELD_AVG_SIZE) return
+    private fun getSortOrder(orderField: Int, orderDesc: Boolean): String {
+        // Random ordering is implemented post-query
+        // Custom ordering depends on another "table"; implemented post-query
+        // Average size is a calculated value, not a stored value; implemented post-query
+        if (orderField == Settings.Value.ORDER_FIELD_RANDOM
+            || orderField == Settings.Value.ORDER_FIELD_CUSTOM
+            || orderField == Settings.Value.ORDER_FIELD_AVG_SIZE
+        ) return c("id")
 
-        val field = getPropertyFromField(orderField) ?: return
-        if (orderDesc) query.orderDesc(field) else query.order(field)
+        val field = getPropertyFromField(orderField) ?: return c("id")
+        val dir = if (orderDesc) " DESC" else ""
+        val result = StringBuilder("$field$dir")
 
         // Specifics sub-sorting fields when ordering by reads
         if (orderField == Settings.Value.ORDER_FIELD_READS) {
-            if (orderDesc) query.orderDesc(Content_.lastReadDate) else query.order(Content_.lastReadDate)
-                .orderDesc(Content_.downloadDate)
+            if (orderDesc) result.append(", ${c("lastReadDate")} DESC")
+            else result.append(", ${c("lastReadDate")}, ${c("downloadDate")} DESC")
         }
+        // Make paging deterministic
+        result.append(", ${c("id")}")
+        return result.toString()
     }
 
-    private fun getPropertyFromField(prefsFieldCode: Int): Property<Content>? {
+    private fun getPropertyFromField(prefsFieldCode: Int): String? {
         return when (prefsFieldCode) {
-            Settings.Value.ORDER_FIELD_TITLE -> Content_.title
-            Settings.Value.ORDER_FIELD_ARTIST -> Content_.dbAuthor
-            Settings.Value.ORDER_FIELD_NB_PAGES -> Content_.qtyPages
-            Settings.Value.ORDER_FIELD_DOWNLOAD_PROCESSING_DATE -> Content_.downloadDate
-            Settings.Value.ORDER_FIELD_DOWNLOAD_COMPLETION_DATE -> Content_.downloadCompletionDate
-            Settings.Value.ORDER_FIELD_UPLOAD_DATE -> Content_.uploadDate
-            Settings.Value.ORDER_FIELD_READ_DATE -> Content_.lastReadDate
-            Settings.Value.ORDER_FIELD_READS -> Content_.reads
-            Settings.Value.ORDER_FIELD_SIZE -> Content_.size
-            Settings.Value.ORDER_FIELD_READ_PROGRESS -> Content_.readProgress
+            // ObjectBox sorted strings case-insensitively
+            Settings.Value.ORDER_FIELD_TITLE -> "${c("title")} COLLATE NOCASE"
+            Settings.Value.ORDER_FIELD_ARTIST -> "${c("dbAuthor")} COLLATE NOCASE"
+            Settings.Value.ORDER_FIELD_NB_PAGES -> c("qtyPages")
+            Settings.Value.ORDER_FIELD_DOWNLOAD_PROCESSING_DATE -> c("downloadDate")
+            Settings.Value.ORDER_FIELD_DOWNLOAD_COMPLETION_DATE -> c("downloadCompletionDate")
+            Settings.Value.ORDER_FIELD_UPLOAD_DATE -> c("uploadDate")
+            Settings.Value.ORDER_FIELD_READ_DATE -> c("lastReadDate")
+            Settings.Value.ORDER_FIELD_READS -> c("reads")
+            Settings.Value.ORDER_FIELD_SIZE -> c("size")
+            Settings.Value.ORDER_FIELD_READ_PROGRESS -> c("readProgress")
             else -> null
         }
     }
 
     fun selectNoContentQ(): Query<Content> {
-        return store.boxFor(Content::class.java).query().equal(Content_.id, -1).build()
+        return select(CONTENT, Cond.FALSE)
     }
 
     // Wrap selectContentQ around ORDER BY GroupItem.order; can only use Ids as output
-    // see https://github.com/objectbox/objectbox-java/issues/141#issuecomment-696558296
     fun selectContentGroupOrderIds(
         searchBundle: ContentSearchBundle,
         dynamicGroupContentIds: LongArray,
@@ -778,42 +972,38 @@ object ObjectBoxDB {
             throw Exception("Call reserved for CUSTOM ordering")
 
         // Pre-filter and order on GroupItem
-        val query = store.boxFor(
-            GroupItem::class.java
-        ).query()
+        var qc = Cond.TRUE
         if (searchBundle.groupId > 0) {
-            if (dynamicGroupContentIds.isEmpty()) query.equal(
-                GroupItem_.groupId,
-                searchBundle.groupId
-            ) else query.`in`(GroupItem_.contentId, dynamicGroupContentIds)
+            qc = if (dynamicGroupContentIds.isEmpty()) Cond.eq("gi.groupId", searchBundle.groupId)
+            else Cond.oneOf("gi.contentId", dynamicGroupContentIds)
         }
-        if (searchBundle.sortDesc) query.orderDesc(GroupItem_.order) else query.order(GroupItem_.order)
-
-        val contentQuery = query.link(GroupItem_.content)
-
-        selectContentQ(
+        val contentQc = selectContentCond(
             searchBundle,
             dynamicGroupContentIds,
             metadata,
             statuses,
             additionalIds,
-            exclusionIds,
-            contentQuery
+            exclusionIds
         )
-
-        // Yes, we have to do that
-        return query.safeFind().map { it.contentId }.toLongArray()
+        val dir = if (searchBundle.sortDesc) " DESC" else ""
+        val where = qc and contentQc
+        return longs(
+            SimpleSQLiteQuery(
+                "SELECT gi.contentId FROM $GROUP_ITEM_T gi JOIN $CONTENT_T ON $CONTENT_T.id = gi.contentId " +
+                        "WHERE ${where.sql} ORDER BY gi.orderIndex$dir, gi.id",
+                where.args.toTypedArray()
+            )
+        ).toLongArray()
     }
 
-    fun selectContentQ(
+    private fun selectContentCond(
         searchBundle: ContentSearchBundle,
         dynamicGroupContentIds: LongArray,
         metadata: Set<Attribute>?,
-        statuses: IntArray = libraryStatus,
-        additionalIds: LongArray = LongArray(0),
-        exclusionIds: LongArray = LongArray(0),
-        baseBuilder: QueryBuilder<Content>? = null
-    ): Query<Content> {
+        statuses: IntArray,
+        additionalIds: LongArray,
+        exclusionIds: LongArray
+    ): Cond {
         val metadataMap = AttributeMap()
         metadata?.let { metadataMap.addAll(it) }
         val hasFullTextQuery = searchBundle.query.isNotEmpty()
@@ -825,12 +1015,13 @@ object ObjectBoxDB {
 
         // Attributes
         if (hasSiteFilter || hasTagFilter) {
-            var qcAttrs: QueryCondition<Content>? = null
+            var qcAttrs: Cond? = null
 
             // Filter on given SOURCE attribute
             if (hasSiteFilter)
                 metadataMap[AttributeType.SOURCE]?.let { sources ->
-                    qcAttrs = Content_.site.oneOf(
+                    qcAttrs = Cond.oneOf(
+                        c("site"),
                         getIdsFromAttributes(sources, searchBundle.combinationMode)
                     )
                 }
@@ -840,20 +1031,19 @@ object ObjectBoxDB {
                 for ((attrType, attrs) in metadataMap) {
                     // Source is not a "real" attribute in database and has been taken care of above
                     if (attrs.isNotEmpty() && attrType != AttributeType.SOURCE) {
-                        val qc = Content_.id.oneOf(
+                        val qc = Cond.oneOf(
+                            c("id"),
                             selectFilteredContent(attrs, searchBundle.combinationMode)
                         )
-                        qcAttrs = if (null == qcAttrs) qc
-                        else if (Settings.Value.SEARCH_COMBINATION_AND == searchBundle.combinationMode) {
-                            qcAttrs.and(qc)
-                        } else {
-                            qcAttrs.or(qc)
-                        }
+                        qcAttrs = qcAttrs?.let {
+                            if (Settings.Value.SEARCH_COMBINATION_AND == searchBundle.combinationMode) it and qc
+                            else it or qc
+                        } ?: qc
                     }
                 }
             }
 
-            qcBase = if (qcAttrs != null) qcBase.and(qcAttrs) else qcBase
+            qcAttrs?.let { qcBase = qcBase and it }
         }
 
         var qcFinal = qcBase
@@ -861,42 +1051,52 @@ object ObjectBoxDB {
         // Full text search
         if (hasFullTextQuery) {
             // Search inside content title & unique ID
-            var qcFullText = Content_.title.contains(
-                searchBundle.query,
-                QueryBuilder.StringOrder.CASE_INSENSITIVE
-            ).or(
-                Content_.uniqueSiteId.equal(
-                    searchBundle.query,
-                    QueryBuilder.StringOrder.CASE_INSENSITIVE
-                )
-            )
+            var qcFullText = Cond.contains(c("title"), searchBundle.query) or
+                    Cond.eqNoCase(c("uniqueSiteId"), searchBundle.query)
 
             // Search inside attributes
             if (additionalIds.isNotEmpty())
-                qcFullText = qcFullText.or(Content_.id.oneOf(additionalIds))
+                qcFullText = qcFullText or Cond.oneOf(c("id"), additionalIds)
 
-            qcFinal = qcBase.and(qcFullText)
+            qcFinal = qcBase and qcFullText
         }
 
         // Exclude exclusions
         if (exclusionIds.isNotEmpty())
-            qcFinal = qcFinal.and(Content_.id.notOneOf(exclusionIds))
+            qcFinal = qcFinal and Cond.notOneOf(c("id"), exclusionIds)
 
-        // Filtering and ordering
+        // Filtering
         qcFinal = applyContentLocationFilter(
             qcFinal,
             Location.entries.first { it.value == searchBundle.location })
         qcFinal = applyContentTypeFilter(
             qcFinal,
             Type.entries.first { it.value == searchBundle.contentType })
+        return qcFinal
+    }
 
-        val query = store.boxFor(Content::class.java).query(qcFinal)
-
-        baseBuilder?.apply(qcFinal) // We actually just care about that line when supplying baseBuilder
-
-        if (searchBundle.filterPageFavourites) filterWithPageFavs(query)
-        applySortOrder(query, searchBundle.sortField, searchBundle.sortDesc)
-        return query.build()
+    fun selectContentQ(
+        searchBundle: ContentSearchBundle,
+        dynamicGroupContentIds: LongArray,
+        metadata: Set<Attribute>?,
+        statuses: IntArray = libraryStatus,
+        additionalIds: LongArray = LongArray(0),
+        exclusionIds: LongArray = LongArray(0)
+    ): Query<Content> {
+        var qc = selectContentCond(
+            searchBundle,
+            dynamicGroupContentIds,
+            metadata,
+            statuses,
+            additionalIds,
+            exclusionIds
+        )
+        if (searchBundle.filterPageFavourites) qc = qc and hasFavouritePages
+        return select(
+            CONTENT,
+            qc,
+            getSortOrder(searchBundle.sortField, searchBundle.sortDesc)
+        )
     }
 
     private fun selectContentFullTextAttributesQ(
@@ -908,15 +1108,14 @@ object ObjectBoxDB {
         // Full-text search attributes; combine with AND logic
 
         searchBundle.query.split(",").map { it.trim() }.forEach { fullTextQuery ->
-            val qc = initContentQC(searchBundle, dynamicGroupContentIds, statuses)
-            val query = store.boxFor(Content::class.java).query(qc)
-            if (searchBundle.filterPageFavourites) filterWithPageFavs(query)
-            query.link(Content_.attributes).contains(
-                Attribute_.name,
-                fullTextQuery,
-                StringOrder.CASE_INSENSITIVE
+            var qc = initContentQC(searchBundle, dynamicGroupContentIds, statuses)
+            if (searchBundle.filterPageFavourites) qc = qc and hasFavouritePages
+            val nameCond = Cond.contains("a.name", fullTextQuery)
+            qc = qc and Cond(
+                "EXISTS (SELECT 1 FROM $CONTENT_ATTR_T ca JOIN $ATTR_T a ON a.dbId = ca.attributeId " +
+                        "WHERE ca.contentId = $CONTENT_T.id AND ${nameCond.sql})", nameCond.args
             )
-            query.build().safeFindIds().toSet().let {
+            select(CONTENT, qc).findIds().toSet().let {
                 if (result.isEmpty()) result.addAll(it)
                 else result.retainAll(it)
             }
@@ -928,14 +1127,14 @@ object ObjectBoxDB {
         searchBundle: ContentSearchBundle,
         dynamicGroupContentIds: LongArray,
         statuses: IntArray
-    ): QueryCondition<Content> {
-        var qc: QueryCondition<Content> = Content_.status.oneOf(statuses)
-        if (searchBundle.filterBookFavourites) qc = qc.and(Content_.favourite.equal(true))
-        else if (searchBundle.filterBookNonFavourites) qc = qc.and(Content_.favourite.equal(false))
-        if (searchBundle.filterBookCompleted) qc = qc.and(Content_.completed.equal(true))
-        else if (searchBundle.filterBookNotCompleted) qc = qc.and(Content_.completed.equal(false))
+    ): Cond {
+        var qc = statusIn(statuses)
+        if (searchBundle.filterBookFavourites) qc = qc and Cond.eq(c("favourite"), true)
+        else if (searchBundle.filterBookNonFavourites) qc = qc and Cond.eq(c("favourite"), false)
+        if (searchBundle.filterBookCompleted) qc = qc and Cond.eq(c("completed"), true)
+        else if (searchBundle.filterBookNotCompleted) qc = qc and Cond.eq(c("completed"), false)
         if (searchBundle.filterRating > -1)
-            qc = qc.and(Content_.rating.equal(searchBundle.filterRating))
+            qc = qc and Cond.eq(c("rating"), searchBundle.filterRating)
         if (searchBundle.groupId > 0)
             qc = applyContentGroupFilter(qc, searchBundle.groupId, dynamicGroupContentIds)
         return qc
@@ -949,9 +1148,6 @@ object ObjectBoxDB {
         dynamicGroupContentIds: LongArray,
         status: IntArray = libraryStatus
     ): Query<Content> {
-        // Due to objectBox limitations (see https://github.com/objectbox/objectbox-java/issues/497)
-        // querying Content and attributes have to be done separately
-
         // Full-text search on attributes if applicable
         val ids = if (searchBundle.query.isNotEmpty())
             selectContentFullTextAttributesQ(
@@ -974,9 +1170,6 @@ object ObjectBoxDB {
         dynamicGroupContentIds: LongArray,
         status: IntArray = libraryStatus
     ): LongArray {
-        // Due to objectBox limitations (see https://github.com/objectbox/objectbox-java/issues/497)
-        // querying Content and attributes have to be done separately
-
         // Full-text search on attributes if applicable
         val ids = if (searchBundle.query.isNotEmpty())
             selectContentFullTextAttributesQ(
@@ -999,23 +1192,22 @@ object ObjectBoxDB {
     }
 
     fun getShuffledIds(): List<Long> {
-        store.boxFor(ShuffleRecord::class.java).query().build().use { srq ->
-            return srq.property(ShuffleRecord_.contentId).findLongs().toList()
-        }
+        return select(SHUFFLE).findLongs("contentId").toList()
     }
 
     fun shuffleContentIds() {
-        // Clear previous shuffled list
-        val shuffleStore = store.boxFor(ShuffleRecord::class.java)
-        shuffleStore.removeAll()
-        // Populate with a new list
-        val allBooksIds = selectStoredContentQ(
-            false,
-            -1,
-            false
-        ).safeFindIds().toMutableList()
-        allBooksIds.shuffle(Random(getSeed(SEED_CONTENT)))
-        shuffleStore.put(allBooksIds.map { ShuffleRecord(contentId = it) })
+        db.runInTransaction {
+            // Clear previous shuffled list
+            exec("DELETE FROM $SHUFFLE_T")
+            // Populate with a new list
+            val allBooksIds = selectStoredContentQ(
+                false,
+                -1,
+                false
+            ).findIds().toMutableList()
+            allBooksIds.shuffle(Random(getSeed(SEED_CONTENT)))
+            putAll(allBooksIds.map { ShuffleRecord(contentId = it) })
+        }
     }
 
     private fun shuffleRandomSortId(query: Query<Content>): LongArray {
@@ -1035,14 +1227,15 @@ object ObjectBoxDB {
         return shuffledSet.toLongArray()
     }
 
+    private fun selectIdsWithAttributeType(type: AttributeType): LongArray {
+        return select(CONTENT, statusIn(libraryStatus) and hasAttribute(type)).findIds()
+    }
+
     fun selectContentSearchId(
         searchBundle: ContentSearchBundle,
         dynamicGroupContentIds: LongArray,
         status: IntArray
     ): LongArray {
-        // Due to objectBox limitations (see https://github.com/objectbox/objectbox-java/issues/497)
-        // querying Content and attributes have to be done separately
-
         // Full-text search on attributes if applicable
         val attributeIds = if (searchBundle.query.isNotEmpty())
             selectContentFullTextAttributesQ(
@@ -1055,50 +1248,46 @@ object ObjectBoxDB {
         // Excluded content if applicable
         val excludedIds = HashSet<Long>()
         if (searchBundle.excludedAttributeTypes?.isNotEmpty() ?: false) {
-            val excludedAttrs = searchBundle.excludedAttributeTypes!!
+            searchBundle.excludedAttributeTypes!!
                 .map { AttributeType.searchByCode(it) }.filterNotNull()
-
-            excludedAttrs.forEach {
-                excludedIds.addAll(
-                    contentFromAttributeTypesSearchQ.setParameter(
-                        Attribute_.type,
-                        it.code.toLong()
-                    ).findIds().toSet()
-                )
-            }
+                .forEach { excludedIds.addAll(selectIdsWithAttributeType(it).toSet()) }
         }
 
-
         // Search content taking attributes into account
-        selectContentQ(
+        val query = selectContentQ(
             searchBundle,
             dynamicGroupContentIds,
             parseSearchUri(searchBundle.attributes).attributes,
             status,
             attributeIds,
             exclusionIds = excludedIds.toLongArray()
-        ).use { query ->
-            return if (Settings.Value.ORDER_FIELD_RANDOM == searchBundle.sortField) {
-                shuffleRandomSortId(query)
-            } else if (Settings.Value.ORDER_FIELD_AVG_SIZE == searchBundle.sortField) {
-                val weighedResults = ArrayList<Pair<Float, Long>>()
-                query.forEach { weighedResults.add(Pair(it.size / (1f * it.qtyPages), it.id)) }
-                if (searchBundle.sortDesc)
-                    weighedResults.sortByDescending { it.first }
-                else
-                    weighedResults.sortBy { it.first }
-                weighedResults.map { it.second }.toLongArray()
-            } else {
-                query.findIds()
-            }
+        )
+        return if (Settings.Value.ORDER_FIELD_RANDOM == searchBundle.sortField) {
+            shuffleRandomSortId(query)
+        } else if (Settings.Value.ORDER_FIELD_AVG_SIZE == searchBundle.sortField) {
+            selectIdsByAverageSize(query, searchBundle.sortDesc)
+        } else {
+            query.findIds()
         }
+    }
+
+    /**
+     * IDs of the results of the given query, sorted by average page size
+     */
+    fun selectIdsByAverageSize(query: Query<Content>, sortDesc: Boolean): LongArray {
+        val weighedResults = ArrayList<Pair<Float, Long>>()
+        query.forEach { weighedResults.add(Pair(it.size / (1f * it.qtyPages), it.id)) }
+        if (sortDesc) weighedResults.sortByDescending { it.first }
+        else weighedResults.sortBy { it.first }
+        return weighedResults.map { it.second }.toLongArray()
     }
 
     private fun selectFilteredContent(groupId: Long): LongArray {
         if (groupId < 1) return LongArray(0)
-        val qb = store.boxFor(Content::class.java).query()
-        qb.link(Content_.groupItems).equal(GroupItem_.groupId, groupId)
-        return qb.safeFindIds()
+        return longs(
+            "SELECT DISTINCT contentId FROM $GROUP_ITEM_T WHERE groupId = ? " +
+                    "AND contentId IN (SELECT id FROM $CONTENT_T) ORDER BY contentId", groupId
+        ).toLongArray()
     }
 
     private fun selectFilteredContent(attrs: Set<Attribute>, combinationMode: Int): LongArray {
@@ -1124,98 +1313,54 @@ object ObjectBoxDB {
         if (attrs.isEmpty() && groupId < 1 && Location.ANY == location && Type.ANY == contentType)
             return LongArray(0)
 
+        var baseQc = statusIn(libraryStatus)
+        if (groupId > 0) baseQc = applyContentGroupFilter(baseQc, groupId, dynamicGroupContentIds)
+        baseQc = applyContentLocationFilter(baseQc, location)
+        baseQc = applyContentTypeFilter(baseQc, contentType)
+
         // 1- Handle simple case where no attributes have been selected
         // 2- Prepare first iteration for exclusion mode
         // If first tag is to be excluded, start with the whole database and _remove_ IDs (inverse logic)
         var idsFullAsSet: MutableSet<Long> = HashSet()
         if (attrs.isEmpty() || attrs.firstOrNull()?.isExcluded ?: false) {
-            var qc: QueryCondition<Content> = Content_.status.oneOf(libraryStatus)
-            if (groupId > 0) qc = applyContentGroupFilter(qc, groupId, dynamicGroupContentIds)
-            qc = applyContentLocationFilter(qc, location)
-            qc = applyContentTypeFilter(qc, contentType)
-            val idsFull = store.boxFor(Content::class.java).query(qc).safeFindIds()
+            val idsFull = select(CONTENT, baseQc).findIds()
             // No attribute => one can leave now
             if (attrs.isEmpty()) return idsFull
             else idsFullAsSet = idsFull.toMutableSet()
         }
 
-        // Pre-build queries to reuse them efficiently within the loops
-
-        // Content from attribute
-        val contentFromAttributesQuery: Query<Content>
-        var useCachedAttrQuery = false
-        if (groupId < 1 && Location.ANY == location && Type.ANY == contentType) { // Standard cached query
-            contentFromAttributesQuery = contentFromAttributesSearchQ
-            useCachedAttrQuery = true
-        } else { // On-demand query
-            var qc: QueryCondition<Content> = Content_.status.oneOf(libraryStatus)
-            qc = applyContentLocationFilter(qc, location)
-            qc = applyContentTypeFilter(qc, contentType)
-            if (groupId > 0) qc = applyContentGroupFilter(qc, groupId, dynamicGroupContentIds)
-            val contentFromAttributesQueryBuilder = store.boxFor(
-                Content::class.java
-            ).query(qc)
-            contentFromAttributesQueryBuilder.link(Content_.attributes)
-                .equal(Attribute_.type, 0)
-                .equal(Attribute_.name, "", QueryBuilder.StringOrder.CASE_INSENSITIVE)
-            contentFromAttributesQuery = contentFromAttributesQueryBuilder.build()
-        }
-
-        // Content from source (distinct query as source is not an actual Attribute of the data model)
-        val contentFromSourceQuery: Query<Content>
-        var useCachedSourceQuery = false
-        if (groupId < 1 && Location.ANY == location && Type.ANY == contentType) { // Standard cached query
-            contentFromSourceQuery = contentFromSourceSearchQ
-            useCachedSourceQuery = true
-        } else { // On-demand query
-            var qc: QueryCondition<Content> = Content_.status.oneOf(libraryStatus)
-            qc = qc.and(Content_.site.equal(1))
-            qc = applyContentLocationFilter(qc, location)
-            qc = applyContentTypeFilter(qc, contentType)
-            if (groupId > 0) qc = applyContentGroupFilter(qc, groupId, dynamicGroupContentIds)
-            contentFromSourceQuery = store.boxFor(Content::class.java).query(qc).build()
-        }
-
         // Cumulative query loop
         // Each iteration restricts the results of the next because advanced search uses an AND logic
         var results: MutableSet<Long> = HashSet()
-        var ids: LongArray
-        try {
-            for (attr in attrs) {
-                ids = if (attr.type == AttributeType.SOURCE) {
-                    contentFromSourceQuery.setParameter(Content_.site, attr.id).findIds()
-                } else {
-                    contentFromAttributesQuery.setParameter(
-                        Attribute_.type,
-                        attr.type.code.toLong()
-                    ).setParameter(Attribute_.name, attr.name).findIds()
-                }
-                if (results.isEmpty()) { // First iteration
-                    // If first tag is to be excluded, start trimming results
-                    results = if (attr.isExcluded) {
-                        idsFullAsSet.removeAll(ids.toSet())
-                        idsFullAsSet
-                    } else ids.toMutableSet() // AND and OR logic
-                } else {
-                    // Filter results with newly found IDs (only common IDs should stay)
-                    val idsAsSet = ids.toSet()
-                    // Remove ids that fit the attribute from results
-                    if (attr.isExcluded) results.removeAll(idsAsSet)
-                    else if (Settings.Value.SEARCH_COMBINATION_AND == combinationMode)
-                        results.retainAll(idsAsSet)
-                    else results.addAll(idsAsSet)
-                }
+        for (attr in attrs) {
+            val ids = if (attr.type == AttributeType.SOURCE) {
+                // Source is not an actual Attribute of the data model
+                select(CONTENT, baseQc and Cond.eq(c("site"), attr.id)).findIds()
+            } else {
+                select(CONTENT, baseQc and hasAttribute(attr.type, attr.name)).findIds()
             }
-        } finally {
-            if (!useCachedAttrQuery) contentFromAttributesQuery.close()
-            if (!useCachedSourceQuery) contentFromSourceQuery.close()
+            if (results.isEmpty()) { // First iteration
+                // If first tag is to be excluded, start trimming results
+                results = if (attr.isExcluded) {
+                    idsFullAsSet.removeAll(ids.toSet())
+                    idsFullAsSet
+                } else ids.toMutableSet() // AND and OR logic
+            } else {
+                // Filter results with newly found IDs (only common IDs should stay)
+                val idsAsSet = ids.toSet()
+                // Remove ids that fit the attribute from results
+                if (attr.isExcluded) results.removeAll(idsAsSet)
+                else if (Settings.Value.SEARCH_COMBINATION_AND == combinationMode)
+                    results.retainAll(idsAsSet)
+                else results.addAll(idsAsSet)
+            }
         }
         return results.toLongArray()
     }
 
-    private fun filterWithPageFavs(builder: QueryBuilder<Content>) {
-        builder.link(Content_.imageFiles).equal(ImageFile_.favourite, true)
-    }
+    private val hasFavouritePages = Cond(
+        "EXISTS (SELECT 1 FROM $IMAGE_T i WHERE i.contentId = $CONTENT_T.id AND i.favourite = 1)"
+    )
 
     fun selectAvailableSources(): List<Attribute> {
         return selectAvailableSources(
@@ -1238,7 +1383,7 @@ object ObjectBoxDB {
         includeFreeAttrs: Boolean,
         combinationMode: Int
     ): List<Attribute> {
-        var qc: QueryCondition<Content> = Content_.status.oneOf(libraryStatus)
+        var qc = statusIn(libraryStatus)
         if (groupId > 0) qc = applyContentGroupFilter(qc, groupId, dynamicGroupContentIds)
         qc = applyContentLocationFilter(qc, location)
         qc = applyContentTypeFilter(qc, contentType)
@@ -1248,84 +1393,95 @@ object ObjectBoxDB {
             metadataMap.addAll(filter)
             val params = metadataMap[AttributeType.SOURCE]
             if (!params.isNullOrEmpty())
-                qc = qc.and(Content_.site.oneOf(getIdsFromAttributes(params, combinationMode)))
+                qc = qc and Cond.oneOf(c("site"), getIdsFromAttributes(params, combinationMode))
             for ((attrType, attrs) in metadataMap) {
                 if (attrType != AttributeType.SOURCE) { // Not a "real" attribute in database
                     if (attrs.isNotEmpty() && !includeFreeAttrs)
-                        qc = qc.and(
-                            Content_.id.oneOf(selectFilteredContent(attrs, combinationMode))
+                        qc = qc and Cond.oneOf(
+                            c("id"),
+                            selectFilteredContent(attrs, combinationMode)
                         )
                 }
             }
         }
-        val content = store.boxFor(Content::class.java).query(qc).safeFind()
 
-        // SELECT field, COUNT(*) GROUP BY (field) is not implemented in ObjectBox v2.3.1
-        // (see https://github.com/objectbox/objectbox-java/issues/422)
-        // => Group by and count have to be done manually (thanks God Stream exists !)
         // Group and count by source
-        val map = content.groupBy { it.site }
-        val result: MutableList<Attribute> = ArrayList()
-        map.forEach {
-            val size = it.value.size
-            val attr = Attribute(it.key)
-            attr.externalId = it.key.code
-            attr.count = size
-            result.add(attr)
+        val counts = db.raw().pairs(
+            SimpleSQLiteQuery(
+                "SELECT site AS a, COUNT(*) AS b FROM $CONTENT_T WHERE ${qc.sql} GROUP BY site",
+                qc.args.toTypedArray()
+            )
+        )
+        val result = counts.map {
+            val site = Site.searchByCode(it.a.toInt())
+            val attr = Attribute(site)
+            attr.externalId = site.code
+            attr.count = it.b.toInt()
+            attr
         }
         // Order by count desc
         return result.sortedBy { -it.count }
     }
 
     fun selectErrorContentQ(): Query<Content> {
-        return store.boxFor(Content::class.java).query()
-            .equal(Content_.status, StatusContent.ERROR.code.toLong())
-            .orderDesc(Content_.downloadDate).build()
+        return select(
+            CONTENT,
+            Cond.eq(c("status"), StatusContent.ERROR.code),
+            "${c("downloadDate")} DESC, ${c("id")}"
+        )
     }
 
     fun selectContentByDlDate(minDays: Int, maxDays: Int): List<Content> {
-        var qc: QueryCondition<Content> = Content_.status.oneOf(libraryStatus)
-        qc = applyContentDownloadDateFilter(qc, minDays, maxDays)
-        return store.boxFor(Content::class.java).query(qc).safeFind()
+        val qc = applyContentDownloadDateFilter(statusIn(libraryStatus), minDays, maxDays)
+        return select(CONTENT, qc).find()
     }
 
     private fun applyContentGroupFilter(
-        qc: QueryCondition<Content>,
+        qc: Cond,
         groupId: Long,
         dynamicGroupContentIds: LongArray
-    ): QueryCondition<Content> {
+    ): Cond {
         return if (dynamicGroupContentIds.isEmpty()) {
-            val group = store.boxFor(Group::class.java)[groupId]
+            val group = get(GROUP, groupId)
             if (group != null && group.grouping == Grouping.DL_DATE) // According to days since download date
-                applyContentDownloadDateFilter(
-                    qc,
-                    group.propertyMin,
-                    group.propertyMax
-                ) else if (group != null && group.isUngroupedGroup) // Ungrouped = Books with no CUSTOM group attached
-                qc.and(Content_.id.notOneOf(selectCustomGroupedContent())) else  // Direct link to group
-                qc.and(Content_.id.oneOf(selectFilteredContent(groupId)))
+                applyContentDownloadDateFilter(qc, group.propertyMin, group.propertyMax)
+            else if (group != null && group.isUngroupedGroup) // Ungrouped = Books with no CUSTOM group attached
+                qc and Cond.notOneOf(c("id"), selectCustomGroupedContent())
+            else  // Direct link to group
+                qc and Cond.oneOf(c("id"), selectFilteredContent(groupId))
         } else { // Dynamic group
-            qc.and(Content_.id.oneOf(dynamicGroupContentIds))
+            qc and Cond.oneOf(c("id"), dynamicGroupContentIds)
         }
     }
 
-    private fun applyContentDownloadDateFilter(
-        qc: QueryCondition<Content>,
-        minDays: Int,
-        maxDays: Int
-    ): QueryCondition<Content> {
+    private fun applyContentDownloadDateFilter(qc: Cond, minDays: Int, maxDays: Int): Cond {
         val today = Instant.now().toEpochMilli()
         val minDownloadDate = today - maxDays * DAY_IN_MILLIS
         val maxDownloadDate = today - minDays * DAY_IN_MILLIS
-        return qc.and(Content_.downloadDate.between(minDownloadDate, maxDownloadDate))
+        return qc and Cond.between(c("downloadDate"), minDownloadDate, maxDownloadDate)
     }
 
+
+    // == ATTRIBUTES
+
     fun insertAttribute(attr: Attribute): Long {
-        return store.boxFor(Attribute::class.java).put(attr)
+        return put(attr)
     }
 
     fun selectAttribute(id: Long): Attribute? {
-        return store.boxFor(Attribute::class.java)[id]
+        return get(ATTRIBUTE, id)
+    }
+
+    /**
+     * Attributes linked to content in the library (optionally restricted to the given content)
+     */
+    private fun linkedToLibraryContent(filteredContent: LongArray): Cond {
+        val idCond = if (filteredContent.isNotEmpty())
+            " AND " + Cond.oneOf("lc.id", filteredContent).sql else ""
+        return Cond(
+            "EXISTS (SELECT 1 FROM $CONTENT_ATTR_T lca JOIN $CONTENT_T lc ON lc.id = lca.contentId " +
+                    "WHERE lca.attributeId = $ATTR_T.dbId AND ${Cond.oneOf("lc.status", libraryStatus).sql}$idCond)"
+        )
     }
 
     private fun queryAvailableAttributesQ(
@@ -1334,21 +1490,11 @@ object ObjectBoxDB {
         filteredContent: LongArray,
         includeFreeAttrs: Boolean
     ): Query<Attribute> {
-        val query = store.boxFor(Attribute::class.java).query()
-        query.equal(Attribute_.type, type.code.toLong())
-        if (textFilter != null && textFilter.trim().isNotEmpty()) query.contains(
-            Attribute_.name,
-            textFilter.trim(),
-            QueryBuilder.StringOrder.CASE_INSENSITIVE
-        )
-        if (!includeFreeAttrs) {
-            if (filteredContent.isNotEmpty()) query.link(Attribute_.contents)
-                .`in`(Content_.id, filteredContent)
-                .`in`(Content_.status, libraryStatus)
-            else query.link(Attribute_.contents)
-                .`in`(Content_.status, libraryStatus)
-        }
-        return query.build()
+        var qc = Cond.eq("$ATTR_T.type", type.code)
+        if (textFilter != null && textFilter.trim().isNotEmpty())
+            qc = qc and Cond.contains("$ATTR_T.name", textFilter.trim())
+        if (!includeFreeAttrs) qc = qc and linkedToLibraryContent(filteredContent)
+        return select(ATTRIBUTE, qc)
     }
 
     fun countAvailableAttributes(
@@ -1378,7 +1524,7 @@ object ObjectBoxDB {
             filter,
             filteredContent,
             includeFreeAttrs
-        ).safeCount()
+        ).count()
     }
 
     // In our case, limit() argument has to be human-readable -> no issue concerning its type staying in the int range
@@ -1417,14 +1563,12 @@ object ObjectBoxDB {
             filter,
             filteredContent,
             includeFreeAttrs
-        ).safeFind()
+        ).find()
 
         // Compute attribute count for sorting
         if (searchAttrCount) {
-            result.forEach {
-                // Only count relevant Contents
-                it.count = countAttributeContents(it.id, libraryStatus, filteredContent).toInt()
-            }
+            val counts = countAttributesContents(result.map { it.id }, filteredContent)
+            result.forEach { it.count = counts[it.id] ?: 0 }
         }
 
         // Apply sort order
@@ -1442,17 +1586,29 @@ object ObjectBoxDB {
         return s.toList()
     }
 
-    private fun countAttributeContents(
-        attrId: Long,
-        status: IntArray,
+    /**
+     * Number of library books linked to each of the given attributes
+     */
+    private fun countAttributesContents(
+        attrIds: List<Long>,
         filteredContentIds: LongArray
-    ): Long {
-        var qc: QueryCondition<Content> = Content_.status.oneOf(status)
-        if (filteredContentIds.isNotEmpty()) qc = qc.and(Content_.id.oneOf(filteredContentIds))
-        val contentFromAttributesQueryBuilder = store.boxFor(Content::class.java).query(qc)
-        contentFromAttributesQueryBuilder.link(Content_.attributes)
-            .equal(Attribute_.dbId, attrId)
-        return contentFromAttributesQueryBuilder.build().count()
+    ): Map<Long, Int> {
+        if (attrIds.isEmpty()) return emptyMap()
+        val result = HashMap<Long, Int>()
+        val idCond = if (filteredContentIds.isNotEmpty())
+            " AND " + Cond.oneOf("c.id", filteredContentIds).sql else ""
+        attrIds.chunked(5000).forEach { chunk ->
+            db.raw().pairs(
+                SimpleSQLiteQuery(
+                    "SELECT ca.attributeId AS a, COUNT(*) AS b FROM $CONTENT_ATTR_T ca " +
+                            "JOIN $CONTENT_T c ON c.id = ca.contentId " +
+                            "WHERE ${Cond.oneOf("ca.attributeId", chunk).sql} " +
+                            "AND ${Cond.oneOf("c.status", libraryStatus).sql}$idCond " +
+                            "GROUP BY ca.attributeId"
+                )
+            ).forEach { result[it.a] = it.b.toInt() }
+        }
+        return result
     }
 
     fun countAvailableAttributesPerType(): SparseIntArray {
@@ -1487,128 +1643,81 @@ object ObjectBoxDB {
                     contentType
                 )
 
-        // Get available attributes of the resulting content list
-        val query = store.boxFor(Attribute::class.java).query()
-        if (filteredContent.isNotEmpty()) query.link(Attribute_.contents)
-            .`in`(Content_.id, filteredContent)
-            .`in`(Content_.status, libraryStatus)
-        else query.link(Attribute_.contents)
-            .`in`(Content_.status, libraryStatus)
-        val attributes = query.safeFind()
+        // Count available attributes of the resulting content list, per type
+        val counts = db.raw().pairs(
+            SimpleSQLiteQuery(
+                "SELECT type AS a, COUNT(*) AS b FROM $ATTR_T WHERE " +
+                        linkedToLibraryContent(filteredContent).sql + " GROUP BY type"
+            )
+        )
         val result = SparseIntArray()
-        // SELECT field, COUNT(*) GROUP BY (field) is not implemented in ObjectBox v2.3.1
-        // (see https://github.com/objectbox/objectbox-java/issues/422)
-        // => Group by and count have to be done manually (thanks God Stream exists !)
-        // Group and count by type
-        val map = attributes.groupBy { it.type }
-        map.forEach {
-            result.append(it.key.code, it.value.size)
-            /*
-            if (filteredContent.isEmpty() && attributeFilter != null) {
-                result.append(it.key.code, 0)
-            } else {
-                result.append(it.key.code, it.value.size)
-            }
-             */
-        }
+        counts.sortedBy { it.a }.forEach { result.append(it.a.toInt(), it.b.toInt()) }
         return result
     }
 
     fun selectContentWithTitle(word: String, contentStatusCodes: IntArray): List<Content> {
-        val query = store.boxFor(Content::class.java).query()
-        query.contains(Content_.title, word, QueryBuilder.StringOrder.CASE_INSENSITIVE)
-        query.`in`(Content_.status, contentStatusCodes)
-        return query.safeFind()
+        return select(
+            CONTENT,
+            Cond.contains(c("title"), word) and statusIn(contentStatusCodes)
+        ).find()
     }
 
-    private fun applyContentLocationFilter(
-        qc: QueryCondition<Content>,
-        location: Location
-    ): QueryCondition<Content> {
+    private fun applyContentLocationFilter(qc: Cond, location: Location): Cond {
         return when (location) {
-            Location.PRIMARY -> qc.and(Content_.status.notEqual(StatusContent.EXTERNAL.code))
+            Location.PRIMARY -> qc and Cond.notEq(c("status"), StatusContent.EXTERNAL.code)
             Location.PRIMARY_1 -> {
                 var root = Settings.getStorageUri(StorageLocation.PRIMARY_1)
                 if (root.isEmpty()) root = "FAIL" // Auto-fails condition
-                qc.and(
-                    Content_.storageUri.startsWith(
-                        root,
-                        QueryBuilder.StringOrder.CASE_INSENSITIVE
-                    )
-                )
+                qc and Cond.startsWith(c("storageUri"), root)
             }
 
             Location.PRIMARY_2 -> {
                 var root = Settings.getStorageUri(StorageLocation.PRIMARY_2)
                 if (root.isEmpty()) root = "FAIL" // Auto-fails condition
-                qc.and(
-                    Content_.storageUri.startsWith(
-                        root,
-                        QueryBuilder.StringOrder.CASE_INSENSITIVE
-                    )
-                )
+                qc and Cond.startsWith(c("storageUri"), root)
             }
 
-            Location.EXTERNAL -> qc.and(Content_.status.equal(StatusContent.EXTERNAL.code))
+            Location.EXTERNAL -> qc and Cond.eq(c("status"), StatusContent.EXTERNAL.code)
             else -> qc
         }
     }
 
-    private fun applyContentTypeFilter(
-        inQc: QueryCondition<Content>,
-        contentType: Type
-    ): QueryCondition<Content> {
-        var qc = inQc
+    private fun applyContentTypeFilter(qc: Cond, contentType: Type): Cond {
         return when (contentType) {
-            Type.STREAMED -> qc.and(
-                Content_.downloadMode.equal(DownloadMode.STREAM.value)
-            )
+            Type.STREAMED -> qc and Cond.eq(c("downloadMode"), DownloadMode.STREAM.value)
 
             Type.ARCHIVE -> {
-                var combinedCondition: QueryCondition<Content>? = null
+                var combinedCondition: Cond? = null
                 for (ext in getSupportedExtensions()) {
-                    combinedCondition =
-                        if (null == combinedCondition) Content_.storageUri.endsWith(
-                            ext,
-                            QueryBuilder.StringOrder.CASE_INSENSITIVE
-                        ) else combinedCondition.or(
-                            Content_.storageUri.endsWith(
-                                ext,
-                                QueryBuilder.StringOrder.CASE_INSENSITIVE
-                            )
-                        )
+                    val extCond = Cond.endsWith(c("storageUri"), ext)
+                    combinedCondition = combinedCondition?.let { it or extCond } ?: extCond
                 }
-                if (combinedCondition != null) qc.and(combinedCondition) else qc
+                if (combinedCondition != null) qc and combinedCondition else qc
             }
 
-            Type.PDF -> {
-                val pdfCondition = Content_.storageUri.endsWith(
-                    "pdf",
-                    QueryBuilder.StringOrder.CASE_INSENSITIVE
-                )
-                qc.and(pdfCondition)
-            }
+            Type.PDF -> qc and Cond.endsWith(c("storageUri"), "pdf")
 
-            Type.PLACEHOLDER -> qc.and(Content_.status.equal(StatusContent.PLACEHOLDER.code))
+            Type.PLACEHOLDER -> qc and Cond.eq(c("status"), StatusContent.PLACEHOLDER.code)
             Type.FOLDER -> {
-                // TODO : Should also not be an archive, but that would require Content_.storageUri.doesNotEndWith (see ObjectBox issue #1129)
-                qc = qc.and(Content_.downloadMode.equal(DownloadMode.DOWNLOAD.value))
-                qc.and(Content_.status.notEqual(StatusContent.PLACEHOLDER.code))
+                // TODO : Should also not be an archive
+                qc and Cond.eq(c("downloadMode"), DownloadMode.DOWNLOAD.value) and
+                        Cond.notEq(c("status"), StatusContent.PLACEHOLDER.code)
             }
 
             Type.ANY -> qc
         }
     }
 
+
+    // == IMAGES
+
     fun updateImageFileStatusParamsMimeTypeUriSize(image: ImageFile) {
-        val imgBox = store.boxFor(ImageFile::class.java)
-        val img = imgBox[image.id]
-        if (img != null) {
+        get(IMAGE, image.id)?.let { img ->
             img.status = image.status
             img.downloadParams = image.downloadParams
             img.fileUri = image.fileUri
             img.size = image.size
-            imgBox.put(img)
+            put(img)
         }
     }
 
@@ -1617,29 +1726,28 @@ object ObjectBoxDB {
         updateFrom: StatusContent?,
         updateTo: StatusContent
     ) {
-        val query = store.boxFor(ImageFile::class.java).query()
-        if (updateFrom != null) query.equal(ImageFile_.status, updateFrom.code.toLong())
-        val imgs = query.equal(ImageFile_.contentId, contentId).safeFind()
-        if (imgs.isEmpty()) return
-        for (img in imgs) img.status = updateTo
-        store.boxFor(ImageFile::class.java).put(imgs)
+        if (updateFrom != null)
+            exec(
+                "UPDATE $IMAGE_T SET status = ? WHERE contentId = ? AND status = ?",
+                updateTo.code, contentId, updateFrom.code
+            )
+        else
+            exec(
+                "UPDATE $IMAGE_T SET status = ? WHERE contentId = ?",
+                updateTo.code, contentId
+            )
     }
 
     fun updateImageFileUri(locations: Map<Long, String>) {
-        val imgBox = store.boxFor(ImageFile::class.java)
-        store.runInTx {
-            val imgs = imgBox[locations.keys].map { img ->
-                locations[img.id]?.let { img.fileUri = it }
-                img
+        db.runInTransaction {
+            locations.forEach { (id, uri) ->
+                exec("UPDATE $IMAGE_T SET dbFileUri = ? WHERE id = ?", uri, id)
             }
-            imgBox.put(imgs)
         }
     }
 
     fun selectAllFavouritePagesQ(): Query<ImageFile> {
-        return store.boxFor(ImageFile::class.java).query()
-            .equal(ImageFile_.favourite, true)
-            .build()
+        return select(IMAGE, Cond.eq("favourite", true))
     }
 
     fun selectPrimaryMemoryUsagePerSource(rootPath: String?): Map<Site, Pair<Int, Long>> {
@@ -1659,79 +1767,61 @@ object ObjectBoxDB {
         statusCodes: IntArray,
         rootPath: String?
     ): Map<Site, Pair<Int, Long>> {
-        // Get all downloaded images regardless of the book's status
-        val query = store.boxFor(
-            Content::class.java
-        ).query()
-        query.`in`(Content_.status, statusCodes)
-        if (!rootPath.isNullOrEmpty()) query.startsWith(
-            Content_.storageUri,
-            rootPath,
-            QueryBuilder.StringOrder.CASE_INSENSITIVE
-        )
-        val books = query.safeFind()
+        var qc = statusIn(statusCodes)
+        if (!rootPath.isNullOrEmpty()) qc = qc and Cond.startsWith(c("storageUri"), rootPath)
         val result: MutableMap<Site, Pair<Int, Long>> = EnumMap(Site::class.java)
-
-        // SELECT field, COUNT(*) GROUP BY (field) is not implemented in ObjectBox v2.3.1
-        // (see https://github.com/objectbox/objectbox-java/issues/422)
-        // => Group by and count have to be done manually (thanks God Stream exists !)
-        // Group and count by type
-        val map = books.groupBy { c -> c.site }
-        map.forEach {
-            var size: Long = 0
-            val count: Int = it.value.size
-            for (c in it.value) size += c.size
-            result[it.key] = Pair(count, size)
-        }
+        db.raw().triples(
+            SimpleSQLiteQuery(
+                "SELECT site AS a, COUNT(*) AS b, TOTAL(size) AS c FROM $CONTENT_T " +
+                        "WHERE ${qc.sql} GROUP BY site",
+                qc.args.toTypedArray()
+            )
+        ).forEach { result[Site.searchByCode(it.a.toInt())] = Pair(it.b.toInt(), it.c) }
         return result
     }
 
     fun countTransformedPages(contentIds: LongArray): Long {
-        return store.boxFor(ImageFile::class.java).query()
-            .equal(ImageFile_.isTransformed, true)
-            .`in`(ImageFile_.contentId, contentIds)
-            .safeCount()
+        return select(
+            IMAGE,
+            Cond.eq("isTransformed", true) and Cond.oneOf("contentId", contentIds)
+        ).count()
     }
 
     fun insertErrorRecord(record: ErrorRecord) {
-        store.boxFor(ErrorRecord::class.java).put(record)
+        put(record)
     }
 
     fun selectErrorRecordByContentId(contentId: Long): List<ErrorRecord> {
-        return store.boxFor(ErrorRecord::class.java).query()
-            .equal(ErrorRecord_.contentId, contentId)
-            .safeFind()
+        return select(ERROR, Cond.eq("contentId", contentId)).find()
     }
 
     fun deleteErrorRecords(contentId: Long) {
-        val records = selectErrorRecordByContentId(contentId)
-        store.boxFor(ErrorRecord::class.java).remove(records)
+        exec("DELETE FROM $ERROR_T WHERE contentId = ?", contentId)
     }
 
     fun updateImageFile(img: ImageFile) {
-        if (img.id > 0) store.boxFor(ImageFile::class.java).put(img)
+        if (img.id > 0) put(img)
     }
 
     fun insertImageFile(img: ImageFile): Long {
-        return store.boxFor(ImageFile::class.java).put(img)
+        return put(img)
     }
 
     private fun deleteImageFiles(contentId: Long) {
-        store.boxFor(ImageFile::class.java).query()
-            .equal(ImageFile_.contentId, contentId)
-            .safeRemove()
+        exec("DELETE FROM $IMAGE_T WHERE contentId = ?", contentId)
     }
 
     fun deleteImageFiles(images: List<ImageFile>?) {
-        store.boxFor(ImageFile::class.java).remove(images)
+        if (images.isNullOrEmpty()) return
+        removeByIds(IMAGE, images.map { it.id }.toLongArray())
     }
 
     fun insertImageFiles(imgs: List<ImageFile>) {
-        store.boxFor(ImageFile::class.java).put(imgs)
+        putAll(imgs)
     }
 
     fun replaceImageFiles(contentId: Long, newList: List<ImageFile>) {
-        store.runInTx {
+        db.runInTransaction {
             deleteImageFiles(contentId)
             newList.forEach { it.contentId = contentId }
             insertImageFiles(newList)
@@ -1739,26 +1829,22 @@ object ObjectBoxDB {
     }
 
     fun selectImageFile(id: Long): ImageFile? {
-        return if (id > 0) store.boxFor(ImageFile::class.java)[id] else null
+        return get(IMAGE, id)
     }
 
     fun selectImageFiles(id: LongArray): List<ImageFile> {
-        return store.boxFor(ImageFile::class.java)[id]
+        return getAll(IMAGE, id.asList())
     }
 
     fun selectChapterImageFiles(id: LongArray): List<ImageFile> {
-        val builder = store.boxFor(ImageFile::class.java).query()
-        builder.`in`(ImageFile_.chapterId, id)
-        builder.order(ImageFile_.dbOrder)
-        return builder.build().safeFind()
+        return select(IMAGE, Cond.oneOf("chapterId", id), "dbOrder, id").find()
     }
 
     fun selectImagesFromContentQ(id: Long, downloadedOnly: Boolean): Query<ImageFile> {
-        val builder = store.boxFor(ImageFile::class.java).query()
-        builder.equal(ImageFile_.contentId, id)
+        var qc = Cond.eq("contentId", id)
         if (downloadedOnly) {
-            builder.`in`(
-                ImageFile_.status,
+            qc = qc and Cond.oneOf(
+                "$IMAGE_T.status",
                 intArrayOf(
                     StatusContent.DOWNLOADED.code,
                     StatusContent.EXTERNAL.code,
@@ -1768,200 +1854,168 @@ object ObjectBoxDB {
                 )
             )
         }
-        builder.order(ImageFile_.dbOrder)
-        return builder.build()
+        return select(IMAGE, qc, "dbOrder, id")
     }
+
+
+    // == SITE HISTORY
 
     fun addSiteHistory(site: Site, url: String, timestamp: Long) {
-        val historyBox = store.boxFor(SiteHistory::class.java)
-        val siteHistory = selectHistory(site).sortedBy { it.timestamp }
+        db.runInTransaction {
+            val siteHistory = selectHistory(site).sortedBy { it.timestamp }
 
-        // Always keep 5 items in history
-        val extraEntries = siteHistory.size - 4
-        for (i in 0..<extraEntries) historyBox.remove(siteHistory[i])
+            // Always keep 5 items in history
+            val extraEntries = siteHistory.size - 4
+            for (i in 0..<extraEntries) removeById(HISTORY, siteHistory[i].id)
 
-        historyBox.put(SiteHistory(site = site, url = url, timestamp = timestamp))
-    }
-
-    fun selectHistory(s: Site): List<SiteHistory> {
-        return store.boxFor(SiteHistory::class.java).query()
-            .equal(SiteHistory_.site, s.code.toLong())
-            .safeFind()
-    }
-
-    fun selectHistory(): List<SiteHistory> {
-        return store.boxFor(SiteHistory::class.java).query().safeFind()
-    }
-
-    // BOOKMARKS
-    fun selectBookmarksQ(s: Site?): Query<SiteBookmark> {
-        val qb = store.boxFor(SiteBookmark::class.java).query()
-        if (s != null) qb.equal(SiteBookmark_.site, s.code.toLong())
-        return qb.order(SiteBookmark_.order).build()
-    }
-
-    fun selectBookmarksContainsQ(str: String, s: Site?): Query<SiteBookmark> {
-        val qb = store.boxFor(SiteBookmark::class.java).query()
-        if (s != null) qb.equal(SiteBookmark_.site, s.code.toLong())
-        qb.contains(SiteBookmark_.url, str, StringOrder.CASE_INSENSITIVE)
-        return qb.order(SiteBookmark_.order).build()
-    }
-
-    fun selectHomepage(s: Site): SiteBookmark? {
-        val qb = store.boxFor(SiteBookmark::class.java).query()
-        qb.equal(SiteBookmark_.site, s.code.toLong())
-        qb.equal(SiteBookmark_.isHomepage, true)
-        return qb.safeFindFirst()
-    }
-
-    private fun selectAllBooksmarkUrls(): Array<String> {
-        store.boxFor(SiteBookmark::class.java).query().build().use { sbq ->
-            return sbq.property(SiteBookmark_.url).findStrings()
+            put(SiteHistory(site = site, url = url, timestamp = timestamp))
         }
     }
 
+    fun selectHistory(s: Site): List<SiteHistory> {
+        return select(HISTORY, Cond.eq("site", s.code)).find()
+    }
+
+    fun selectHistory(): List<SiteHistory> {
+        return select(HISTORY).find()
+    }
+
+
+    // == BOOKMARKS
+
+    fun selectBookmarksQ(s: Site?): Query<SiteBookmark> {
+        val qc = if (s != null) Cond.eq("site", s.code) else Cond.TRUE
+        return select(BOOKMARK, qc, "orderIndex, id")
+    }
+
+    fun selectBookmarksContainsQ(str: String, s: Site?): Query<SiteBookmark> {
+        var qc = Cond.contains("url", str)
+        if (s != null) qc = Cond.eq("site", s.code) and qc
+        return select(BOOKMARK, qc, "orderIndex, id")
+    }
+
+    fun selectHomepage(s: Site): SiteBookmark? {
+        return select(
+            BOOKMARK,
+            Cond.eq("site", s.code) and Cond.eq("isHomepage", true)
+        ).findFirst()
+    }
+
     fun insertBookmark(bookmark: SiteBookmark): Long {
-        return store.boxFor(SiteBookmark::class.java).put(bookmark)
+        return put(bookmark)
     }
 
     fun insertBookmarks(bookmarks: List<SiteBookmark>) {
-        store.boxFor(SiteBookmark::class.java).put(bookmarks)
+        putAll(bookmarks)
     }
 
     fun deleteBookmark(bookmarkId: Long) {
-        store.boxFor(SiteBookmark::class.java).remove(bookmarkId)
+        removeById(BOOKMARK, bookmarkId)
     }
 
     fun deleteBookmarks(ids: List<Long>) {
-        store.boxFor(SiteBookmark::class.java).removeByIds(ids)
+        removeByIds(BOOKMARK, ids.toLongArray())
     }
 
     fun getMaxBookmarkOrderFor(site: Site): Int {
-        store.boxFor(SiteBookmark::class.java).query()
-            .equal(SiteBookmark_.site, site.code.toLong()).build().use { sbq ->
-                return sbq.property(SiteBookmark_.order).max().toInt()
-            }
+        return select(BOOKMARK, Cond.eq("site", site.code)).max("orderIndex").toInt()
     }
 
     // Select all duplicate bookmarks that end with a "/"
     fun selectAllDuplicateBookmarksQ(): Query<SiteBookmark> {
-        val urls = selectAllBooksmarkUrls()
-        for (i in urls.indices) urls[i] = urls[i] + "/"
-        val query = store.boxFor(SiteBookmark::class.java).query()
-        query.`in`(SiteBookmark_.url, urls, QueryBuilder.StringOrder.CASE_INSENSITIVE)
-        return query.build()
+        return select(
+            BOOKMARK,
+            Cond(
+                "EXISTS (SELECT 1 FROM $BOOKMARK_T b2 " +
+                        "WHERE $BOOKMARK_T.url = (b2.url || '/') COLLATE NOCASE)"
+            )
+        )
     }
 
 
-    // SEARCH RECORDS
+    // == SEARCH RECORDS
+
     fun selectSearchRecordsQ(entityType: SearchRecord.EntityType? = null): Query<SearchRecord> {
-        val query = store.boxFor(SearchRecord::class.java).query()
-        if (entityType != null) query.equal(SearchRecord_.entityType, entityType.code.toLong())
-        query.order(SearchRecord_.timestamp)
-            .order(SearchRecord_.id)
-        return query.build()
+        val qc = if (entityType != null) Cond.eq("entityType", entityType.code) else Cond.TRUE
+        return select(SEARCH, qc, "timestamp, id")
     }
 
     fun deleteSearchRecord(id: Long) {
-        store.boxFor(SearchRecord::class.java).remove(id)
+        removeById(SEARCH, id)
     }
 
     fun insertSearchRecords(records: List<SearchRecord>) {
-        store.boxFor(SearchRecord::class.java).put(records)
+        putAll(records)
     }
 
 
-    // RENAMING RULES
+    // == RENAMING RULES
+
     fun selectRenamingRule(id: Long): RenamingRule? {
-        return store.boxFor(RenamingRule::class.java)[id]
+        return get(RULE, id)
     }
 
     fun selectRenamingRulesQ(type: AttributeType, nameFilter: String): Query<RenamingRule> {
-        var qc: QueryCondition<RenamingRule>? = null
-        var nameQc: QueryCondition<RenamingRule>? = null
-        if (nameFilter.isNotEmpty()) nameQc =
-            RenamingRule_.sourceName.contains(
-                nameFilter,
-                QueryBuilder.StringOrder.CASE_INSENSITIVE
-            )
-                .or(
-                    RenamingRule_.sourceName.contains(
-                        nameFilter,
-                        QueryBuilder.StringOrder.CASE_INSENSITIVE
-                    )
-                )
-        if (type != AttributeType.UNDEFINED) {
-            qc = RenamingRule_.attributeType.equal(type.code)
-            if (nameQc != null) qc = qc.and(nameQc)
-        }
-        if (null == qc) qc = nameQc
-        val qb = if (null == qc) store.boxFor(RenamingRule::class.java).query()
-        else store.boxFor(RenamingRule::class.java).query(qc)
+        var qc = Cond.TRUE
+        if (type != AttributeType.UNDEFINED) qc = Cond.eq("attributeType", type.code)
+        if (nameFilter.isNotEmpty()) qc = qc and Cond.contains("sourceName", nameFilter)
         val sortField =
-            if (Settings.Value.ORDER_FIELD_SOURCE_NAME == Settings.ruleSortField) RenamingRule_.sourceName else RenamingRule_.targetName
-        if (Settings.isRuleSortDesc) {
-            qb.orderDesc(sortField)
-        } else {
-            qb.order(sortField)
-        }
-        return qb.build()
+            if (Settings.Value.ORDER_FIELD_SOURCE_NAME == Settings.ruleSortField) "sourceName" else "targetName"
+        val dir = if (Settings.isRuleSortDesc) " DESC" else ""
+        return select(RULE, qc, "$sortField COLLATE NOCASE$dir, id")
     }
 
     fun insertRenamingRule(rule: RenamingRule): Long {
-        return store.boxFor(RenamingRule::class.java).put(rule)
+        return put(rule)
     }
 
     fun insertRenamingRules(rules: List<RenamingRule>) {
-        store.boxFor(RenamingRule::class.java).put(rules)
+        putAll(rules)
     }
 
     fun deleteRenamingRules(ids: LongArray) {
-        store.boxFor(RenamingRule::class.java).remove(*ids)
+        removeByIds(RULE, ids)
     }
 
 
-    // GROUPS
+    // == GROUPS
+
     fun insertGroup(group: Group): Long {
-        return store.boxFor(Group::class.java).put(group)
+        return put(group)
     }
 
     fun insertGroupItem(item: GroupItem): Long {
-        return store.boxFor(GroupItem::class.java).put(item)
+        return put(item)
     }
 
     fun selectGroupItems(groupItemIds: LongArray): List<GroupItem> {
-        return store.boxFor(GroupItem::class.java)[groupItemIds]
+        return getAll(GROUP_ITEM, groupItemIds.asList())
     }
 
     fun selectGroupItems(contentId: Long, groupingId: Int): List<GroupItem> {
-        val qb = store.boxFor(GroupItem::class.java)
-            .query().equal(GroupItem_.contentId, contentId)
-        qb.link(GroupItem_.group).equal(Group_.grouping, groupingId.toLong())
-        return qb.safeFind()
+        return select(
+            GROUP_ITEM,
+            Cond.eq("contentId", contentId) and Cond.raw(
+                "groupId IN (SELECT id FROM $GROUP_T WHERE grouping = ?)",
+                groupingId
+            )
+        ).find()
     }
 
     fun deleteGroupItems(groupItemIds: LongArray) {
-        store.boxFor(GroupItem::class.java).remove(*groupItemIds)
+        removeByIds(GROUP_ITEM, groupItemIds)
     }
 
     fun countGroupsFor(grouping: Grouping): Long {
-        return store.boxFor(Group::class.java).query()
-            .equal(Group_.grouping, grouping.id.toLong())
-            .safeCount()
+        return select(GROUP, Cond.eq("grouping", grouping.id)).count()
     }
 
     fun getMaxGroupOrderFor(grouping: Grouping): Int {
-        store.boxFor(Group::class.java).query().equal(Group_.grouping, grouping.id.toLong())
-            .build().use { gq ->
-                return gq.property(Group_.order).max().toInt()
-            }
+        return select(GROUP, Cond.eq("grouping", grouping.id)).max("orderIndex").toInt()
     }
 
     fun getMaxGroupItemOrderFor(groupid: Long): Int {
-        store.boxFor(GroupItem::class.java).query().equal(GroupItem_.groupId, groupid).build()
-            .use { giq ->
-                return giq.property(GroupItem_.order).max().toInt()
-            }
+        return select(GROUP_ITEM, Cond.eq("groupId", groupid)).max("orderIndex").toInt()
     }
 
     fun selectGroupsQ(
@@ -1974,50 +2028,35 @@ object ObjectBoxDB {
         groupNonFavouritesOnly: Boolean,
         filterRating: Int
     ): Query<Group> {
-        val qb = store.boxFor(Group::class.java)
-            .query().equal(Group_.grouping, grouping.toLong())
-        if (query != null) qb.contains(
-            Group_.name,
-            query,
-            QueryBuilder.StringOrder.CASE_INSENSITIVE
-        )
+        var qc = Cond.eq("grouping", grouping)
+        if (query != null) qc = qc and Cond.contains("name", query)
 
         if (subType > -1) {
             // Subtype filtering for artists groups
-            if (grouping == Grouping.ARTIST.id && subType != Settings.Value.ARTIST_GROUP_VISIBILITY_ARTISTS_GROUPS) {
-                qb.equal(Group_.subtype, subType.toLong())
-            }
+            if (grouping == Grouping.ARTIST.id && subType != Settings.Value.ARTIST_GROUP_VISIBILITY_ARTISTS_GROUPS)
+                qc = qc and Cond.eq("subtype", subType)
             // Subtype filtering for custom groups
-            if (grouping == Grouping.CUSTOM.id) {
-                qb.equal(Group_.subtype, subType.toLong())
-            }
+            if (grouping == Grouping.CUSTOM.id) qc = qc and Cond.eq("subtype", subType)
         }
-        if (groupFavouritesOnly) qb.equal(Group_.favourite, true)
-        else if (groupNonFavouritesOnly) qb.equal(Group_.favourite, false)
-        if (filterRating > -1) qb.equal(Group_.rating, filterRating.toLong())
+        if (groupFavouritesOnly) qc = qc and Cond.eq("favourite", true)
+        else if (groupNonFavouritesOnly) qc = qc and Cond.eq("favourite", false)
+        if (filterRating > -1) qc = qc and Cond.eq("rating", filterRating)
         val property =
-            if (Settings.Value.ORDER_FIELD_CUSTOM == orderField || grouping == Grouping.DL_DATE.id) Group_.order else Group_.name
+            if (Settings.Value.ORDER_FIELD_CUSTOM == orderField || grouping == Grouping.DL_DATE.id) "orderIndex"
+            else "name COLLATE NOCASE"
         // Order by number of children / download date is done by the DAO
-        if (orderDesc) qb.orderDesc(property) else qb.order(property)
-        return qb.build()
+        val dir = if (orderDesc) " DESC" else ""
+        return select(GROUP, qc, "$property$dir, id")
     }
 
     fun selectSeriesQ(
         query: String?,
         orderDesc: Boolean
     ): Query<Attribute> {
-        val qcSeries = Attribute_.type.equal(AttributeType.SERIE.code)
-        val qcName =
-            Attribute_.name.contains(query ?: "", QueryBuilder.StringOrder.CASE_INSENSITIVE)
-        val qcFinal = qcSeries.and(qcName)
-
-        val qb = store.boxFor(Attribute::class.java).query(qcFinal)
-
-        val property = Attribute_.name
+        val qc = Cond.eq("type", AttributeType.SERIE.code) and Cond.contains("name", query ?: "")
         // Order by number of children is done by the DAO
-        if (orderDesc) qb.orderDesc(property) else qb.order(property)
-
-        return qb.build()
+        val dir = if (orderDesc) " DESC" else ""
+        return select(ATTRIBUTE, qc, "name COLLATE NOCASE$dir, dbId")
     }
 
     fun selectArtistsQ(
@@ -2025,25 +2064,18 @@ object ObjectBoxDB {
         orderDesc: Boolean,
         artistGroupVisibility: Int,
     ): Query<Attribute> {
-        val qcArtist = Attribute_.type.equal(AttributeType.ARTIST.code)
-        val qcCircle = Attribute_.type.equal(AttributeType.CIRCLE.code)
+        val qcArtist = Cond.eq("type", AttributeType.ARTIST.code)
+        val qcCircle = Cond.eq("type", AttributeType.CIRCLE.code)
         val qcType =
             when (artistGroupVisibility) {
-                Settings.Value.ARTIST_GROUP_VISIBILITY_ARTISTS_GROUPS -> qcArtist.or(qcCircle)
+                Settings.Value.ARTIST_GROUP_VISIBILITY_ARTISTS_GROUPS -> qcArtist or qcCircle
                 Settings.Value.ARTIST_GROUP_VISIBILITY_GROUPS -> qcCircle
                 else -> qcArtist
             }
-        val qcName =
-            Attribute_.name.contains(query ?: "", QueryBuilder.StringOrder.CASE_INSENSITIVE)
-        val qcFinal = if (null == query) qcType else qcType.and(qcName)
-
-        val qb = store.boxFor(Attribute::class.java).query(qcFinal)
-
-        val property = Attribute_.name
+        val qcFinal = if (null == query) qcType else qcType and Cond.contains("name", query)
         // Order by number of children is done by the DAO
-        if (orderDesc) qb.orderDesc(property) else qb.order(property)
-
-        return qb.build()
+        val dir = if (orderDesc) " DESC" else ""
+        return select(ATTRIBUTE, qcFinal, "name COLLATE NOCASE$dir, dbId")
     }
 
     fun selectContentWithoutAttributeTypesQ(
@@ -2053,14 +2085,7 @@ object ObjectBoxDB {
     ): Query<Content> {
         // Build excluded IDs
         val excludedIds = HashSet<Long>()
-        types.forEach {
-            excludedIds.addAll(
-                contentFromAttributeTypesSearchQ.setParameter(
-                    Attribute_.type,
-                    it.code.toLong()
-                ).findIds().toSet()
-            )
-        }
+        types.forEach { excludedIds.addAll(selectIdsWithAttributeType(it).toSet()) }
 
         // Select all eligible content
         return selectContentQ(
@@ -2072,219 +2097,196 @@ object ObjectBoxDB {
     }
 
     fun selectEditedGroups(grouping: Int): List<Group> {
-        val qcFavs: QueryCondition<Group> = Group_.favourite.equal(true)
-        val qcRating: QueryCondition<Group> = Group_.rating.greater(0)
-        val qc = Group_.grouping.equal(grouping).and(qcFavs.or(qcRating))
-        return store.boxFor(Group::class.java).query(qc).safeFind()
+        return select(
+            GROUP,
+            Cond.eq("grouping", grouping) and (Cond.eq("favourite", true) or Cond.gt("rating", 0))
+        ).find()
     }
 
     fun selectGroup(groupId: Long): Group? {
-        return store.boxFor(Group::class.java)[groupId]
+        return get(GROUP, groupId)
     }
 
     fun selectGroups(groupIds: LongArray): List<Group>? {
-        return store.boxFor(Group::class.java)[groupIds]
+        return getAll(GROUP, groupIds.asList())
     }
 
     fun selectGroupByName(grouping: Int, name: String): Group? {
-        return store.boxFor(Group::class.java).query().equal(Group_.grouping, grouping.toLong())
-            .equal(Group_.name, name, QueryBuilder.StringOrder.CASE_INSENSITIVE)
-            .safeFindFirst()
+        return select(
+            GROUP,
+            Cond.eq("grouping", grouping) and Cond.eqNoCase("name", name)
+        ).findFirst()
     }
 
     fun deleteGroup(groupId: Long) {
-        store.boxFor(Group::class.java).remove(groupId)
+        removeById(GROUP, groupId)
     }
 
     fun selectGroupsByGroupingQ(groupingId: Int, onlyFlagged: Boolean = false): Query<Group> {
-        val baseQc = Group_.grouping.equal(groupingId)
-        var finalQc: QueryCondition<Group> = baseQc
+        var qc = Cond.eq("grouping", groupingId)
         if (onlyFlagged) {
-            val customQc = Group_.favourite.equal(true)
-                .or(Group_.rating.greater(0))
-                .or(Group_.coverContentId.greater(0))
-            finalQc = baseQc.and(customQc)
+            qc = qc and (Cond.eq("favourite", true) or Cond.gt("rating", 0) or
+                    Cond.gt("coverContentId", 0))
         }
-        return store.boxFor(Group::class.java).query(finalQc).build()
+        return select(GROUP, qc)
     }
 
     fun selectFlaggedGroupsQ(): Query<Group> {
-        return store.boxFor(Group::class.java).query()
-            .equal(Group_.isFlaggedForDeletion, true)
-            .build()
+        return select(GROUP, Cond.eq("isFlaggedForDeletion", true))
     }
 
     fun flagGroupsForDeletion(groupList: List<Group>) {
         for (g in groupList) g.isFlaggedForDeletion = true
-        store.boxFor(Group::class.java).put(groupList)
+        putAll(groupList)
     }
 
     fun deleteGroupsByGrouping(groupingId: Int) {
-        val qb = store.boxFor(Group::class.java).query()
-        qb.equal(Group_.grouping, groupingId.toLong())
-        qb.safeRemove()
+        exec("DELETE FROM $GROUP_T WHERE grouping = ?", groupingId)
     }
 
     fun deleteGroupItemsByGrouping(groupingId: Int) {
-        val qb = store.boxFor(GroupItem::class.java).query()
-        qb.link(GroupItem_.group).equal(Group_.grouping, groupingId.toLong())
-        qb.safeRemove()
+        exec(
+            "DELETE FROM $GROUP_ITEM_T WHERE groupId IN (SELECT id FROM $GROUP_T WHERE grouping = ?)",
+            groupingId
+        )
     }
 
     fun deleteGroupItemsByGroup(groupId: Long) {
-        val qb = store.boxFor(GroupItem::class.java).query()
-        qb.link(GroupItem_.group).equal(Group_.id, groupId)
-        qb.safeRemove()
+        exec("DELETE FROM $GROUP_ITEM_T WHERE groupId = ?", groupId)
     }
 
+
+    // == CHAPTERS
+
     fun selectChapters(contentId: Long): List<Chapter> {
-        return store.boxFor(Chapter::class.java).query().equal(Chapter_.contentId, contentId)
-            .order(Chapter_.order).safeFind()
+        return select(CHAPTER, Cond.eq("contentId", contentId), "orderIndex, id").find()
     }
 
     fun selectChapters(chapterIds: List<Long>): List<Chapter> {
-        return store.boxFor(Chapter::class.java).get(chapterIds.toLongArray())
+        return getAll(CHAPTER, chapterIds)
     }
 
     fun selectChapter(chapterId: Long): Chapter? {
-        return store.boxFor(Chapter::class.java).get(chapterId)
+        return get(CHAPTER, chapterId)
     }
 
     fun insertChapters(chapters: List<Chapter>?) {
-        store.boxFor(Chapter::class.java).put(chapters)
+        chapters?.let { putAll(it) }
     }
 
     fun deleteChaptersByContentId(contentId: Long) {
-        val qb = store.boxFor(Chapter::class.java).query()
-        qb.equal(Chapter_.contentId, contentId)
-        qb.safeRemove()
+        exec("DELETE FROM $CHAPTER_T WHERE contentId = ?", contentId)
     }
 
     fun deleteChapter(chapterId: Long) {
-        store.boxFor(Chapter::class.java).remove(chapterId)
+        removeById(CHAPTER, chapterId)
     }
+
+
+    // == STORED CONTENT
 
     fun selectStoredContentQ(
         includeQueued: Boolean,
         orderField: Int,
         orderDesc: Boolean,
         sitesFilter: Set<Site>? = null
-    ): QueryBuilder<Content> {
-        val query = store.boxFor(Content::class.java).query()
+    ): Query<Content> {
+        var qc = if (includeQueued) statusIn(libraryQueueStatus) else statusIn(libraryStatus)
 
-        if (includeQueued) query.`in`(
-            Content_.status,
-            libraryQueueStatus
-        ) else query.`in`(Content_.status, libraryStatus)
+        if (!sitesFilter.isNullOrEmpty())
+            qc = qc and Cond.oneOf(c("site"), sitesFilter.map { it.code.toLong() })
 
-        if (!sitesFilter.isNullOrEmpty()) {
-            query.`in`(
-                Content_.site, sitesFilter.map { it.code * 1L }.toLongArray()
-            )
-        }
-
+        var order = c("id")
         if (orderField > -1) {
-            val field = getPropertyFromField(orderField)
-            if (null != field) {
-                if (orderDesc) query.orderDesc(field) else query.order(field)
+            getPropertyFromField(orderField)?.let {
+                order = "$it${if (orderDesc) " DESC" else ""}, ${c("id")}"
             }
         }
-
-        return query
+        return select(CONTENT, qc, order)
     }
 
     fun selectStoredContentFavIds(bookFavs: Boolean, groupFavs: Boolean): Set<Long> {
-        return if (bookFavs && groupFavs) {
-            val qcBIds = selectStoredContentFavBookBQ().safeFindIds().toMutableSet()
-            val qcGIds: Set<Long> = selectStoredContentFavBookGQ().safeFindIds().toSet()
-            qcBIds.addAll(qcGIds)
-            qcBIds
-        } else if (bookFavs) {
-            selectStoredContentFavBookBQ().safeFindIds().toSet()
-        } else if (groupFavs) {
-            selectStoredContentFavBookGQ().safeFindIds().toSet()
-        } else {
-            HashSet()
-        }
+        val result = HashSet<Long>()
+        if (bookFavs) result.addAll(selectStoredContentFavBookBQ().findIds().toSet())
+        if (groupFavs) result.addAll(selectStoredContentFavBookGQ().findIds().toSet())
+        return result
     }
 
     private fun selectStoredContentFavBookBQ(): Query<Content> {
-        val qc: QueryCondition<Content> = Content_.status.oneOf(libraryStatus)
-        val qcB: QueryCondition<Content> = Content_.favourite.equal(true)
-        return store.boxFor(Content::class.java).query(qc.and(qcB)).build()
+        return select(CONTENT, statusIn(libraryStatus) and Cond.eq(c("favourite"), true))
     }
 
     private fun selectStoredContentFavBookGQ(): Query<Content> {
-        // Triple-linking =D
-        val contentQb = store.boxFor(Content::class.java).query()
-        val groupItemSubQb = contentQb.link(Content_.groupItems)
-        groupItemSubQb.link(GroupItem_.group).equal(Group_.favourite, true)
-        return contentQb.build()
+        return select(
+            CONTENT, Cond(
+                "EXISTS (SELECT 1 FROM $GROUP_ITEM_T gi JOIN $GROUP_T g ON g.id = gi.groupId " +
+                        "WHERE gi.contentId = $CONTENT_T.id AND g.favourite = 1)"
+            )
+        )
     }
 
     fun selectNonHashedContentQ(): Query<Content> {
-        val query = store.boxFor(Content::class.java).query().`in`(
-            Content_.status,
+        val qc = statusIn(
             intArrayOf(
                 StatusContent.DOWNLOADED.code,
                 StatusContent.MIGRATED.code,
                 StatusContent.EXTERNAL.code
             )
-        ).notNull(Content_.storageUri)
-            .notEqual(Content_.storageUri, "", QueryBuilder.StringOrder.CASE_INSENSITIVE)
-        val imageQuery = query.backlink(ImageFile_.content)
-        imageQuery.equal(ImageFile_.dbIsCover, true).isNull(ImageFile_.imageHash).or()
-            .`in`(ImageFile_.imageHash, longArrayOf(0, -1))
-            .notEqual(ImageFile_.status, StatusContent.ONLINE.code.toLong())
-        return query.build()
+        ) and Cond.notEq(c("storageUri"), "") and Cond.raw(
+            "EXISTS (SELECT 1 FROM $IMAGE_T i WHERE i.contentId = $CONTENT_T.id AND i.dbIsCover = 1 " +
+                    "AND (i.imageHash IS NULL OR i.imageHash IN (0, -1)) AND i.status <> ?)",
+            StatusContent.ONLINE.code
+        )
+        return select(CONTENT, qc)
     }
 
     private fun selectCustomGroupedContent(): LongArray {
-        val customContentQB = store.boxFor(Content::class.java).query()
-        customContentQB.link(Content_.groupItems).link(GroupItem_.group)
-            .equal(Group_.grouping, Grouping.CUSTOM.id.toLong()) // Custom group
-            .equal(Group_.subtype, 0) // Not the Ungrouped group (subtype 1)
-        return customContentQB.safeFindIds()
+        return longs(
+            "SELECT DISTINCT gi.contentId FROM $GROUP_ITEM_T gi JOIN $GROUP_T g ON g.id = gi.groupId " +
+                    "WHERE g.grouping = ? AND g.subtype = 0 " + // Not the Ungrouped group (subtype 1)
+                    "AND gi.contentId IN (SELECT id FROM $CONTENT_T) ORDER BY gi.contentId",
+            Grouping.CUSTOM.id
+        ).toLongArray()
     }
 
     fun selectUngroupedContentIds(): Set<Long> {
         // Select all eligible content
-        val allContentQ =
-            store.boxFor(Content::class.java).query().`in`(Content_.status, libraryStatus)
-        val allContent = allContentQ.safeFindIds().toMutableSet()
+        val allContent = select(CONTENT, statusIn(libraryStatus)).findIds().toMutableSet()
         // Strip all content that have a Custom grouping
         allContent.removeAll(selectCustomGroupedContent().toSet())
         return allContent
     }
 
     fun selectContentIdsByGroup(groupId: Long): LongArray {
-        val customContentQB = store.boxFor(Content::class.java)
-            .query().`in`(Content_.status, libraryStatus)
-        customContentQB.link(Content_.groupItems).link(GroupItem_.group)
-            .equal(Group_.id, groupId)
-        return customContentQB.safeFindIds()
+        return select(
+            CONTENT, statusIn(libraryStatus) and Cond.raw(
+                "EXISTS (SELECT 1 FROM $GROUP_ITEM_T gi WHERE gi.contentId = $CONTENT_T.id AND gi.groupId = ?)",
+                groupId
+            )
+        ).findIds()
     }
 
     fun selectContentIdsWithUpdatableJson(): LongArray {
-        val contentCondition =
-            Content_.jsonUri.endsWith(".json").and(Content_.downloadCompletionDate.greater(0))
-        val allContentQ = store.boxFor(Content::class.java)
-            .query(contentCondition).filter { c: Content ->
-                abs((c.downloadCompletionDate - c.downloadDate).toDouble()) > 10
-            }
-        return allContentQ.safeFindIds()
+        return select(
+            CONTENT,
+            Cond.endsWith(c("jsonUri"), ".json") and Cond.gt(c("downloadCompletionDate"), 0) and
+                    Cond.raw("ABS(${c("downloadCompletionDate")} - ${c("downloadDate")}) > 10")
+        ).findIds()
     }
 
     fun selectContentSizes(ids: LongArray): LongArray {
         val result = LongArray(ids.size)
-        store.boxFor(Content::class.java).query()
-            .`in`(Content_.status, getLibraryStatuses())
-            .`in`(Content_.id, ids)
-            .build().use { qb ->
-                val id = qb.property(Content_.id).findLong()
-                val index = ids.indexOf(id)
-                if (index > -1) result[index] = qb.property(Content_.size).findLong()
-            }
+        if (ids.isEmpty()) return result
+        val sizes = HashMap<Long, Long>()
+        ids.asList().chunked(5000).forEach { chunk ->
+            db.raw().pairs(
+                SimpleSQLiteQuery(
+                    "SELECT id AS a, size AS b FROM $CONTENT_T WHERE " +
+                            statusIn(getLibraryStatuses()).sql + " AND " + Cond.oneOf("id", chunk).sql
+                )
+            ).forEach { sizes[it.a] = it.b }
+        }
+        ids.forEachIndexed { idx, id -> result[idx] = sizes[id] ?: 0 }
         return result
     }
 }

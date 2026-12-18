@@ -1,12 +1,13 @@
 package me.devsaki.hentoid.database.domains
 
-import io.objectbox.annotation.Entity
-import io.objectbox.annotation.Id
+import androidx.room.Entity
+import androidx.room.Ignore
+import androidx.room.PrimaryKey
 import me.devsaki.hentoid.util.hash64
 import me.devsaki.hentoid.util.weightedAverage
 import kotlin.math.abs
 
-@Entity
+@Entity(tableName = "duplicate_entry")
 data class DuplicateEntry(
     val referenceId: Long,
     val referenceSize: Long,
@@ -15,25 +16,25 @@ data class DuplicateEntry(
     val titleScore: Float = 0f,
     val coverScore: Float = 0f,
     val artistScore: Float = 0f,
-    @Id var id: Long = 0 // ID is mandatory for ObjectBox to work
+    @PrimaryKey(autoGenerate = true) var id: Long = 0 // ID is mandatory for the database to work
 ) : Comparable<DuplicateEntry> {
 
-    @Transient
+    @Ignore
     private var totalScore = -1f
 
-    @Transient
+    @Ignore
     var nbDuplicates = 1
 
-    @Transient
+    @Ignore
     var referenceContent: Content? = null
 
-    @Transient
+    @Ignore
     var duplicateContent: Content? = null
 
-    @Transient
+    @Ignore
     var keep: Boolean = true
 
-    @Transient
+    @Ignore
     var isBeingDeleted: Boolean = false
 
 

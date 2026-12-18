@@ -2,15 +2,15 @@ package me.devsaki.hentoid.database
 
 import androidx.paging.DataSource
 import androidx.paging.PositionalDataSource
-import io.objectbox.reactive.DataObserver
 import java.util.Arrays
 
-// Inspired from ObjectBoxDataSource
+/**
+ * Pages through a predetermined list of IDs
+ */
 class ObjectBoxPredeterminedDataSource<T>(
     private val fetcher: (List<Long>) -> List<T>,
     private val ids: LongArray
 ) : PositionalDataSource<T>() {
-    private val observer: DataObserver<List<T>> = DataObserver { this.invalidate() }
 
     override fun loadInitial(params: LoadInitialParams, callback: LoadInitialCallback<T>) {
         val totalCount = ids.size

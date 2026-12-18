@@ -1,19 +1,20 @@
 package me.devsaki.hentoid.database.domains
 
-import io.objectbox.annotation.Backlink
-import io.objectbox.annotation.Entity
-import io.objectbox.annotation.Id
-import io.objectbox.annotation.Transient
-import io.objectbox.relation.ToMany
-import io.objectbox.relation.ToOne
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.Ignore
+import androidx.room.PrimaryKey
+import me.devsaki.hentoid.database.relation.ToMany
+import me.devsaki.hentoid.database.relation.ToOne
 import me.devsaki.hentoid.database.safeReach
 import me.devsaki.hentoid.util.hash64
 import java.util.Objects
 
-@Entity
+@Entity(tableName = "chapter")
 data class Chapter(
-    @Id
+    @PrimaryKey(autoGenerate = true)
     var id: Long = 0,
+    @ColumnInfo(name = "orderIndex")
     var order: Int = -1,
     var url: String = "",
     var name: String = "",
@@ -22,15 +23,19 @@ data class Chapter(
     // Same feature as Content.downloadRange
     var downloadRange: String = ""
 ) {
-    lateinit var content: ToOne<Content>
+    @ColumnInfo(name = "contentId", index = true)
+    var dbContentId: Long = 0
+
+    @Ignore
+    var content: ToOne<Content> = ToOne(this, Content::class.java, { dbContentId }, { dbContentId = it })
 
     // Number of pages (download-time only)
-    @Transient
+    @Ignore
     var nbPages = 0
+    @Ignore
+    val imageFiles: ToMany<ImageFile> = ToMany(this, "Chapter.imageFiles", ImageFile::class.java)
 
-    @Backlink(to = "chapter")
-    lateinit var imageFiles: ToMany<ImageFile>
-
+    @Ignore
     constructor(
         order: Int,
         url: String,
@@ -46,6 +51,7 @@ data class Chapter(
         downloadRange = downloadRange
     )
 
+    @Ignore
     constructor(chapter: Chapter) : this(
         id = chapter.id,
         order = chapter.order,

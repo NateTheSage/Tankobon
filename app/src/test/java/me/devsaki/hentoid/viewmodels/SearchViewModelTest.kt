@@ -16,13 +16,15 @@ import me.devsaki.hentoid.enums.Site
 import me.devsaki.hentoid.enums.StatusContent
 import me.devsaki.hentoid.mocks.AbstractObjectBoxTest
 import me.devsaki.hentoid.util.Location
+import me.devsaki.hentoid.util.Settings
 import me.devsaki.hentoid.util.Type
 import net.lachlanmckee.timberjunit.TimberTestRule
-import org.junit.BeforeClass
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import android.os.Looper
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
@@ -37,45 +39,57 @@ class SearchViewModelTest : AbstractObjectBoxTest() {
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()
 
+    /**
+     * The view model loads on Dispatchers.IO and posts back to the main thread:
+     * run the main looper until a value comes
+     */
+    private fun <T> LiveData<T>.awaitAsyncValue(timeoutMs: Long = 5000): T? {
+        val end = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < end) {
+            shadowOf(Looper.getMainLooper()).idle()
+            value?.let { return it }
+            Thread.sleep(10)
+        }
+        return value
+    }
+
     companion object {
         lateinit var mockObjectBoxDAO: CollectionDAO
+    }
 
-        @BeforeClass
-        @JvmStatic
-        fun prepareDB() {
-            println(">> Preparing DB...")
+    override fun prepareData() {
+        println(">> Preparing DB...")
 
-            val attrs1 = ArrayList<Attribute>()
-            attrs1.add(Attribute(type = AttributeType.ARTIST, name = "artist1"))
-            attrs1.add(Attribute(type = AttributeType.LANGUAGE, name = "english"))
+        val attrs1 = ArrayList<Attribute>()
+        attrs1.add(Attribute(type = AttributeType.ARTIST, name = "artist1"))
+        attrs1.add(Attribute(type = AttributeType.LANGUAGE, name = "english"))
 
-            val attrs2 = ArrayList<Attribute>()
-            attrs2.add(Attribute(type = AttributeType.ARTIST, name = "artist2"))
-            attrs2.add(Attribute(type = AttributeType.LANGUAGE, name = "english"))
+        val attrs2 = ArrayList<Attribute>()
+        attrs2.add(Attribute(type = AttributeType.ARTIST, name = "artist2"))
+        attrs2.add(Attribute(type = AttributeType.LANGUAGE, name = "english"))
 
-            val attrs3 = ArrayList<Attribute>()
-            attrs3.add(Attribute(type = AttributeType.ARTIST, name = "artist3"))
-            attrs3.add(Attribute(type = AttributeType.LANGUAGE, name = "english"))
+        val attrs3 = ArrayList<Attribute>()
+        attrs3.add(Attribute(type = AttributeType.ARTIST, name = "artist3"))
+        attrs3.add(Attribute(type = AttributeType.LANGUAGE, name = "english"))
 
-            mockObjectBoxDAO = ObjectBoxDAO(/*store*/)
-            mockObjectBoxDAO.insertContent(
-                Content(title = "", status = StatusContent.DOWNLOADED, site = Site.ASMHENTAI)
-                    .addAttributes(attrs1)
-            )
-            mockObjectBoxDAO.insertContent(
-                Content(title = "", status = StatusContent.DOWNLOADED, site = Site.HITOMI)
-                    .addAttributes(attrs1)
-            )
-            mockObjectBoxDAO.insertContent(
-                Content(title = "", status = StatusContent.DOWNLOADED, site = Site.ASMHENTAI)
-                    .addAttributes(attrs2)
-            )
-            mockObjectBoxDAO.insertContent(
-                Content(title = "", status = StatusContent.ONLINE, site = Site.HITOMI)
-                    .addAttributes(attrs3)
-            )
-            println(">> DB prepared")
-        }
+        mockObjectBoxDAO = ObjectBoxDAO()
+        mockObjectBoxDAO.insertContent(
+            Content(title = "", status = StatusContent.DOWNLOADED, site = Site.ASMHENTAI)
+                .addAttributes(attrs1)
+        )
+        mockObjectBoxDAO.insertContent(
+            Content(title = "", status = StatusContent.DOWNLOADED, site = Site.HITOMI)
+                .addAttributes(attrs1)
+        )
+        mockObjectBoxDAO.insertContent(
+            Content(title = "", status = StatusContent.DOWNLOADED, site = Site.ASMHENTAI)
+                .addAttributes(attrs2)
+        )
+        mockObjectBoxDAO.insertContent(
+            Content(title = "", status = StatusContent.ONLINE, site = Site.HITOMI)
+                .addAttributes(attrs3)
+        )
+        println(">> DB prepared")
     }
 
     private fun lookForAttr(type: AttributeType, name: String): Attribute {
@@ -89,7 +103,8 @@ class SearchViewModelTest : AbstractObjectBoxTest() {
             true,
             1,
             40,
-            0
+            0,
+            Settings.Value.SEARCH_COMBINATION_AND
         )
         return result.attributes.first()
     }
@@ -155,7 +170,7 @@ class SearchViewModelTest : AbstractObjectBoxTest() {
             SearchViewModel(ApplicationProvider.getApplicationContext(), mockObjectBoxDAO, 1)
         viewModel.update()
 
-        val attrs = viewModel.nbAttributesPerType.value
+        val attrs = viewModel.nbAttributesPerType.awaitAsyncValue()
         attrs.shouldNotBeNull()
 
         // General attributes
@@ -183,7 +198,7 @@ class SearchViewModelTest : AbstractObjectBoxTest() {
         viewModel.setAttributeTypes(typeList)
         viewModel.setAttributeQuery("", 1, 40)
 
-        val attrs = viewModel.availableAttributes.value
+        val attrs = viewModel.availableAttributes.awaitAsyncValue()
         attrs.shouldNotBeNull()
         attrs.attributes.shouldNotBeNull()
 
@@ -207,7 +222,7 @@ class SearchViewModelTest : AbstractObjectBoxTest() {
         searchAttr.shouldNotBeNull()
         viewModel.addSelectedAttribute(searchAttr)
 
-        val attrs = viewModel.nbAttributesPerType.value
+        val attrs = viewModel.nbAttributesPerType.awaitAsyncValue()
         attrs.shouldNotBeNull()
 
         // General attributes

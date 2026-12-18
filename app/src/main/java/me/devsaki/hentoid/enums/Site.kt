@@ -1,6 +1,6 @@
 package me.devsaki.hentoid.enums
 
-import io.objectbox.converter.PropertyConverter
+import me.devsaki.hentoid.database.converters.PropertyConverter
 import me.devsaki.hentoid.R
 import me.devsaki.hentoid.json.core.JsonSiteSettings.JsonSite
 import me.devsaki.hentoid.util.network.getDesktopUserAgent

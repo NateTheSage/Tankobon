@@ -1,17 +1,15 @@
 package me.devsaki.hentoid.database.domains
 
 import android.net.Uri
-import io.objectbox.annotation.Convert
-import io.objectbox.annotation.Entity
-import io.objectbox.annotation.Id
-import io.objectbox.annotation.Index
-import io.objectbox.annotation.Transient
-import io.objectbox.annotation.Uid
-import io.objectbox.relation.ToOne
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.Ignore
+import androidx.room.PrimaryKey
 import me.devsaki.hentoid.adapters.ImagePagerAdapter
 import me.devsaki.hentoid.core.EXT_THUMB_FILE_PREFIX
 import me.devsaki.hentoid.core.THUMB_FILE_NAME
 import me.devsaki.hentoid.database.isReachable
+import me.devsaki.hentoid.database.relation.ToOne
 import me.devsaki.hentoid.database.safeReach
 import me.devsaki.hentoid.enums.StatusContent
 import me.devsaki.hentoid.util.file.getSupportedExtensions
@@ -24,37 +22,40 @@ import java.util.Objects
 import kotlin.math.floor
 import kotlin.math.log10
 
-@Entity
+@Entity(tableName = "image_file")
 data class ImageFile(
-    @Id
+    @PrimaryKey(autoGenerate = true)
     var id: Long = 0,
-    @Uid(4786164809804019689L)
     var dbOrder: Int = -1,
-    @Uid(8847017078500757224L)
     var dbUrl: String = "",
-    @Uid(4756936261641767706L)
     var dbPageUrl: String = "",
     // Name is useless for regular downloads where file name = image order
     // but is essential when importing external books where file names do not follow that logic
     var name: String = "",
-    @Uid(2035492345579360157L)
     var dbFileUri: String = "",
     var read: Boolean = false,
-    @Index // Added to speed up the "favourite pages" book
+    @ColumnInfo(index = true) // Added to speed up the "favourite pages" book
     var favourite: Boolean = false,
-    @Uid(946562145146984364L)
     var dbIsCover: Boolean = false,
-    @Convert(converter = StatusContent.Converter::class, dbType = Integer::class)
     var status: StatusContent = StatusContent.UNHANDLED_ERROR,
     var size: Long = 0,
     var imageHash: Long = 0,
     var isTransformed: Boolean = false,
     // Useful only during cleanup operations; no need to get it into the JSON
-    @Index
+    @ColumnInfo(index = true)
     var isFlaggedForDeletion: Boolean = false
 ) {
-    lateinit var content: ToOne<Content>
-    lateinit var chapter: ToOne<Chapter>
+    @ColumnInfo(name = "contentId", index = true)
+    var dbContentId: Long = 0
+
+    @Ignore
+    var content: ToOne<Content> = ToOne(this, Content::class.java, { dbContentId }, { dbContentId = it })
+
+    @ColumnInfo(name = "chapterId", index = true)
+    var dbChapterId: Long = 0
+
+    @Ignore
+    var chapter: ToOne<Chapter> = ToOne(this, Chapter::class.java, { dbChapterId }, { dbChapterId = it })
 
     // Temporary attributes during SAVED state only; no need to expose them for JSON persistence
     var downloadParams = ""
@@ -64,34 +65,35 @@ data class ImageFile(
 
     // == Runtime attributes; no need to expose them nor to persist them
     // cached value of uniqueHash
-    @Transient
+    @Ignore
     var uniqueHash: Long = 0
 
     // Display order of the image in the image viewer (read-time only; 0-indexed)
-    @Transient
+    @Ignore
     var displayOrder = 0
 
     // Uri to use to display images in the viewer (read-time only)
-    @Transient
+    @Ignore
     var displayUri = ""
 
     // Uri to use to display images in the viewer (read-time only)
-    @Transient
+    @Ignore
     var imageType = ImagePagerAdapter.ImageType.IMG_TYPE_UNSET
 
     // Backup URL for that picture (download-time only)
-    @Transient
+    @Ignore
     var backupUrl = ""
 
     // Has the image been read from a backup URL ? (download-time only)
-    @Transient
+    @Ignore
     var isBackup = false
 
     // Force refresh (read-time only)
-    @Transient
+    @Ignore
     var isForceRefresh: Boolean = false
 
 
+    @Ignore
     constructor(
         img: ImageFile,
         populateContent: Boolean = true,

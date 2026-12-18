@@ -2,7 +2,6 @@ package me.devsaki.hentoid.database
 
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MediatorLiveData
-import io.objectbox.android.ObjectBoxLiveData
 import me.devsaki.hentoid.database.domains.DuplicateEntry
 
 class DuplicatesDAO {
@@ -12,7 +11,7 @@ class DuplicatesDAO {
     }
 
     fun getEntries(): List<DuplicateEntry> {
-        val entries = DuplicatesDB.selectEntriesQ().safeFind()
+        val entries = DuplicatesDB.selectEntries()
 
         // Get all contents in one go
         val contentIds = entries.map { it.referenceId }
@@ -28,7 +27,7 @@ class DuplicatesDAO {
     }
 
     fun getEntriesLive(): LiveData<List<DuplicateEntry>> {
-        val livedata = ObjectBoxLiveData(DuplicatesDB.selectEntriesQ())
+        val livedata = DuplicatesDB.selectEntriesLive()
 
         // Get all contents in one go
         val livedata2 = MediatorLiveData<List<DuplicateEntry>>()

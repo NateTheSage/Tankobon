@@ -1,7 +1,7 @@
 package me.devsaki.hentoid.enums
 
 import androidx.annotation.StringRes
-import io.objectbox.converter.PropertyConverter
+import me.devsaki.hentoid.database.converters.PropertyConverter
 import me.devsaki.hentoid.R
 
 enum class ErrorType(val code: Int, @param:StringRes val displayName: Int, val engName: String) {

@@ -1,30 +1,32 @@
 package me.devsaki.hentoid.database.domains
 
-import io.objectbox.annotation.Convert
-import io.objectbox.annotation.Entity
-import io.objectbox.annotation.Id
-import io.objectbox.relation.ToOne
-import me.devsaki.hentoid.database.converters.InstantConverter
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.Ignore
+import androidx.room.PrimaryKey
+import me.devsaki.hentoid.database.relation.ToOne
 import me.devsaki.hentoid.enums.ErrorType
-import me.devsaki.hentoid.enums.ErrorType.ErrorTypeConverter
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-@Entity
+@Entity(tableName = "error_record")
 data class ErrorRecord(
-    @Id
+    @PrimaryKey(autoGenerate = true)
     var id: Long = 0,
-    @Convert(converter = ErrorTypeConverter::class, dbType = Int::class)
     var type: ErrorType = ErrorType.UNDEFINED,
     val url: String = "",
     val contentPart: String = "",
     val description: String = "",
-    @Convert(converter = InstantConverter::class, dbType = Long::class)
     val timestamp: Instant = Instant.EPOCH
 ) {
-    lateinit var content: ToOne<Content>
+    @ColumnInfo(name = "contentId", index = true)
+    var dbContentId: Long = 0
 
+    @Ignore
+    var content: ToOne<Content> = ToOne(this, Content::class.java, { dbContentId }, { dbContentId = it })
+
+    @Ignore
     constructor(
         contentId: Long,
         errorType: ErrorType,

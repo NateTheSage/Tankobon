@@ -4,7 +4,7 @@ import androidx.annotation.ColorRes
 import androidx.annotation.StringRes
 import com.squareup.moshi.FromJson
 import com.squareup.moshi.ToJson
-import io.objectbox.converter.PropertyConverter
+import me.devsaki.hentoid.database.converters.PropertyConverter
 import me.devsaki.hentoid.R
 
 enum class AttributeType(

@@ -1,61 +1,62 @@
 package me.devsaki.hentoid.database.domains
 
-import io.objectbox.annotation.Backlink
-import io.objectbox.annotation.Convert
-import io.objectbox.annotation.Entity
-import io.objectbox.annotation.Id
-import io.objectbox.annotation.Index
-import io.objectbox.annotation.Transient
-import io.objectbox.annotation.Uid
-import io.objectbox.relation.ToMany
-import io.objectbox.relation.ToOne
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.Ignore
+import androidx.room.PrimaryKey
 import me.devsaki.hentoid.BuildConfig
 import me.devsaki.hentoid.database.isReachable
+import me.devsaki.hentoid.database.relation.ToMany
+import me.devsaki.hentoid.database.relation.ToOne
 import me.devsaki.hentoid.database.safeReach
 import me.devsaki.hentoid.enums.AttributeType
-import me.devsaki.hentoid.enums.AttributeType.AttributeTypeConverter
 import me.devsaki.hentoid.enums.Site
 import me.devsaki.hentoid.util.hash64
 import timber.log.Timber
 import java.util.Objects
 
-@Entity
+@Entity(tableName = "attribute")
 data class Attribute(
-    @Id
-    @Uid(5108740755096578000L)
+    @PrimaryKey(autoGenerate = true)
     var dbId: Long = 0,
-    @Index
+    @ColumnInfo(index = true)
     var name: String = "",
-    @Index
-    @Convert(converter = AttributeTypeConverter::class, dbType = Int::class)
+    @ColumnInfo(index = true)
     var type: AttributeType = AttributeType.UNDEFINED,
 ) {
-    @Backlink(to = "attribute")
-    lateinit var locations: ToMany<AttributeLocation> // One entry per site
-    lateinit var group: ToOne<Group> // Associated group
+    @Ignore
+    var locations: ToMany<AttributeLocation> = ToMany(this, "Attribute.locations", AttributeLocation::class.java) // One entry per site
 
-    @Backlink(to = "attributes") // backed by the to-many relation in Content
-    lateinit var contents: ToMany<Content>
+    @ColumnInfo(name = "groupId", index = true)
+    var dbGroupId: Long = 0
+
+    @Ignore
+    var group: ToOne<Group> = ToOne(this, Group::class.java, { dbGroupId }, { dbGroupId = it }) // Associated group
+
+    // backed by the to-many relation in Content
+    @Ignore
+    var contents: ToMany<Content> = ToMany(this, "Attribute.contents", Content::class.java)
 
     // Runtime attributes; no need to expose them nor to persist them
-    @Transient
+    @Ignore
     var isExcluded = false
 
-    @Transient
+    @Ignore
     var isNew = false
 
-    @Transient
+    @Ignore
     var count = 0
 
-    @Transient
+    @Ignore
     var externalId = 0
 
-    @Transient
+    @Ignore
     private var m_displayName = ""
 
-    @Transient
+    @Ignore
     var uniqueHash: Long = 0 // cached value of uniqueHash
 
+    @Ignore
     constructor(data: Attribute) : this(
         dbId = data.dbId,
         name = data.name,
@@ -86,11 +87,13 @@ data class Attribute(
         this.uniqueHash = data.uniqueHash
     }
 
+    @Ignore
     constructor(site: Site) : this(
         type = AttributeType.SOURCE,
         name = site.description
     )
 
+    @Ignore
     constructor(type: AttributeType, name: String, url: String, site: Site) : this(
         type = type, name = name
     ) {

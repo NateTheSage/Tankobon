@@ -1,6 +1,6 @@
 package me.devsaki.hentoid.database.converters
 
-import io.objectbox.converter.PropertyConverter
+import me.devsaki.hentoid.database.converters.PropertyConverter
 import java.time.Instant
 
 class InstantConverter : PropertyConverter<Instant, Long> {

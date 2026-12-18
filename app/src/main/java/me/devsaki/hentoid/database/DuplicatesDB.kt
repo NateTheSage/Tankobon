@@ -1,49 +1,67 @@
 package me.devsaki.hentoid.database
 
-import io.objectbox.BoxStore
-import io.objectbox.query.Query
+import androidx.room.Room
 import me.devsaki.hentoid.core.HentoidApp
 import me.devsaki.hentoid.database.domains.DuplicateEntry
-import me.devsaki.hentoid.database.domains.DuplicateEntry_
-import me.devsaki.hentoid.database.domains.MyObjectBox
-import me.devsaki.hentoid.util.Settings
+import me.devsaki.hentoid.database.room.DuplicatesDatabase
 
+/**
+ * Separate database holding the results of the duplicate detector
+ */
 object DuplicatesDB {
-    private const val DB_NAME = "duplicates-db"
+    @Volatile
+    private var instance: DuplicatesDatabase? = null
 
-    val store: BoxStore by lazy { initStore() }
+    val db: DuplicatesDatabase
+        get() = instance ?: synchronized(this) {
+            instance ?: Room.databaseBuilder(
+                HentoidApp.getInstance().applicationContext,
+                DuplicatesDatabase::class.java,
+                DuplicatesDatabase.NAME
+            ).allowMainThreadQueries().build().also { instance = it }
+        }
 
-    private fun initStore(): BoxStore {
-        val context = HentoidApp.getInstance().applicationContext
-        return MyObjectBox.builder().name(DB_NAME).androidContext(context)
-            .maxSizeInKByte(Settings.maxDbSizeKb).build()
-    }
-
+    private val ENTRY = Table("duplicate_entry", "id") { db.dao().entries(it) }
 
     fun cleanup() {
-        store.closeThreadResources()
+        // Nothing to do; ObjectBox needed to release thread resources
     }
 
     fun tearDown() {
-        store.closeThreadResources()
-        store.close()
-        store.deleteAllFiles()
+        synchronized(this) {
+            instance?.close()
+            instance = null
+            HentoidApp.getInstance().applicationContext.deleteDatabase(DuplicatesDatabase.NAME)
+        }
     }
 
-    fun selectEntriesQ(): Query<DuplicateEntry> {
-        return store.boxFor(DuplicateEntry::class.java).query()
-            .orderDesc(DuplicateEntry_.referenceSize).build()
+    fun selectEntries(): List<DuplicateEntry> {
+        return Query(ENTRY, orderBy = "referenceSize DESC, id").find()
+    }
+
+    /**
+     * Notifies observers each time the entries change
+     */
+    fun selectEntriesLive(): QueryLiveData<DuplicateEntry> {
+        return QueryLiveData(Query(ENTRY, orderBy = "referenceSize DESC, id"), db)
     }
 
     fun insertEntries(entry: List<DuplicateEntry>) {
-        store.boxFor(DuplicateEntry::class.java).put(entry)
+        db.dao().insert(entry)
     }
 
     fun delete(entry: DuplicateEntry) {
-        store.boxFor(DuplicateEntry::class.java).remove(entry)
+        db.runInTransaction {
+            db.openHelper.writableDatabase.execSQL(
+                "DELETE FROM duplicate_entry WHERE id = ?",
+                arrayOf<Any?>(entry.id)
+            )
+        }
     }
 
     fun clearEntries() {
-        store.boxFor(DuplicateEntry::class.java).removeAll()
+        db.runInTransaction {
+            db.openHelper.writableDatabase.execSQL("DELETE FROM duplicate_entry")
+        }
     }
 }

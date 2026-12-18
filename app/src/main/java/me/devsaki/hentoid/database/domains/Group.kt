@@ -1,13 +1,12 @@
 package me.devsaki.hentoid.database.domains
 
-import io.objectbox.annotation.Backlink
-import io.objectbox.annotation.Convert
-import io.objectbox.annotation.Entity
-import io.objectbox.annotation.Id
-import io.objectbox.annotation.Index
-import io.objectbox.converter.PropertyConverter
-import io.objectbox.relation.ToMany
-import io.objectbox.relation.ToOne
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.Ignore
+import androidx.room.PrimaryKey
+import me.devsaki.hentoid.database.converters.PropertyConverter
+import me.devsaki.hentoid.database.relation.ToMany
+import me.devsaki.hentoid.database.relation.ToOne
 import me.devsaki.hentoid.database.safeReach
 import me.devsaki.hentoid.enums.Grouping
 import me.devsaki.hentoid.enums.Grouping.Companion.searchById
@@ -15,18 +14,18 @@ import me.devsaki.hentoid.util.SEPARATOR_CHAR
 import me.devsaki.hentoid.util.hash64
 import java.util.Objects
 
-@Entity
+@Entity(tableName = "groups")
 data class Group(
-    @Id
+    @PrimaryKey(autoGenerate = true)
     var id: Long = 0,
-    @Index
-    @Convert(converter = GroupingConverter::class, dbType = Int::class)
+    @ColumnInfo(index = true)
     var grouping: Grouping = Grouping.NONE,
     var name: String = "",
     // in Grouping.ARTIST : 0 = Artist; 1 = Group; 2 = Ungrouped
     // in Grouping.CUSTOM : 0 = Custom; 1 = Ungrouped
     // in Grouping.DYNAMIC : 2 = Ungrouped
     var subtype: Int = 0,
+    @ColumnInfo(name = "orderIndex")
     var order: Int = 0,
     var hasCustomBookOrder: Boolean = false,
     var propertyMin: Int = 0,
@@ -40,15 +39,24 @@ data class Group(
     // Useful only during cleanup operations; no need to get it into the JSON
     var isFlaggedForDeletion: Boolean = false
 ) {
-    @Backlink(to = "group")
-    private lateinit var items: ToMany<GroupItem>
+    @Ignore
+    private val items: ToMany<GroupItem> = ToMany(this, "Group.items", GroupItem::class.java)
+
+    // Database-side access to the items relation
+    internal val itemsRelation: ToMany<GroupItem>
+        get() = items
 
     // Targetting the content instead of the picture itself because
     // 1- That's the logic of the UI
     // 2- Pictures within a given Content are sometimes entirely replaced, breaking that link
-    lateinit var coverContent: ToOne<Content>
+    @ColumnInfo(name = "coverContentId", index = true)
+    var dbCoverContentId: Long = 0
+
+    @Ignore
+    var coverContent: ToOne<Content> = ToOne(this, Content::class.java, { dbCoverContentId }, { dbCoverContentId = it })
 
 
+    @Ignore
     constructor(grouping: Grouping, name: String, order: Int) : this(
         id = 0, grouping = grouping, name = name, order = order
     )

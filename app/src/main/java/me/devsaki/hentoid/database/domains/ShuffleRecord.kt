@@ -1,11 +1,11 @@
 package me.devsaki.hentoid.database.domains
 
-import io.objectbox.annotation.Entity
-import io.objectbox.annotation.Id
+import androidx.room.Entity
+import androidx.room.PrimaryKey
 
-@Entity
+@Entity(tableName = "shuffle_record")
 data class ShuffleRecord(
-    @Id
+    @PrimaryKey(autoGenerate = true)
     var id: Long = 0,
     val contentId: Long = 0
 )

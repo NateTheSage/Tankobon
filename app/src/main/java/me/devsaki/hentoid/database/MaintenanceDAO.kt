@@ -1,204 +1,174 @@
 package me.devsaki.hentoid.database
 
-import io.objectbox.query.QueryBuilder
-import me.devsaki.hentoid.database.ObjectBoxDB.store
+import me.devsaki.hentoid.database.ObjectBoxDB.CHAPTER
+import me.devsaki.hentoid.database.ObjectBoxDB.CONTENT
+import me.devsaki.hentoid.database.ObjectBoxDB.GROUP
+import me.devsaki.hentoid.database.ObjectBoxDB.IMAGE
+import me.devsaki.hentoid.database.ObjectBoxDB.QUEUE
+import me.devsaki.hentoid.database.ObjectBoxDB.SEARCH
 import me.devsaki.hentoid.database.domains.Chapter
-import me.devsaki.hentoid.database.domains.Chapter_
 import me.devsaki.hentoid.database.domains.Content
-import me.devsaki.hentoid.database.domains.Content_
 import me.devsaki.hentoid.database.domains.Group
-import me.devsaki.hentoid.database.domains.Group_
 import me.devsaki.hentoid.database.domains.ImageFile
-import me.devsaki.hentoid.database.domains.ImageFile_
-import me.devsaki.hentoid.database.domains.QueueRecord
-import me.devsaki.hentoid.database.domains.QueueRecord_
 import me.devsaki.hentoid.database.domains.SearchRecord
-import me.devsaki.hentoid.database.domains.SearchRecord_
 import me.devsaki.hentoid.enums.Site
 import me.devsaki.hentoid.util.getQueueTabStatuses
 
 /**
  * DAO specialized in one-shot queries (migration & maintenance)
+ *
+ * NB : the "null field" queries were used to fill properties added to the former ObjectBox
+ * schema; as all columns of the Room schema are mandatory, they return nothing
  */
 class MaintenanceDAO {
     fun cleanup() {
         ObjectBoxDB.cleanup()
     }
 
+    private val siteHitomi = Cond.eq("site", Site.HITOMI.code)
+    private val inLibrary = Cond.oneOf("content.status", ObjectBoxDB.libraryStatus)
+
     fun selectContentWithOldHitomiCovers(): List<Content> {
-        return store.boxFor(Content::class.java).query()
-            .equal(Content_.site, Site.HITOMI.code.toLong()).contains(
-                Content_.coverImageUrl, "/smallbigtn/", QueryBuilder.StringOrder.CASE_INSENSITIVE
-            ).safeFind()
-    }
-
-    fun selectDownloadedM18Books(): List<Content> {
-        return store.boxFor(Content::class.java).query()
-            .equal(Content_.site, Site.MANHWA18.code.toLong())
-            .`in`(Content_.status, ObjectBoxDB.libraryStatus).safeFind()
-    }
-
-    fun selectDownloadedNHBooksIncompleteCover(): List<Content> {
-        return store.boxFor(Content::class.java).query()
-            .equal(Content_.site, Site.NHENTAI.code.toLong())
-            .`in`(Content_.status, ObjectBoxDB.libraryStatus)
-            .startsWith(Content_.coverImageUrl, "//", QueryBuilder.StringOrder.CASE_INSENSITIVE)
+        return Query(CONTENT, siteHitomi and Cond.contains("coverImageUrl", "/smallbigtn/"))
             .safeFind()
     }
 
-    fun selectDownloadedNHBooksIncompleteUrls(): Set<Long> {
-        val okayIds = store.boxFor(Content::class.java).query()
-            .equal(Content_.site, Site.NHENTAI.code.toLong())
-            .endsWith(Content_.dbUrl, "/", QueryBuilder.StringOrder.CASE_INSENSITIVE)
-            .safeFindIds().toSet()
+    fun selectDownloadedM18Books(): List<Content> {
+        return Query(CONTENT, Cond.eq("site", Site.MANHWA18.code) and inLibrary).safeFind()
+    }
 
-        return store.boxFor(Content::class.java).query()
-            .equal(Content_.site, Site.NHENTAI.code.toLong())
+    fun selectDownloadedNHBooksIncompleteCover(): List<Content> {
+        return Query(
+            CONTENT,
+            Cond.eq("site", Site.NHENTAI.code) and inLibrary and
+                    Cond.startsWith("coverImageUrl", "//")
+        ).safeFind()
+    }
+
+    fun selectDownloadedNHBooksIncompleteUrls(): Set<Long> {
+        val okayIds = Query(
+            CONTENT,
+            Cond.eq("site", Site.NHENTAI.code) and Cond.endsWith("dbUrl", "/")
+        ).safeFindIds().toSet()
+
+        return Query(CONTENT, Cond.eq("site", Site.NHENTAI.code))
             .safeFindIds().toSet().minus(okayIds)
     }
 
     fun selectDownloadedHiperdexBooksObsoleteUrls(): Set<Long> {
-        return store.boxFor(Content::class.java).query()
-            .equal(Content_.site, Site.HIPERDEX.code.toLong())
-            .startsWith(Content_.dbUrl, "manhwa/", QueryBuilder.StringOrder.CASE_INSENSITIVE)
-            .safeFindIds().toSet()
+        return Query(
+            CONTENT,
+            Cond.eq("site", Site.HIPERDEX.code) and Cond.startsWith("dbUrl", "manhwa/")
+        ).safeFindIds().toSet()
     }
 
     fun selectChaptersEmptyName(): List<Chapter> {
-        return store.boxFor(Chapter::class.java).query()
-            .equal(Chapter_.name, "", QueryBuilder.StringOrder.CASE_INSENSITIVE).safeFind()
+        return Query(CHAPTER, Cond.eq("name", "")).safeFind()
     }
 
     fun selectDownloadedContentWithNoSize(): List<Content> {
-        return store.boxFor(Content::class.java).query()
-            .`in`(Content_.status, ObjectBoxDB.libraryStatus)
-            .isNull(Content_.size).safeFind()
+        return Query(CONTENT, inLibrary and Cond("size IS NULL")).safeFind()
     }
 
     fun selectDownloadedContentWithNoReadProgress(): List<Content> {
-        return store.boxFor(Content::class.java).query()
-            .`in`(Content_.status, ObjectBoxDB.libraryStatus)
-            .isNull(Content_.readProgress).safeFind()
+        return Query(CONTENT, inLibrary and Cond("readProgress IS NULL")).safeFind()
     }
 
     fun selectGroupsWithNoCoverContent(): List<Group> {
-        return store.boxFor(Group::class.java).query()
-            .isNull(Group_.coverContentId)
-            .or()
-            .equal(Group_.coverContentId, 0).safeFind()
+        return Query(GROUP, Cond("(coverContentId IS NULL OR coverContentId = 0)")).safeFind()
     }
 
     fun selectContentWithNullCompleteField(): List<Content> {
-        return store.boxFor(Content::class.java).query()
-            .isNull(Content_.completed).safeFind()
+        return Query(CONTENT, Cond("completed IS NULL")).safeFind()
     }
 
     fun selectContentWithNullDlModeField(): List<Content> {
-        return store.boxFor(Content::class.java).query()
-            .isNull(Content_.downloadMode).safeFind()
+        return Query(CONTENT, Cond("downloadMode IS NULL")).safeFind()
     }
 
     fun selectContentWithNullMergeField(): List<Content> {
-        return store.boxFor(Content::class.java).query()
-            .isNull(Content_.manuallyMerged).safeFind()
+        return Query(CONTENT, Cond("manuallyMerged IS NULL")).safeFind()
     }
 
     fun selectContentWithNullDlCompletionDateField(): List<Content> {
-        return store.boxFor(Content::class.java).query()
-            .isNull(Content_.downloadCompletionDate).safeFind()
+        return Query(CONTENT, Cond("downloadCompletionDate IS NULL")).safeFind()
     }
 
     fun selectContentWithInvalidUploadDate(): List<Content> {
-        return store.boxFor(Content::class.java).query().greater(Content_.uploadDate, 0)
-            .less(Content_.uploadDate, 10000000000L).safeFind()
+        return Query(
+            CONTENT,
+            Cond.gt("uploadDate", 0) and Cond.lt("uploadDate", 10000000000L)
+        ).safeFind()
     }
 
     fun selectChapterWithNullUploadDate(): List<Chapter> {
-        return store.boxFor(Chapter::class.java).query()
-            .isNull(Chapter_.uploadDate).safeFind()
+        return Query(CHAPTER, Cond("uploadDate IS NULL")).safeFind()
     }
 
     fun selectSearchRecordWithNullEntity(): List<SearchRecord> {
-        return store.boxFor(SearchRecord::class.java).query()
-            .isNull(SearchRecord_.entityType).safeFind()
+        return Query(SEARCH, Cond("entityType IS NULL")).safeFind()
     }
 
     fun selectImageFileIdsWithNullPageUrl(): Set<Long> {
-        return store.boxFor(ImageFile::class.java).query()
-            .isNull(ImageFile_.dbPageUrl)
-            .or()
-            .equal(ImageFile_.dbPageUrl, "", QueryBuilder.StringOrder.CASE_INSENSITIVE)
-            .safeFindIds().toSet()
+        return Query(IMAGE, Cond("(dbPageUrl IS NULL OR dbPageUrl = '')")).safeFindIds().toSet()
     }
 
     fun resetPageUrlForImageId(ids: Collection<Long>) {
-        val store = store.boxFor(ImageFile::class.java)
-        val imgFiles = store.get(ids)
+        val imgFiles = ObjectBoxDB.selectImageFiles(ids.toLongArray())
         imgFiles.forEach { it.pageUrl = "" }
-        store.put(imgFiles)
+        ObjectBoxDB.insertImageFiles(imgFiles)
     }
 
     fun selectContentIdsWithNullDownloadRanges(): Set<Long> {
-        return store.boxFor(Content::class.java).query()
-            .isNull(Content_.downloadRange)
-            .or()
-            .equal(Content_.downloadRange, "", QueryBuilder.StringOrder.CASE_INSENSITIVE)
+        return Query(CONTENT, Cond("(downloadRange IS NULL OR downloadRange = '')"))
             .safeFindIds().toSet()
     }
 
     fun selectContentIdsWithNullArchiveIds(): Set<Long> {
-        return store.boxFor(Content::class.java).query()
-            .isNull(Content_.archiveId)
-            .or()
-            .equal(Content_.archiveId, "", QueryBuilder.StringOrder.CASE_INSENSITIVE)
+        return Query(CONTENT, Cond("(archiveId IS NULL OR archiveId = '')"))
             .safeFindIds().toSet()
     }
 
     fun resetDownloadRangeForContentId(ids: Collection<Long>) {
-        val store = store.boxFor(Content::class.java)
-        val contents = store.get(ids)
+        val contents = ObjectBoxDB.selectContentById(ids.toList())
         contents.forEach { it.downloadRange = "" }
-        store.put(contents)
+        ObjectBoxDB.putAll(contents)
     }
 
     fun selectChapterIdsWithNullDownloadRanges(): Set<Long> {
-        return store.boxFor(Chapter::class.java).query()
-            .isNull(Chapter_.downloadRange)
-            .or()
-            .equal(Chapter_.downloadRange, "", QueryBuilder.StringOrder.CASE_INSENSITIVE)
+        return Query(CHAPTER, Cond("(downloadRange IS NULL OR downloadRange = '')"))
             .safeFindIds().toSet()
     }
 
     fun resetDownloadRangeForChapterId(ids: Collection<Long>) {
-        val store = store.boxFor(Chapter::class.java)
-        val chapters = store.get(ids)
+        val chapters = ObjectBoxDB.selectChapters(ids.toList())
         chapters.forEach { it.downloadRange = "" }
-        store.put(chapters)
+        ObjectBoxDB.insertChapters(chapters)
     }
 
     fun resetArchiveIdForContentId(ids: Collection<Long>) {
-        val store = store.boxFor(Content::class.java)
-        val contents = store.get(ids)
+        val contents = ObjectBoxDB.selectContentById(ids.toList())
         contents.forEach { it.archiveId = "" }
-        store.put(contents)
+        ObjectBoxDB.putAll(contents)
     }
 
     fun selectOrphanQueueRecordIds(): LongArray {
-        val qrCondition = QueueRecord_.contentId.lessOrEqual(0).or(QueueRecord_.contentId.isNull)
-        return store.boxFor(QueueRecord::class.java).query(qrCondition).safeFindIds()
+        return Query(QUEUE, Cond("(contentId IS NULL OR contentId <= 0)")).safeFindIds()
     }
 
     // Select content that have a queue status but no corresponding QueueRecord
     fun selectOrphanQueueContent(): List<Content> {
-        val qrCondition =
-            Content_.status.oneOf(getQueueTabStatuses()).and(Content_.queueRecords.relationCount(0))
-        return store.boxFor(Content::class.java).query(qrCondition).safeFind()
+        return Query(
+            CONTENT,
+            Cond.oneOf("content.status", getQueueTabStatuses()) and
+                    Cond("NOT EXISTS (SELECT 1 FROM queue_record q WHERE q.contentId = content.id)")
+        ).safeFind()
     }
 
     // Proxies to the update functions of the regular DB
 
     fun selectContent(id: Long): Content? {
-        return store.boxFor(Content::class.java)[id]
+        return ObjectBoxDB.selectContentById(id)
     }
 
     fun insertContentCore(c: Content) {

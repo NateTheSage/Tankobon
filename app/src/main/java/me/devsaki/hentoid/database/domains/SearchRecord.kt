@@ -1,18 +1,16 @@
 package me.devsaki.hentoid.database.domains
 
 import android.net.Uri
-import io.objectbox.annotation.Convert
-import io.objectbox.annotation.Entity
-import io.objectbox.annotation.Id
-import io.objectbox.annotation.Index
-import io.objectbox.converter.PropertyConverter
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+import me.devsaki.hentoid.database.converters.PropertyConverter
 
-@Entity
+@Entity(tableName = "search_record")
 data class SearchRecord(
-    @Id
+    @PrimaryKey(autoGenerate = true)
     var id: Long = 0,
-    @Index
-    @Convert(converter = EntityTypeConverter::class, dbType = Int::class)
+    @ColumnInfo(index = true)
     var entityType: EntityType = EntityType.CONTENT,
     val searchString: String = "",
     var label: String = "",

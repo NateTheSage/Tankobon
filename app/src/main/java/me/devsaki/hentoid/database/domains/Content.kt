@@ -3,16 +3,10 @@ package me.devsaki.hentoid.database.domains
 import android.text.TextUtils
 import androidx.appcompat.app.AppCompatActivity
 import androidx.documentfile.provider.DocumentFile
-import io.objectbox.annotation.Backlink
-import io.objectbox.annotation.Convert
-import io.objectbox.annotation.Entity
-import io.objectbox.annotation.Id
-import io.objectbox.annotation.Index
-import io.objectbox.annotation.Transient
-import io.objectbox.annotation.Uid
-import io.objectbox.converter.PropertyConverter
-import io.objectbox.relation.ToMany
-import io.objectbox.relation.ToOne
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.Ignore
+import androidx.room.PrimaryKey
 import me.devsaki.hentoid.activities.sources.ASMHentaiActivity
 import me.devsaki.hentoid.activities.sources.AllPornComicActivity
 import me.devsaki.hentoid.activities.sources.BaseBrowserActivity
@@ -47,11 +41,13 @@ import me.devsaki.hentoid.activities.sources.TmoActivity
 import me.devsaki.hentoid.activities.sources.ToonilyActivity
 import me.devsaki.hentoid.activities.sources.TsuminoActivity
 import me.devsaki.hentoid.activities.sources.YifferActivity
+import me.devsaki.hentoid.database.converters.PropertyConverter
 import me.devsaki.hentoid.database.domains.ImageFile.Companion.fromImageUrl
+import me.devsaki.hentoid.database.relation.ToMany
+import me.devsaki.hentoid.database.relation.ToOne
 import me.devsaki.hentoid.database.safeReach
 import me.devsaki.hentoid.enums.Grouping
 import me.devsaki.hentoid.enums.Site
-import me.devsaki.hentoid.enums.Site.SiteConverter
 import me.devsaki.hentoid.enums.StatusContent
 import me.devsaki.hentoid.util.MAP_STRINGS
 import me.devsaki.hentoid.util.Settings
@@ -85,27 +81,23 @@ enum class DownloadMode(val value: Int) {
     }
 }
 
-@Entity
+@Entity(tableName = "content")
 data class Content(
-    @Id
+    @PrimaryKey(autoGenerate = true)
     var id: Long = 0,
-    @Index
-    @Uid(5800889076602216395L)
+    @ColumnInfo(index = true)
     var dbUrl: String = "",
     var uniqueSiteId: String = "", // Has to be queryable in DB, hence has to be a field
     var title: String = "",
-    @Uid(2417271458982667075L)
     var dbAuthor: String = "",
     var coverImageUrl: String = "",
     var qtyPages: Int = 0,// Integer is actually unnecessary, but changing this to plain int requires a small DB model migration...
     var uploadDate: Long = 0,
     var downloadDate: Long = 0, // aka "Download date (processed)"
     var downloadCompletionDate: Long = 0, // aka "Download date (completed)"
-    @Index
-    @Convert(converter = StatusContent.Converter::class, dbType = Int::class)
+    @ColumnInfo(index = true)
     var status: StatusContent = StatusContent.UNHANDLED_ERROR,
-    @Index
-    @Convert(converter = SiteConverter::class, dbType = Long::class)
+    @ColumnInfo(index = true)
     var site: Site = Site.NONE,
     var storageUri: String = "",
     var favourite: Boolean = false,
@@ -115,9 +107,7 @@ data class Content(
     var lastReadDate: Long = 0,
     var lastReadPageIndex: Int = 0,
     var manuallyMerged: Boolean = false,
-    @Convert(converter = StringMapConverter::class, dbType = String::class)
     var bookPreferences: Map<String, String> = HashMap(),
-    @Convert(converter = DownloadModeConverter::class, dbType = Int::class)
     var downloadMode: DownloadMode = DownloadMode.DOWNLOAD,
     var replacementTitle: String = "",
     // Aggregated data redundant with the sum of individual data contained in ImageFile
@@ -133,7 +123,7 @@ data class Content(
     // No need to save that into the JSON file itself, obviously
     var jsonUri: String = "",
     // Useful only during cleanup operations; no need to get it into the JSON
-    @Index
+    @ColumnInfo(index = true)
     var isFlaggedForDeletion: Boolean = false,
     var lastEditDate: Long = 0,
     // Range of gallery pages/chapters to download (e.g. "1-5", "1;3;8", "1-2;3-4")
@@ -141,66 +131,71 @@ data class Content(
     // External archive ID (e.g. LRR) for sync purposes
     var archiveId: String = ""
 ) {
-    lateinit var attributes: ToMany<Attribute>
+    @Ignore
+    val attributes: ToMany<Attribute> = ToMany(this, "Content.attributes", Attribute::class.java)
 
-    @Backlink(to = "content")
-    lateinit var imageFiles: ToMany<ImageFile>
+    @Ignore
+    val imageFiles: ToMany<ImageFile> = ToMany(this, "Content.imageFiles", ImageFile::class.java)
 
-    @Backlink(to = "content")
-    lateinit var groupItems: ToMany<GroupItem>
+    @Ignore
+    val groupItems: ToMany<GroupItem> = ToMany(this, "Content.groupItems", GroupItem::class.java)
 
-    @Backlink(to = "content")
-    lateinit var chapters: ToMany<Chapter>
+    @Ignore
+    val chapters: ToMany<Chapter> = ToMany(this, "Content.chapters", Chapter::class.java)
 
-    @Backlink(to = "content")
-    lateinit var queueRecords: ToMany<QueueRecord>
+    @Ignore
+    val queueRecords: ToMany<QueueRecord> = ToMany(this, "Content.queueRecords", QueueRecord::class.java)
 
-    lateinit var contentToReplace: ToOne<Content>
+    @ColumnInfo(name = "contentToReplaceId", index = true)
+    var dbContentToReplaceId: Long = 0
+
+    @Ignore
+    var contentToReplace: ToOne<Content> = ToOne(this, Content::class.java, { dbContentToReplaceId }, { dbContentToReplaceId = it })
 
     // Temporary during ERROR state only
-    @Backlink(to = "content")
-    lateinit var errorLog: ToMany<ErrorRecord>
+    @Ignore
+    val errorLog: ToMany<ErrorRecord> = ToMany(this, "Content.errorLog", ErrorRecord::class.java)
 
     // Runtime attributes; no need to expose them for JSON persistence nor to persist them to DB
-    @Transient
+    @Ignore
     var uniqueHash: Long = 0 // cached value of uniqueHash
 
     // number of downloaded pages; used to display the progress bar on the queue screen
-    @Transient
+    @Ignore
     var progress: Long = 0
 
     // Number of downloaded bytes; used to display the size estimate on the queue screen
-    @Transient
+    @Ignore
     var downloadedBytes: Long = 0
 
-    @Transient
+    @Ignore
     var isFirst = false // True if current content is the first of its set in the DB query
 
-    @Transient
+    @Ignore
     var isLast = false // True if current content is the last of its set in the DB query
 
     // Current number of download retries current content has gone through
-    @Transient
+    @Ignore
     var numberDownloadRetries = 0
 
     // Read pages count fed by payload; only useful to update list display
-    @Transient
+    @Ignore
     var dbReadPagesCount = -1
 
-    @Transient
+    @Ignore
     var parentStorageUri: String? = null // Only used when importing
 
-    @Transient
+    @Ignore
     private var storageDoc: DocumentFile? = null // Only used when importing
 
     // Only used when importing queued items (temp location to simplify JSON structure; definite storage in QueueRecord)
-    @Transient
+    @Ignore
     var isFrozen = false
 
-    @Transient
+    @Ignore
     var folderExists = true // Only used when loading the Content into the reader
 
-    @Transient
+    @Ignore
     var isDynamic = false // Only used when loading the Content into the reader
 
     companion object {

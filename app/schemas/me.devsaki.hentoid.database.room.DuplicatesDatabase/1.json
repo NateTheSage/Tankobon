@@ -1,0 +1,73 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "dfad1ca9232d15a600c71852d5907af2",
+    "entities": [
+      {
+        "tableName": "duplicate_entry",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`referenceId` INTEGER NOT NULL, `referenceSize` INTEGER NOT NULL, `duplicateId` INTEGER NOT NULL, `duplicateSize` INTEGER NOT NULL, `titleScore` REAL NOT NULL, `coverScore` REAL NOT NULL, `artistScore` REAL NOT NULL, `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "referenceId",
+            "columnName": "referenceId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "referenceSize",
+            "columnName": "referenceSize",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "duplicateId",
+            "columnName": "duplicateId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "duplicateSize",
+            "columnName": "duplicateSize",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "titleScore",
+            "columnName": "titleScore",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "coverScore",
+            "columnName": "coverScore",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "artistScore",
+            "columnName": "artistScore",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'dfad1ca9232d15a600c71852d5907af2')"
+    ]
+  }
+}

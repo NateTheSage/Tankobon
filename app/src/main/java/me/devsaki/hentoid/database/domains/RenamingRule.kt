@@ -1,32 +1,29 @@
 package me.devsaki.hentoid.database.domains
 
-import io.objectbox.annotation.Convert
-import io.objectbox.annotation.Entity
-import io.objectbox.annotation.Id
-import io.objectbox.annotation.Index
-import io.objectbox.annotation.Transient
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.Ignore
+import androidx.room.PrimaryKey
 import me.devsaki.hentoid.enums.AttributeType
-import me.devsaki.hentoid.enums.AttributeType.AttributeTypeConverter
 import me.devsaki.hentoid.enums.AttributeType.UNDEFINED
 import java.util.Objects
 
 private val WILDCARD_PATTERN by lazy { "\\*".toRegex() }
 
-@Entity
+@Entity(tableName = "renaming_rule")
 data class RenamingRule(
-    @Id
+    @PrimaryKey(autoGenerate = true)
     var id: Long = 0,
-    @Index
-    @Convert(converter = AttributeTypeConverter::class, dbType = Int::class)
+    @ColumnInfo(index = true)
     var attributeType: AttributeType = UNDEFINED,
-    @Index
+    @ColumnInfo(index = true)
     var sourceName: String = "",
     var targetName: String = ""
 ) {
-    @Transient
+    @Ignore
     var leftPart: String = ""
 
-    @Transient
+    @Ignore
     var rightPart: String = ""
 
 
