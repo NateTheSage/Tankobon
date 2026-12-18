@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Strings specific to the Hendroid fork. Kept in a separate file to avoid merge conflicts with upstream. -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" xmlns:x="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="hendroid_about1"><b>Hendroid</b> is a fork of <b>Hentoid</b>, the Doujinshi &amp; H-Manga archiving app originally created by <b>Cesar Arasaki</b>. It removes all tracking and the built-in updater, and is updated through F-Droid only. Please report Hendroid issues to Hendroid, not to the Hentoid team.</string>
+    <string name="hendroid_about_app_version" tools:ignore="MissingTranslation">Hendroid v<x:g example="1.23.10" id="ver_name">%1$s</x:g> (<x:g example="979" id="ver_code">%2$d</x:g>)</string>
+    <string name="hendroid_slide_01_header">Welcome to Hendroid!</string>
+    <string name="hendroid_slide_01_text">Hendroid is a Doujinshi\n&amp; H-Manga archiving app.</string>
     <string name="hendroid_personal_data_statement2">This build contains no analytics, crash reporting or other tracking libraries. No usage data or crash reports are collected or sent to anyone.</string>
     <string name="hendroid_personal_data_statement3">The app only connects to the sites you browse and to the online services you choose to use in the app.</string>
 </resources>

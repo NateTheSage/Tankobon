@@ -17,7 +17,7 @@
         android:gravity="center"
         android:paddingStart="32dp"
         android:paddingEnd="32dp"
-        android:text="@string/slide_01_header"
+        android:text="@string/hendroid_slide_01_header"
         android:textSize="28sp" />
 
     <LinearLayout
@@ -45,7 +45,7 @@
         android:gravity="center"
         android:paddingStart="64dp"
         android:paddingEnd="64dp"
-        android:text="@string/slide_01_text"
+        android:text="@string/hendroid_slide_01_text"
         android:textSize="16sp" />
 
     <TextView

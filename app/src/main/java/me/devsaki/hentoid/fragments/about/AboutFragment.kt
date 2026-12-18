@@ -65,7 +65,7 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
             discordText.setOnClickListener { requireContext().startBrowserActivity(URL_DISCORD) }
 
             tvVersionName.text = getString(
-                R.string.about_app_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE
+                R.string.hendroid_about_app_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE
             )
             tvChromeVersionName.text = if (WebkitPackageHelper.getWebViewAvailable()) getString(
                 R.string.about_chrome_version, getChromeVersion()
