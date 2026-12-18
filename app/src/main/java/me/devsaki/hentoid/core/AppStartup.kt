@@ -20,8 +20,6 @@ import coil3.gif.GifDecoder
 import coil3.video.VideoFrameDecoder
 import com.awxkee.jxlcoder.coil.AnimatedJxlDecoder
 import com.github.awxkee.avifcoil.decoder.HeifDecoder
-import com.google.firebase.analytics.FirebaseAnalytics
-import com.google.firebase.crashlytics.FirebaseCrashlytics
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
@@ -140,12 +138,10 @@ object AppStartup {
             this::initStorageCaches,
             this::initHelperResources,
             this::searchForUpdates,
-            this::sendFirebaseStats,
             this::createBookmarksJson,
             this::createHardwareReceivers,
             this::activateTextIntent,
-            this::checkAchievements,
-            this::activateFirebase
+            this::checkAchievements
         )
     }
 
@@ -237,25 +233,6 @@ object AppStartup {
                 )
             }
             Timber.i("Run app update : done")
-        }
-
-    private suspend fun sendFirebaseStats(context: Context, emitter: (Float) -> Unit) =
-        withContext(Dispatchers.IO) {
-            Timber.i("Send Firebase stats : start")
-            try {
-                FirebaseAnalytics.getInstance(context).setUserProperty(
-                    "color_theme", Settings.colorTheme.toString()
-                )
-                FirebaseAnalytics.getInstance(context).setUserProperty(
-                    "endless", Settings.endlessScroll.toString()
-                )
-                FirebaseCrashlytics.getInstance().setCustomKey(
-                    "Library display mode", if (Settings.endlessScroll) "endless" else "paged"
-                )
-            } catch (e: IllegalStateException) { // Happens during unit tests
-                Timber.e(e, "fail@init Crashlytics")
-            }
-            Timber.i("Send Firebase stats : done")
         }
 
     // Creates the JSON file for bookmarks if it doesn't exist
@@ -388,18 +365,6 @@ object AppStartup {
             )
 
             Timber.i("Activate text intent : done")
-        }
-
-    private suspend fun activateFirebase(context: Context, emitter: (Float) -> Unit) =
-        withContext(Dispatchers.Default) {
-            Timber.i("Activate Firebase : start")
-
-            if (Settings.isAnalyticsEnabled) {
-                FirebaseAnalytics.getInstance(context).setAnalyticsCollectionEnabled(true)
-                Timber.i("Firebase enabled")
-            } else Timber.i("Firebase disabled")
-
-            Timber.i("Activate Firebase : done")
         }
 
 }

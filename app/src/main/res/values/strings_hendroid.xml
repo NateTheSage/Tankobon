@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings specific to the Hendroid fork. Kept in a separate file to avoid merge conflicts with upstream. -->
+<resources>
+    <string name="hendroid_personal_data_statement2">This build contains no analytics, crash reporting or other tracking libraries. No usage data or crash reports are collected or sent to anyone.</string>
+    <string name="hendroid_personal_data_statement3">The app only connects to the sites you browse and to the online services you choose to use in the app.</string>
+</resources>

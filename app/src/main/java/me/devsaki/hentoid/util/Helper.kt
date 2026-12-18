@@ -31,7 +31,6 @@ import com.google.android.material.slider.LabelFormatter
 import com.google.android.material.slider.Slider
 import com.google.android.material.snackbar.BaseTransientBottomBar
 import com.google.android.material.snackbar.Snackbar
-import com.google.firebase.crashlytics.FirebaseCrashlytics
 import io.whitfin.siphash.SipHash
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -425,13 +424,9 @@ suspend fun updateBookmarksJson(context: Context, dao: CollectionDAO): Boolean =
             // even though all the file existence checks are in place
             // ("Failed to determine if primary:.Hentoid/queue.json is child of primary:.Hentoid: java.io.FileNotFoundException: Missing file for primary:.Hentoid/queue.json at /storage/emulated/0/.Hentoid/queue.json")
             Timber.e(e)
-            val crashlytics = FirebaseCrashlytics.getInstance()
-            crashlytics.recordException(e)
             return@withContext false
         } catch (e: IllegalArgumentException) {
             Timber.e(e)
-            val crashlytics = FirebaseCrashlytics.getInstance()
-            crashlytics.recordException(e)
             return@withContext false
         }
         return@withContext true
@@ -465,13 +460,9 @@ suspend fun updateRenamingRulesJson(context: Context, dao: CollectionDAO): Boole
             // even though all the file existence checks are in place
             // ("Failed to determine if primary:.Hentoid/queue.json is child of primary:.Hentoid: java.io.FileNotFoundException: Missing file for primary:.Hentoid/queue.json at /storage/emulated/0/.Hentoid/queue.json")
             Timber.e(e)
-            val crashlytics = FirebaseCrashlytics.getInstance()
-            crashlytics.recordException(e)
             return@withContext false
         } catch (e: IllegalArgumentException) {
             Timber.e(e)
-            val crashlytics = FirebaseCrashlytics.getInstance()
-            crashlytics.recordException(e)
             return@withContext false
         }
         return@withContext true

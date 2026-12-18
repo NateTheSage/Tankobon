@@ -753,13 +753,6 @@
                 android:summaryOn="@string/pref_app_preview_summary_on"
                 android:title="@string/pref_app_preview_title"
                 app:iconSpaceReserved="false" />
-            <CheckBoxPreference
-                android:defaultValue="@string/pref_analytics_preference_default"
-                android:key="pref_analytics_preference"
-                android:summaryOff="@string/pref_analytics_preference_summary_off"
-                android:summaryOn="@string/pref_analytics_preference_summary_on"
-                android:title="@string/pref_analytics_preference_title"
-                app:iconSpaceReserved="false" />
         </PreferenceCategory>
     </PreferenceScreen>
 

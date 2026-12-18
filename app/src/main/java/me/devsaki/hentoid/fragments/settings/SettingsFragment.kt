@@ -195,8 +195,7 @@ class SettingsFragment : PreferenceFragmentCompat(),
             Settings.Key.DL_THREADS_QUANTITY_LISTS,
             Settings.Key.APP_PREVIEW,
             Settings.Key.FORCE_ENGLISH,
-            Settings.Key.TEXT_SELECT_MENU,
-            Settings.Key.ANALYTICS_PREFERENCE -> showSnackbar(R.string.restart_needed)
+            Settings.Key.TEXT_SELECT_MENU -> showSnackbar(R.string.restart_needed)
 
             Settings.Key.EXTERNAL_LIBRARY_URI -> onExternalFolderChanged()
             Settings.Key.BROWSER_DNS_OVER_HTTPS -> onDoHChanged()
