@@ -50,7 +50,7 @@ suggested order. They were built and unit-tested, but **not tested on a device**
 | 4 | Fixed | All bridges are `WebMessageListener`s limited to the site's own HTTPS origins, and subframe messages are ignored. The fetch and XHR hooks wait for the app to acknowledge before sending, as before. |
 | 5 | Fixed | PBKDF2 PIN hash (legacy PINs migrated), lockout with increasing delay after 5 failures, every activity checks the lock (so every entry point does), recents protection app-wide. PIN and storage settings are left out of settings export. Encrypting the data at rest is not done. |
 | 6 | Fixed | `https://api.e-hentai.org/`. |
-| 7 | Partly | Gradle dependency verification (SHA-256) for every artifact the build uses. JitPack can now serve only the 5 modules not on Maven Central: AppIntro, SearchPreference, jpegli-coder, Badge, and java-aes-crypto (until the biometric-androidx branch is in). The rest already came from Maven Central. Replacing those 5 is still to do. |
+| 7 | Fixed | Gradle dependency verification (SHA-256) for every artifact the build uses, and no JitPack at all. AppIntro and SearchPreference are vendored, jpegli-coder is built from source (jpegli, Highway and libjpeg-turbo headers as pinned submodules, in place of prebuilt static libraries), Badge is replaced with a small span, and java-aes-crypto went with the move to androidx.biometric ([supply-chain.md](supply-chain.md)). |
 | 8 | Fixed | `root-path` entries removed from `file_paths.xml`. |
 | 9 | Fixed | `safeExtension()`: `[a-z0-9]{1,5}`, else `bin`. |
 | 10 | Fixed | `JSONObject.quote(url)`. |

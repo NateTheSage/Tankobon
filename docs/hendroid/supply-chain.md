@@ -19,19 +19,24 @@ means the published file changed, so find out why before accepting it.
 Signatures (`verify-signatures`) are off: many Android artifacts aren't signed, and keys add
 little over pinned checksums for a project of this size.
 
-## JitPack
+## No JitPack
 
-JitPack builds artifacts from GitHub on request, so a moved tag or a compromised build can
-change what a version contains. In `build.gradle.kts`, JitPack is an `exclusiveContent`
-repository: it can only serve the modules listed there, and those modules can only come from
-it. Everything else comes from Google's Maven repository or Maven Central.
+JitPack builds artifacts from GitHub on request, so a moved tag or a compromised build can change
+what a version contains. Hendroid doesn't use it: every dependency comes from Google's Maven
+repository or Maven Central, both covered by the checksums above. The libraries that were only
+published on JitPack are built from source in the repository:
 
-| Module | Why it's still on JitPack | Way out |
-|---|---|---|
-| `com.github.AppIntro:AppIntro` | Not on Maven Central | Vendor it, or write the few intro screens directly |
-| `com.github.ByteHamster:SearchPreference` | Not on Maven Central | Vendor it, or move to Maven Central if upstream publishes there |
-| `com.github.awxkee:jpegli-coder` | Not on Maven Central | Open question: keep it, vendor it, or use the platform JPEG encoder |
-| `com.github.nekocode:Badge` | Not on Maven Central | Vendor it, or replace it with a Material badge |
-| `com.github.tozny:java-aes-crypto` | Through `dev.skomlach:biometric` | Gone once the `hendroid/biometric-androidx` branch is in |
+| Was | Now |
+|---|---|
+| `com.github.AppIntro:AppIntro:6.1.0` | `app/appintro`, vendored source of tag `6.1.0` (Apache-2.0) |
+| `com.github.ByteHamster:SearchPreference:2.7.3` | `app/searchpreference`, vendored source of tag `2.7.3` (MIT) |
+| `com.github.awxkee:jpegli-coder:1.0.2` | `app/jpegli-coder`: the wrapper's source, plus jpegli, Highway and libjpeg-turbo headers as pinned git submodules, in place of upstream's prebuilt static libraries |
+| `com.github.nekocode:Badge:2.1` | `views/BadgeSpan.kt`, a small span drawing the drawer's count and alert badges |
+| `com.github.tozny:java-aes-crypto` (through `dev.skomlach:biometric`) | gone, with the move to `androidx.biometric` |
 
-Until then, the checksums above pin exactly what JitPack served when the file was generated.
+Each module's `README.md` records the exact upstream commit and what, if anything, was changed.
+A fresh clone needs the submodules:
+
+```bash
+git submodule update --init
+```

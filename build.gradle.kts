@@ -7,16 +7,8 @@ allprojects {
     repositories {
         google()
         mavenCentral()
-        // Hendroid : JitPack builds artifacts on demand from GitHub, so it only serves the
-        // modules that aren't published anywhere else, and those modules only come from it
-        exclusiveContent {
-            forRepository { maven { url = uri("https://jitpack.io") } }
-            filter {
-                includeModule("com.github.AppIntro", "AppIntro")
-                includeModule("com.github.ByteHamster", "SearchPreference")
-                includeModule("com.github.awxkee", "jpegli-coder")
-                includeModule("com.github.nekocode", "Badge")
-            }
-        }
+        // Hendroid : no JitPack. Everything comes from Google's Maven repository or Maven Central;
+        // the few libraries only published on JitPack are built from source (app/appintro,
+        // app/searchpreference, app/jpegli-coder). See docs/hendroid/supply-chain.md
     }
 }
