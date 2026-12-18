@@ -1,0 +1,37 @@
+// Hendroid : vendored copy of SearchPreference 2.7.3 (github.com/ByteHamster/SearchPreference, MIT,
+// tag 2.7.3 = f6ae7c1d7682eb8ed659926a5fd8afeaa44139e2) so that it no longer comes from JitPack.
+// Sources are unchanged; only this build file is new. See README.md in this folder.
+apply plugin: 'com.android.library'
+
+android {
+    namespace = 'com.bytehamster.lib.preferencesearch'
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
+    compileOptions {
+        targetCompatibility JavaVersion.VERSION_17
+        sourceCompatibility JavaVersion.VERSION_17
+    }
+    defaultConfig {
+        minSdkVersion 26
+        vectorDrawables.useSupportLibrary = true
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+    lint {
+        targetSdk 37
+        // Upstream code and translations, kept as they are
+        abortOnError false
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.8.0'
+    implementation 'androidx.cardview:cardview:1.0.0'
+    implementation 'androidx.recyclerview:recyclerview:1.4.0'
+    implementation 'androidx.preference:preference:1.2.1'
+    implementation 'org.apache.commons:commons-text:1.15.0'
+}

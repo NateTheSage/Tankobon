@@ -231,7 +231,8 @@ dependencies {
     implementation "com.mikepenz:fastadapter-extensions-utils:$fastadapter_version"
 
     // Intro screens or slides: github.com/apl-devs/AppIntro
-    implementation 'com.github.AppIntro:AppIntro:6.1.0'
+    // Hendroid : vendored in app/appintro (upstream is only on JitPack)
+    implementation project(path: ':app:appintro')
 
     // Tooltips
     implementation 'com.github.skydoves:balloon:1.7.6'
@@ -328,7 +329,8 @@ dependencies {
     implementation 'androidx.biometric:biometric:1.4.0'
 
     // Searchable prefs
-    implementation 'com.github.ByteHamster:SearchPreference:2.7.3'
+    // Hendroid : vendored in app/searchpreference (upstream is only on JitPack)
+    implementation project(path: ':app:searchpreference')
 
     // Automated generation of the Licenses screen
     def about_version = '14.1.0'
