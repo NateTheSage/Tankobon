@@ -37,6 +37,39 @@ asset is **privacy**: what is in the user's library and what they browse.
 | 13 | Low | Import logs and the LRR API key handling leak information | Low |
 | 14 | Low | Other dependency updates (iText, Bouncy Castle) | Low |
 
+## Status on `hendroid/security-fixes`
+
+The fixes below are on the `hendroid/security-fixes` branch, one commit per step of the
+suggested order. They were built and unit-tested, but **not tested on a device**.
+
+| # | Status | What was done |
+|---|---|---|
+| 1 | Fixed | 7-Zip-JBinding replaced with libarchive 3.8.8 ([archive-backend.md](archive-backend.md)). Only ZIP, 7z, RAR 4 and RAR 5 are enabled, with no compression filters. Tested against real archives with a host build of the binding. |
+| 2 | Fixed | avif-coder 2.2.1 from Maven Central (libheif 1.21.2) and libavif 1.3.0 for APNG4Android. jxl-coder 2.6.1 is already the latest release. The app's own HTTP client upgrades `http://` to `https://` (except local hosts and the LRR server) and refuses any cleartext left over; Coil uses that client. The WebView still allows cleartext, which sites need. |
+| 3 | Fixed | Asks before downloading and opening a torrent, and before an archive download the user didn't tap for (`hasGesture()`). |
+| 4 | Fixed | All bridges are `WebMessageListener`s limited to the site's own HTTPS origins, and subframe messages are ignored. The fetch and XHR hooks wait for the app to acknowledge before sending, as before. |
+| 5 | Fixed | PBKDF2 PIN hash (legacy PINs migrated), lockout with increasing delay after 5 failures, every activity checks the lock (so every entry point does), recents protection app-wide. PIN and storage settings are left out of settings export. Encrypting the data at rest is not done. |
+| 6 | Fixed | `https://api.e-hentai.org/`. |
+| 7 | Partly | Gradle dependency verification (SHA-256) for every artifact the build uses. JitPack can now serve only the 5 modules not on Maven Central: AppIntro, SearchPreference, jpegli-coder, Badge, and java-aes-crypto (until the biometric-androidx branch is in). The rest already came from Maven Central. Replacing those 5 is still to do. |
+| 8 | Fixed | `root-path` entries removed from `file_paths.xml`. |
+| 9 | Fixed | `safeExtension()`: `[a-z0-9]{1,5}`, else `bin`. |
+| 10 | Fixed | `JSONObject.quote(url)`. |
+| 11 | Fixed | Exact domain or subdomain match. |
+| 12 | Fixed | `dataExtractionRules` exclude everything from cloud backup and device transfer. |
+| 13 | Partly | `FLAG_IMMUTABLE` on every API level. Import logs and the LRR API key are unchanged. |
+| 14 | Open | iText and Bouncy Castle not updated (iText's AGPL licence is still an open question). |
+
+To check on a device first:
+- **HTTPS upgrade:** sites whose image CDN only serves `http://` will now fail to load or download.
+  Add those hosts to an exception list if any turn up.
+- **App lock:** a locked app redirects to the PIN screen from `BaseActivity.onCreate`, after the
+  subclass's `onCreate` has started. Check screens that do heavy work there.
+- **Archives:** large solid RAR/7z files (start-up time), and documents from providers that can't
+  seek.
+- **Bridges:** nhentai and Pixiv book marking, Pixiv's custom CSS, Luscious, Manhwa18 and
+  DeviantArt pages, browsing through a proxy or DNS over HTTPS, and Hentai2Read and Mangago
+  downloads (the background parser).
+
 ## Findings
 
 ### 1. 7-Zip 16.02 parses untrusted archives (High)
