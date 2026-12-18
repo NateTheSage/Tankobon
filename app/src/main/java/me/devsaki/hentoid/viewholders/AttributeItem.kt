@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.text.SpannableString
 import android.view.View
 import androidx.core.content.ContextCompat
-import cn.nekocode.badge.BadgeDrawable
 import com.google.android.material.chip.Chip
 import com.mikepenz.fastadapter.FastAdapter
 import com.mikepenz.fastadapter.items.AbstractItem

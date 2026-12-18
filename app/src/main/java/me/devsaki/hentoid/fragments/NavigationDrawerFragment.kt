@@ -17,7 +17,6 @@ import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
-import cn.nekocode.badge.BadgeDrawable
 import com.google.android.material.button.MaterialButton
 import me.devsaki.hentoid.R
 import me.devsaki.hentoid.activities.AboutActivity
@@ -45,6 +44,7 @@ import me.devsaki.hentoid.util.getThemedColor
 import me.devsaki.hentoid.util.launchBrowserFor
 import me.devsaki.hentoid.viewmodels.LibraryViewModel
 import me.devsaki.hentoid.viewmodels.ViewModelFactory
+import me.devsaki.hentoid.views.BadgeSpan
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
@@ -386,27 +386,18 @@ class NavigationDrawerFragment : Fragment(R.layout.fragment_navigation_drawer),
         val badgePaddingH = context.resources.getDimension(R.dimen.nav_badge_padding_horizontal)
         val badgeColor = context.getThemedColor(color)
         val textColor = getTextColorForBackground(badgeColor)
-        val badgeDrawable = BadgeDrawable.Builder()
-            .type(BadgeDrawable.TYPE_ONLY_ONE_TEXT)
-            .text1(text)
-            .badgeColor(badgeColor)
-            .textColor(textColor)
-            .padding(badgePaddingH, badgePaddingV, badgePaddingH, badgePaddingV, badgePaddingH)
-            .build()
-        return badgeDrawable.toSpannable()
+        return BadgeSpan.of(text, badgeColor, textColor, badgePaddingH, badgePaddingV)
     }
 
     fun formatCountBadge(context: Context, count: Int): SpannableString {
         val badgePaddingV = context.resources.getDimension(R.dimen.nav_badge_padding_vertical)
         val badgePaddingH = context.resources.getDimension(R.dimen.nav_badge_padding_horizontal)
-        val badgeDrawable = BadgeDrawable.Builder()
-            .number(count)
-            .type(BadgeDrawable.TYPE_NUMBER)
-            .badgeColor(context.getThemedColor(R.color.secondary_light))
-            .textColor(context.getThemedColor(R.color.on_secondary_light))
-            .padding(badgePaddingH, badgePaddingV, badgePaddingH, badgePaddingV, badgePaddingH)
-            .build()
-        return badgeDrawable.toSpannable()
+        return BadgeSpan.of(
+            count.toString(),
+            context.getThemedColor(R.color.secondary_light),
+            context.getThemedColor(R.color.on_secondary_light),
+            badgePaddingH, badgePaddingV
+        )
     }
 
     fun launchActivity(
