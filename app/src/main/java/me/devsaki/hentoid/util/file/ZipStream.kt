@@ -51,7 +51,8 @@ class ZipReader(context: Context, archiveUri: Uri, failOnUnsupported: Boolean = 
     val records = ArrayList<ArchiveEntry>()
     val allNotCompressed: Boolean
 
-    // Aligned with sevenzipjbinding when charset is exotic (e.g. Shift_JIS)
+    // Aligned with the former sevenzipjbinding behaviour when charset is exotic (e.g. Shift_JIS);
+    // ArchiveHelper matches libarchive entries against this decoding too
     // (should actually be IBM Code Page 437)
     // see also https://github.com/omicronapps/7-Zip-JBinding-4Android/issues/15
     private val defaultCharset = Charsets.ISO_8859_1

@@ -9,7 +9,10 @@ kotlin {
 }
 
 android {
-    compileSdk = 37
+    // Hendroid : 37.2 is required by libarchive-android 1.1.7 (compile API only; targetSdk is unchanged)
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
     compileOptions {
         targetCompatibility JavaVersion.VERSION_17
         sourceCompatibility JavaVersion.VERSION_17

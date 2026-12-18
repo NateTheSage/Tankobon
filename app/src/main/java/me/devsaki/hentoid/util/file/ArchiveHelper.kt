@@ -1,45 +1,41 @@
 package me.devsaki.hentoid.util.file
 
-import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import android.os.ParcelFileDescriptor
-import android.util.Log
+import android.system.OsConstants
 import androidx.core.net.toUri
 import me.devsaki.hentoid.BuildConfig
 import me.devsaki.hentoid.core.READER_CACHE
 import me.devsaki.hentoid.util.assertNonUiThread
 import me.devsaki.hentoid.util.byteArrayOfInts
-import me.devsaki.hentoid.util.isNumeric
 import me.devsaki.hentoid.util.network.UriParts
 import me.devsaki.hentoid.util.pause
 import me.devsaki.hentoid.util.startsWith
+import me.zhanghai.android.libarchive.Archive
+import me.zhanghai.android.libarchive.ArchiveException
 import net.greypanther.natsort.CaseInsensitiveSimpleNaturalComparator
-import net.sf.sevenzipjbinding.ArchiveFormat
-import net.sf.sevenzipjbinding.ExtractAskMode
-import net.sf.sevenzipjbinding.ExtractOperationResult
-import net.sf.sevenzipjbinding.IArchiveExtractCallback
-import net.sf.sevenzipjbinding.IArchiveOpenCallback
-import net.sf.sevenzipjbinding.IInStream
-import net.sf.sevenzipjbinding.ISeekableStream
-import net.sf.sevenzipjbinding.ISequentialOutStream
-import net.sf.sevenzipjbinding.PropID
-import net.sf.sevenzipjbinding.SevenZip
-import net.sf.sevenzipjbinding.SevenZipException
-import net.sf.sevenzipjbinding.SevenZipNativeInitializationException
 import timber.log.Timber
-import java.io.EOFException
+import java.io.Closeable
 import java.io.File
 import java.io.FileInputStream
 import java.io.IOException
+import java.io.InterruptedIOException
 import java.io.OutputStream
 import java.net.URLDecoder
+import java.nio.ByteBuffer
+import java.nio.channels.FileChannel
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicBoolean
-
+import me.zhanghai.android.libarchive.ArchiveEntry as LaEntry
 
 /**
- * Archive / unarchive helper for formats supported by 7Z
+ * Archive / unarchive helper
+ *
+ * Hendroid : the archive backend is libarchive (through me.zhanghai.android.libarchive)
+ * instead of 7-Zip-JBinding, whose native code was 7-Zip 16.02 (2016) and carried
+ * several known memory-safety bugs in its RAR and 7z decoders.
+ * Only the formats the app actually opens (ZIP, 7z, RAR 4, RAR 5) are enabled,
+ * and no compression filter is, to keep the reachable native code small.
  */
 const val MIME_TYPE_ZIP = "application/zip"
 const val MIME_TYPE_RAR = "application/x-rar-compressed"
@@ -61,23 +57,6 @@ private val RAR5_SIGNATURE = byteArrayOfInts(0x52, 0x61, 0x72, 0x21, 0x1A, 0x07,
 private val RAR_SIGNATURE = byteArrayOfInts(0x52, 0x61, 0x72, 0x21)
 
 private const val BUFFER = 32 * 1024
-
-val isSevenZipInitialized: AtomicBoolean = AtomicBoolean(false)
-
-// https://sourceforge.net/p/sevenzipjbind/discussion/757965/thread/f582f1d2/#fd34
-private fun initSevenZip() {
-    synchronized(isSevenZipInitialized)
-    {
-        if (isSevenZipInitialized.get()) return
-        try {
-            SevenZip.initSevenZipFromPlatformJAR()
-            Timber.v("7zip initialized successfully!")
-            isSevenZipInitialized.set(true)
-        } catch (e: SevenZipNativeInitializationException) {
-            Timber.e(e, "Unable to initialize 7zip!")
-        }
-    }
-}
 
 
 fun getSupportedExtensions(): Set<String> {
@@ -129,6 +108,14 @@ fun getArchiveNamesFilter(): NameFilter {
     return archiveNamesFilter
 }
 
+
+/**
+ * Archive formats recognized from their header signature
+ */
+private enum class ArchiveFormat { ZIP, SEVEN_ZIP, RAR, RAR5 }
+
+private const val ENCRYPTED_HEADER_HINT = "encrypt"
+
 /**
  * Determine the format of the given binary data if it's an archive
  *
@@ -156,6 +143,14 @@ fun getMimeTypeFromArchiveHeader(binary: ByteArray): String {
     }
 }
 
+private fun Context.detectArchiveFormat(uri: Uri): ArchiveFormat? {
+    getInputStream(this, uri).use { fi ->
+        val header = ByteArray(8)
+        if (fi.read(header) < header.size) return null
+        return getTypeFromArchiveHeader(header)
+    }
+}
+
 /**
  * Get the entries of the given archive file
  *
@@ -166,13 +161,7 @@ fun getMimeTypeFromArchiveHeader(binary: ByteArray): String {
 @Throws(IOException::class)
 fun Context.getArchiveEntries(uri: Uri): List<ArchiveEntry> {
     assertNonUiThread()
-    var format: ArchiveFormat?
-    getInputStream(this, uri).use { fi ->
-        val header = ByteArray(8)
-        if (fi.read(header) < header.size) return emptyList()
-        format = getTypeFromArchiveHeader(header)
-    }
-    return when (format) {
+    return when (val format = detectArchiveFormat(uri)) {
         null -> emptyList()
         ArchiveFormat.ZIP -> ZipReader(this, uri).records
         else -> getArchiveEntries(format, uri)
@@ -189,53 +178,20 @@ fun Context.getArchiveEntries(uri: Uri): List<ArchiveEntry> {
 @Throws(IOException::class)
 fun Context.isArchiveEncrypted(uri: Uri): Boolean {
     assertNonUiThread()
-    var format: ArchiveFormat?
-    getInputStream(this, uri).use { fi ->
-        val header = ByteArray(8)
-        if (fi.read(header) < header.size) return false
-        format = getTypeFromArchiveHeader(header)
-    }
-    return when (format) {
-        null -> false
-        else -> isArchiveEncrypted(format, uri)
-    }
-}
-
-/**
- * Returns if a given archive is encrypted
- */
-@Throws(IOException::class)
-private fun Context.isArchiveEncrypted(format: ArchiveFormat, uri: Uri): Boolean {
-    assertNonUiThread()
-    var result = false
+    val format = detectArchiveFormat(uri) ?: return false
     try {
-        DocumentFileRandomInStream(this, uri).use { stream ->
-            initSevenZip()
-            SevenZip.openInArchive(format, stream).use { inArchive ->
-                val encrypted = inArchive.getArchiveProperty(PropID.ENCRYPTED)
-                if (null == encrypted) {
-                    // Look on individual entries
-                    val itemCount = inArchive.numberOfItems
-                    for (i in 0 until itemCount) {
-                        if (strToBool(inArchive.getStringProperty(i, PropID.ENCRYPTED))) {
-                            result = true
-                            break
-                        }
-                    }
-                } else {
-                    result = strToBool(encrypted.toString())
-                }
+        LibArchiveReader(this, uri, format).use { reader ->
+            while (true) {
+                val entry = reader.nextEntry() ?: break
+                if (LaEntry.isEncrypted(entry)) return true
+                if (Archive.readHasEncryptedEntries(reader.archive) > 0) return true
             }
         }
-    } catch (e: SevenZipException) {
+    } catch (e: ArchiveException) {
+        // e.g. 7z archives whose header is encrypted can't even be listed
+        if (true == e.message?.contains(ENCRYPTED_HEADER_HINT, true)) return true
         Timber.w(e)
     }
-    return result
-}
-
-private fun strToBool(value: String): Boolean {
-    if ("+" == value) return true
-    if (isNumeric(value)) return (((value.toLongOrNull() ?: 0L) > 0))
     return false
 }
 
@@ -244,37 +200,29 @@ private fun strToBool(value: String): Boolean {
  */
 @Throws(IOException::class)
 private fun Context.getArchiveEntries(format: ArchiveFormat, uri: Uri): List<ArchiveEntry> {
-    assertNonUiThread()
-    val callback = ArchiveOpenCallback()
     val result = ArrayList<ArchiveEntry>()
     try {
-        DocumentFileRandomInStream(this, uri).use { stream ->
-            initSevenZip()
-            SevenZip.openInArchive(format, stream, callback).use { inArchive ->
-                val itemCount = inArchive.numberOfItems
-                for (i in 0 until itemCount) {
-                    val isFolder = inArchive.getStringProperty(i, PropID.IS_FOLDER)
-                    val size = inArchive.getStringProperty(i, PropID.SIZE)?.toLongOrNull() ?: 0L
-                    val compressedSize =
-                        inArchive.getStringProperty(i, PropID.PACKED_SIZE)?.toLongOrNull() ?: 0L
-                    result.add(
-                        ArchiveEntry(
-                            isFolder.equals("+") || isFolder.toBoolean(),
-                            inArchive.getStringProperty(i, PropID.PATH),
-                            size,
-                            if (compressedSize > 0) compressedSize else size,
-                            time = inArchive.getStringProperty(i, PropID.CREATION_TIME)
-                                ?.toLongOrNull() ?: 0L
-                        )
+        LibArchiveReader(this, uri, format).use { reader ->
+            while (true) {
+                val entry = reader.nextEntry() ?: break
+                val size = if (LaEntry.sizeIsSet(entry)) LaEntry.size(entry) else 0L
+                result.add(
+                    ArchiveEntry(
+                        LaEntry.filetype(entry) == LaEntry.AE_IFDIR,
+                        entryNames(entry).first(),
+                        size,
+                        size,
+                        time = if (LaEntry.mtimeIsSet(entry)) LaEntry.mtime(entry) * 1000 else 0L
                     )
-                }
+                )
             }
         }
-    } catch (e: SevenZipException) {
+    } catch (e: ArchiveException) {
         Timber.w(e)
     }
     return result
 }
+
 
 @Throws(IOException::class)
 fun Context.extractArchiveEntriesCached(
@@ -424,61 +372,55 @@ private fun Context.extractArchiveEntries(
     onComplete: (() -> Unit)?
 ) {
     assertNonUiThread()
-    var format: ArchiveFormat?
-    getInputStream(this, uri).use { fi ->
-        val header = ByteArray(8)
-        if (fi.read(header) < header.size) return
-        format = getTypeFromArchiveHeader(header)
-    }
-    if (null == format) return
-    val internalFileNames: MutableMap<Int, String> = HashMap() // For logging purposes
-    val targetFileNames: MutableMap<Int, String> = HashMap()
-    val identifiers: MutableMap<Int, Long> = HashMap()
+    val format = detectArchiveFormat(uri) ?: return
+
+    // Requested entries, indexed on their lowercase path inside the archive
+    val wanted = entriesToExtract?.groupBy { it.first.lowercase() }
+    val remaining = entriesToExtract?.size ?: -1
+    var nbExtracted = 0
 
     // TODO handle the case where the extracted elements would saturate storage space
     try {
-        DocumentFileRandomInStream(this, uri).use { stream ->
-            initSevenZip()
-            SevenZip.openInArchive(format, stream).use { inArchive ->
-                val itemCount = inArchive.numberOfItems
-                for (archiveIndex in 0 until itemCount) {
-                    val fileName = inArchive.getStringProperty(archiveIndex, PropID.PATH)
-                    // Selective extraction
-                    if (entriesToExtract != null) {
-                        for (entry in entriesToExtract) {
-                            if (entry.first.equals(fileName, ignoreCase = true)) {
-                                // TL;DR - We don't care about folders
-                                // If we were coding an all-purpose extractor we would have to create folders
-                                // But Hentoid just wants to extract a bunch of files in one single place!
-                                internalFileNames[archiveIndex] = entry.first
-                                targetFileNames[archiveIndex] = entry.third
-                                identifiers[archiveIndex] = entry.second
-                                break
-                            }
-                        }
-                    } else {
-                        targetFileNames[archiveIndex] = fileName.replace(File.separator, "_")
-                    }
+        LibArchiveReader(this, uri, format).use { reader ->
+            while (true) {
+                if (true == interrupt?.invoke()) {
+                    Timber.v(INTERRUPTION_MSG)
+                    throw InterruptedIOException(INTERRUPTION_MSG)
                 }
-                val callback =
-                    ArchiveExtractCallback(
-                        fileFinder,
-                        fileCreator,
-                        outputStreamCreator = { uri -> getOutputStream(this, uri) },
-                        internalFileNames,
-                        targetFileNames,
-                        identifiers,
-                        interrupt,
-                        onExtract,
-                        onComplete
-                    )
-                val indexes = targetFileNames.keys.toIntArray()
-                inArchive.extract(indexes, false, callback)
+                if (remaining > -1 && nbExtracted >= remaining) break
+                val entry = reader.nextEntry() ?: break
+                // TL;DR - We don't care about folders
+                // If we were coding an all-purpose extractor we would have to create folders
+                // But Hentoid just wants to extract a bunch of files in one single place!
+                if (LaEntry.filetype(entry) != LaEntry.AE_IFREG) continue
+
+                val names = entryNames(entry)
+                val targets: List<Pair<String, Long>> = if (wanted != null) {
+                    names.firstNotNullOfOrNull { wanted[it.lowercase()] }
+                        ?.map { Pair(it.third, it.second) } ?: continue
+                } else {
+                    listOf(Pair(names.first().replace(File.separator, "_"), 0L))
+                }
+
+                // The same archive entry might be requested under several target names
+                targets.forEachIndexed { idx, (fileName, identifier) ->
+                    if (idx > 0) reader.reopenAt(names) // Data can only be read once per pass
+                    Timber.d("Extract archive entry ${names.first()} as $fileName")
+                    val target = fileFinder.invoke(fileName) ?: fileCreator.invoke(fileName)
+                    ?: throw IOException("Can't create file $fileName")
+                    (getOutputStream(this, target)
+                        ?: throw IOException("Can't get outputStream for $fileName")).use { out ->
+                        reader.copyData(out, interrupt)
+                    }
+                    onExtract?.invoke(identifier, target)
+                    nbExtracted++
+                }
             }
         }
-    } catch (e: SevenZipException) {
+        onComplete?.invoke()
+    } catch (e: ArchiveException) {
         Timber.w(e)
-        throw IOException(e.cause?.message ?: "", e)
+        throw IOException(e.message ?: "", e)
     }
 }
 
@@ -519,231 +461,152 @@ data class ArchiveEntry(
 }
 
 
-private class ArchiveOpenCallback : IArchiveOpenCallback {
-    override fun setTotal(files: Long?, bytes: Long?) {
-        Timber.v("Archive open, total work: $files files, $bytes bytes")
+/**
+ * All the names an archive entry might be known under
+ *
+ * libarchive gives a UTF-8 name when the archive declares one; otherwise the raw bytes.
+ * ZipReader (which lists ZIP archives) reads undeclared names as ISO-8859-1,
+ * so that decoding is also offered for the matching of requested entries.
+ */
+private fun entryNames(entry: Long): List<String> {
+    val result = LinkedHashSet<String>()
+    LaEntry.pathnameUtf8(entry)?.let { result.add(it) }
+    LaEntry.pathname(entry)?.let {
+        result.add(it.toString(Charsets.UTF_8))
+        result.add(it.toString(Charsets.ISO_8859_1))
     }
-
-    override fun setCompleted(files: Long?, bytes: Long?) {
-        Timber.v("Archive open, completed: $files files, $bytes bytes")
-    }
+    if (result.isEmpty()) throw ArchiveException(Archive.ERRNO_FATAL, "Entry has no name")
+    return result.toList()
 }
-
-// https://stackoverflow.com/a/28805474/8374722; https://stackoverflow.com/questions/28897329/documentfile-randomaccessfile
-class DocumentFileRandomInStream(context: Context, val uri: Uri) : IInStream {
-    private lateinit var contentResolver: ContentResolver
-    private var pfdInput: ParcelFileDescriptor? = null
-    private var stream: FileInputStream? = null
-    private var streamSize: Long = 0
-    private var position: Long = 0
-
-    init {
-        try {
-            contentResolver = context.contentResolver
-            openUri()
-            stream?.let {
-                streamSize = it.channel.size()
-            }
-        } catch (e: IOException) {
-            Timber.e(e)
-        }
-    }
-
-    @Throws(IOException::class)
-    private fun openUri() {
-        stream?.close()
-        pfdInput?.close()
-        pfdInput = contentResolver.openFileDescriptor(uri, "r")
-        pfdInput?.let {
-            stream = FileInputStream(it.fileDescriptor)
-        }
-    }
-
-    @Throws(SevenZipException::class)
-    override fun seek(offset: Long, seekOrigin: Int): Long {
-        var seekDelta: Long = 0
-        when (seekOrigin) {
-            ISeekableStream.SEEK_CUR -> seekDelta = offset
-            ISeekableStream.SEEK_SET -> seekDelta = offset - position
-            ISeekableStream.SEEK_END -> seekDelta = streamSize + offset - position
-        }
-        if (position + seekDelta > streamSize) position = streamSize
-        if (seekDelta != 0L) {
-            try {
-                if (seekDelta < 0) {
-                    // "skip" can only go forward, so we have to start over
-                    // TODO experiment with stream.channel.position
-                    openUri()
-                    skipNBytes(position + seekDelta)
-                } else {
-                    skipNBytes(seekDelta)
-                }
-            } catch (e: IOException) {
-                throw SevenZipException(e)
-            }
-        }
-        position += seekDelta
-        //Timber.v("position : $position")
-        return position
-    }
-
-    // Taken from Java14's InputStream
-    // as basic skip is limited by the size of its buffer
-    @Throws(IOException::class)
-    private fun skipNBytes(toSkip: Long) {
-        if (toSkip > 0) {
-            var n = toSkip
-            val ns = stream!!.skip(n)
-            if (ns < n) { // skipped too few bytes
-                // adjust number to skip
-                n -= ns
-                // read until requested number skipped or EOS reached
-                while (n > 0 && stream!!.read() != -1) n--
-                // if not enough skipped, then EOFE
-                if (n != 0L) throw EOFException()
-            } else if (ns != n) { // skipped negative or too many bytes
-                throw IOException("Unable to skip exactly")
-            }
-        }
-    }
-
-    @Throws(SevenZipException::class)
-    override fun read(bytes: ByteArray): Int {
-        return try {
-            var result = stream!!.read(bytes)
-            position += result
-            //if (result != bytes.size) Timber.w("diff %s expected; %s read", bytes.size, result)
-            if (result < 0) result = 0
-            result
-        } catch (e: IOException) {
-            throw SevenZipException(e)
-        }
-    }
-
-    @Throws(IOException::class)
-    override fun close() {
-        stream?.close()
-        pfdInput?.close()
-    }
-}
-
 
 /**
- * Class that implements extraction actions "driven" by the 7Z library
- *
- * @property fileFinder             Delegate method that checks if the target file exists in the target folder
- * @property fileCreator            Delegate method that creates the given file in the target folder
- * @property outputStreamCreator    Delegate method that creates an OutputStream for the given Uri
- * @property internalFileNames      Internal file names (with extension), indexed on archive absolute file index (for logging purposes)
- * @property targetFileNames        Target file names (with extension), indexed on archive absolute file index
- * @property identifiers            Target file identifiers given by the caller, indexed on archive absolute file index
- * @property interrupt              Kill switch
- * @property onExtract              Extraction callback
- *      String : Resource identifier set by the caller
- *      Uri : Uri of the newly created file
- * @property onComplete             Completion callback
+ * Sequential reader over an archive, backed by libarchive
+ * Reads from a seekable file descriptor opened through the ContentResolver
  */
-private class ArchiveExtractCallback(
-    private val fileFinder: (String) -> Uri?,
-    private val fileCreator: (String) -> Uri?,
-    private val outputStreamCreator: (Uri) -> OutputStream?,
-    private val internalFileNames: Map<Int, String>,
-    private val targetFileNames: Map<Int, String>,
-    private val identifiers: Map<Int, Long>,
-    private val interrupt: (() -> Boolean)? = null,
-    private val onExtract: ((Long, Uri) -> Unit)?,
-    private val onComplete: (() -> Unit)?
-) : IArchiveExtractCallback {
-    private var nbProcessed = 0
-    private var extractAskMode: ExtractAskMode? = null
-    private var stream: SequentialOutStream? = null
+private class LibArchiveReader(
+    private val context: Context,
+    private val uri: Uri,
+    private val format: ArchiveFormat
+) : Closeable {
+    var archive: Long = 0
+        private set
+    private var pfd: ParcelFileDescriptor? = null
+    private var channel: FileChannel? = null
+    private val readBuffer = ByteBuffer.allocateDirect(BUFFER)
+    private val dataBuffer = ByteBuffer.allocateDirect(BUFFER)
+    private val copyBuffer = ByteArray(BUFFER)
 
-    // Out parameters
-    private var identifier = 0L
-    private var uri: Uri? = null
-
-    @Throws(SevenZipException::class)
-    override fun getStream(index: Int, extractAskMode: ExtractAskMode): ISequentialOutStream? {
-        if (true == interrupt?.invoke()) {
-            Timber.v(INTERRUPTION_MSG)
-            throw SevenZipException(INTERRUPTION_MSG)
-        }
-        this.extractAskMode = extractAskMode
-
-        if (identifiers.isNotEmpty()) identifier = identifiers[index] ?: return null
-        val fileName = targetFileNames[index] ?: return null
-        val internalName = internalFileNames[index] ?: ""
-
-        val existing = fileFinder.invoke(fileName)
-        Timber.d("Extract archive, get stream: $index ($internalName) to: $extractAskMode as $fileName")
-        return try {
-            val target = existing ?: fileCreator.invoke(fileName)
-            ?: throw IOException("Can't create file $fileName")
-            uri = target
-            SequentialOutStream(
-                outputStreamCreator.invoke(target)
-                    ?: throw IOException("Can't get outputStream for $fileName")
-            )
-        } catch (e: IOException) {
-            throw SevenZipException(e)
-        }
+    init {
+        open()
     }
 
-    @Throws(SevenZipException::class)
-    override fun prepareOperation(extractAskMode: ExtractAskMode) {
-        Timber.v("Extract archive, prepare to: extractAskMode : $uri")
-        if (true == interrupt?.invoke()) {
-            Timber.v(INTERRUPTION_MSG)
-            throw SevenZipException(INTERRUPTION_MSG)
-        }
-    }
-
-    @Throws(SevenZipException::class)
-    override fun setOperationResult(extractOperationResult: ExtractOperationResult) {
-        val priority =
-            if (ExtractOperationResult.OK == extractOperationResult) Log.DEBUG else Log.WARN
-        Timber.log(
-            priority,
-            "Extract archive, $extractAskMode completed with $extractOperationResult : $uri"
-        )
-        stream?.close()
-        if (extractOperationResult != ExtractOperationResult.OK) {
-            throw SevenZipException(extractOperationResult.toString())
-        } else {
-            uri?.let { onExtract?.invoke(identifier, it) }
-        }
-        if (extractAskMode != null && extractAskMode == ExtractAskMode.EXTRACT) {
-            nbProcessed++
-            if (nbProcessed == targetFileNames.size) onComplete?.invoke()
-        }
-    }
-
-    override fun setTotal(total: Long) {
-        Timber.v("Extract archive, bytes planned: $total")
-    }
-
-    override fun setCompleted(complete: Long) {
-        Timber.v("Extract archive, bytes processed: $complete")
-    }
-}
-
-private class SequentialOutStream(private val out: OutputStream) : ISequentialOutStream {
-    @Throws(SevenZipException::class)
-    override fun write(data: ByteArray): Int {
-        if (data.isEmpty()) {
-            throw SevenZipException("Empty data")
-        }
+    private fun open() {
+        val fd = context.contentResolver.openFileDescriptor(uri, "r")
+            ?: throw IOException("Can't open $uri")
+        pfd = fd
+        val ch = FileInputStream(fd.fileDescriptor).channel
+        channel = ch
+        var success = false
+        archive = Archive.readNew()
         try {
-            out.write(data)
-        } catch (e: IOException) {
-            throw SevenZipException(e)
+            when (format) {
+                ArchiveFormat.ZIP -> Archive.readSupportFormatZipSeekable(archive)
+                ArchiveFormat.SEVEN_ZIP -> Archive.readSupportFormat7zip(archive)
+                ArchiveFormat.RAR -> Archive.readSupportFormatRar(archive)
+                ArchiveFormat.RAR5 -> Archive.readSupportFormatRar5(archive)
+            }
+            Archive.readSetCallbackData(archive, null)
+            Archive.readSetReadCallback<Any?>(archive) { _, _ ->
+                readBuffer.clear()
+                val read = try {
+                    ch.read(readBuffer)
+                } catch (e: IOException) {
+                    throw ArchiveException(Archive.ERRNO_FATAL, "read", e)
+                }
+                if (read < 0) null else readBuffer.apply { flip() }
+            }
+            Archive.readSetSkipCallback<Any?>(archive) { _, _, request ->
+                try {
+                    val target = (ch.position() + request).coerceAtMost(ch.size())
+                    val skipped = target - ch.position()
+                    ch.position(target)
+                    skipped
+                } catch (e: IOException) {
+                    throw ArchiveException(Archive.ERRNO_FATAL, "skip", e)
+                }
+            }
+            Archive.readSetSeekCallback<Any?>(archive) { _, _, offset, whence ->
+                try {
+                    val newPosition = when (whence) {
+                        OsConstants.SEEK_SET -> offset
+                        OsConstants.SEEK_CUR -> ch.position() + offset
+                        OsConstants.SEEK_END -> ch.size() + offset
+                        else -> throw ArchiveException(Archive.ERRNO_FATAL, "whence $whence")
+                    }
+                    if (newPosition < 0) throw ArchiveException(Archive.ERRNO_FATAL, "seek < 0")
+                    ch.position(newPosition)
+                    newPosition
+                } catch (e: IOException) {
+                    if (e is ArchiveException) throw e
+                    throw ArchiveException(Archive.ERRNO_FATAL, "seek", e)
+                }
+            }
+            Archive.readOpen1(archive)
+            success = true
+        } finally {
+            if (!success) close()
         }
-        return data.size
     }
 
-    @Throws(IOException::class)
-    fun close() {
-        out.close()
+    /**
+     * @return Native handle of the next entry; null if there are no more entries
+     */
+    fun nextEntry(): Long? {
+        val entry = Archive.readNextHeader(archive)
+        return if (0L == entry) null else entry
+    }
+
+    /**
+     * Start over and stop at the entry with the given names
+     */
+    fun reopenAt(names: List<String>) {
+        close()
+        open()
+        while (true) {
+            val entry = nextEntry() ?: throw IOException("Entry not found again : ${names.first()}")
+            if (entryNames(entry) == names) return
+        }
+    }
+
+    /**
+     * Copy the data of the current entry to the given stream
+     */
+    fun copyData(out: OutputStream, interrupt: (() -> Boolean)?) {
+        while (true) {
+            if (true == interrupt?.invoke()) throw InterruptedIOException(INTERRUPTION_MSG)
+            dataBuffer.clear()
+            Archive.readData(archive, dataBuffer)
+            dataBuffer.flip()
+            val length = dataBuffer.remaining()
+            if (length <= 0) return
+            dataBuffer.get(copyBuffer, 0, length)
+            out.write(copyBuffer, 0, length)
+        }
+    }
+
+    override fun close() {
+        if (archive != 0L) {
+            try {
+                Archive.readFree(archive)
+            } catch (e: ArchiveException) {
+                Timber.w(e)
+            }
+            archive = 0
+        }
+        channel?.close()
+        channel = null
+        pfd?.close()
+        pfd = null
     }
 }
 

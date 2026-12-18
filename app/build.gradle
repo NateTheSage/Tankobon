@@ -22,7 +22,10 @@ kotlin {
 }
 
 android {
-    compileSdk = 37
+    // Hendroid : 37.2 is required by libarchive-android 1.1.7 (compile API only; targetSdk is unchanged)
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
     compileOptions {
         targetCompatibility JavaVersion.VERSION_17
         sourceCompatibility JavaVersion.VERSION_17
@@ -95,6 +98,12 @@ android {
     }
     testOptions {
         unitTests.includeAndroidResources = true
+        // Hendroid : ArchiveHelperTest runs against a host build of libarchive-jni when
+        // -Phendroid.libarchiveHostDir=<dir> is given (see docs/hendroid/archive-backend.md)
+        unitTests.all {
+            def libarchiveHostDir = project.findProperty("hendroid.libarchiveHostDir")
+            if (libarchiveHostDir) systemProperty "java.library.path", libarchiveHostDir
+        }
     }
     lint {
         informational 'MissingTranslation'
@@ -306,7 +315,8 @@ dependencies {
     implementation 'org.apache.commons:commons-text:1.15.0'
 
     // Archive management
-    implementation 'com.github.omicronapps:7-Zip-JBinding-4Android:Release-16.02-2.03'
+    // Hendroid : libarchive (3.8.x) instead of 7-Zip-JBinding (7-Zip 16.02); github.com/zhanghai/libarchive-android
+    implementation 'me.zhanghai.android.libarchive:library:1.1.7'
 
     // Natural strings comparator
     implementation 'net.grey-panther:natural-comparator:1.1'
