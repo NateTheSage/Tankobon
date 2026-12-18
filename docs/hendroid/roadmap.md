@@ -1,0 +1,107 @@
+# Hendroid roadmap
+
+Where the fork stands against Hendroid's original goals, and what is left before a first
+release. Written after the security fixes and the JitPack removal (December 2026).
+
+## The original goals
+
+| Goal | Status |
+|---|---|
+| No tracking | Done (`hendroid/phase1-remove-tracking`): no Firebase, Crashlytics or analytics; ObjectBox's build statistics are gone with ObjectBox |
+| No updating | Done (`hendroid/phase1b-remove-updater`): no update checks, no in-app APK download or install |
+| Open-source database | Done (`hendroid/room-migration`): Room, with a one-time re-import of an existing Hentoid library (`hendroid/reimport-prompt`) |
+| Modern Android | Done: targetSdk 37, AGP 9, Kotlin 2.3, coroutines (no RxJava), Coil 3 |
+| F-Droid | Not yet: see phases 1–3 below |
+
+Also done: androidx.biometric in place of `dev.skomlach:biometric`, 7-Zip 16.02 replaced
+by libarchive 3.8.8, the security review's findings 1–12 fixed, dependency checksums for
+every artifact, and no JitPack (everything is built from source or comes from Google's
+Maven repository or Maven Central).
+
+## Phases still needed
+
+### 1. One main line
+
+Several finished phases are still on side branches off `hendroid/phase1b-remove-updater`:
+
+| Branch | What to do |
+|---|---|
+| `hendroid/rebrand` | Merge (a dry-run merge shows no conflicts). Changes the applicationId to `org.nonononoki.hendroid` and the FileProvider authority, so recheck the share and open-with flows after merging |
+| `hendroid/ai-upscale-source` | Merge; only `.gitmodules` conflicts |
+| `hendroid/fdroid-deps` | Don't merge. Its 7-Zip-from-source module is superseded by libarchive. Bring over `docs/hendroid/fdroid-audit.md` and update it (see phase 2) |
+
+Then regenerate `gradle/verification-metadata.xml` once, on the merged tree, and name the
+result (for example `hendroid/main`).
+
+### 2. F-Droid packaging
+
+- Run `fdroid scanner` on the merged tree and APK again. Since the audit, ObjectBox,
+  7-Zip-JBinding, JitPack and the prebuilt jpegli are all gone. The scanner's
+  remaining items are known `scandelete` and `scanignore` entries: the ncnn examples,
+  libwebp's `swig/` and `build.gradle`, and the Real-CUGAN weights.
+- **Recipe changes:**
+  - `submodules: true`, which now also pulls jpegli, Highway and libjpeg-turbo
+  - `ndk: 28.2.13676358`
+  - a check that libjpeg-turbo's submodule (test images, Java wrapper) needs `scandelete`
+- **RAR:** the audit's unRAR caveat no longer applies. libarchive's RAR and RAR5 readers
+  are its own BSD-licensed code, not RARLAB's unRAR.
+- **Metadata:** fastlane metadata (summary, description, screenshots, changelogs).
+- **Versioning:** a versionCode scheme that doesn't depend on Bitrise.
+- **Builds and signing:** a reproducible-build check (build twice, compare), and a
+  release signing key, if F-Droid should publish the developer's signature.
+- **Hosting:** a public repository for F-Droid to build from (Codeberg, like the
+  original Hendroid, or GitHub).
+
+### 3. Licence decisions
+
+| Item | Options |
+|---|---|
+| iText 8 (AGPL-3.0), used only in `PdfManager.kt` to write PDFs and to extract images from imported ones | Accept AGPL for the whole app, or move to PdfBox-Android (`com.tom-roush:pdfbox-android`, Apache-2.0, on Maven Central), which can do both. Replacing it also closes security finding 14 |
+| Real-CUGAN model weights (AI upscaler) | Confirm the original model's licence (bilibili) before publishing, or ship the upscaler without weights |
+
+### 4. Remaining security items
+
+- **#13:** import logs, which list titles and paths, are written to the user's storage
+  folder, where other apps can read them. The LANraragi API key is stored in plain
+  preferences and is sent over `http://` to servers without HTTPS.
+- **#14:** iText 8.0.5 and Bouncy Castle 1.78 (see phase 3).
+
+### 5. Database work off the main thread
+
+Both Room databases are built with `allowMainThreadQueries()` (`ObjectBoxDB.kt`,
+`DuplicatesDB.kt`). That kept the migration small. On large libraries it means jank or
+ANRs.
+
+- Remove it per database.
+- Fix the call sites that StrictMode or Room then reports, moving them to coroutines
+  on `Dispatchers.IO`.
+- Rename `ObjectBoxDB` once nothing depends on the old name.
+
+### 6. Device testing
+
+Nothing since the Room migration has run on a device. One pass over:
+
+- [security-review.md](security-review.md)'s "check on a device" list
+- migration and re-import from a real Hentoid install
+- archive import (ZIP, 7z, RAR, RAR5, encrypted, Shift-JIS names)
+- the intro slides, settings search, drawer badges, and JPEGLI in the transform screen
+- the AI upscaler
+- the rebrand's share and open-with flows
+
+### 7. Housekeeping
+
+- Translate the new strings (`strings_hendroid.xml` and the security dialogs) for the
+  9 translated locales, or mark them untranslatable for now.
+- `TextDupeDetectorTest` fails because its asset `test_titles.txt` was never in the
+  repository. Add a small asset or drop the test.
+- **CI:** unit tests, lint, a strict dependency-verification build and `fdroid scanner`
+  on each push.
+- **Upstream sync:** decide how to follow Hentoid releases. Site parsers change
+  often; regular merges of upstream tags are cheaper than rare large ones.
+
+## Open questions for the maintainer
+
+- iText: accept AGPL, or switch to PdfBox-Android?
+- Real-CUGAN weights: ship them or not?
+- Where the public repository lives, and the commit identity to use for it.
+- F-Droid signing: F-Droid's own key, or reproducible builds with the developer's key?
