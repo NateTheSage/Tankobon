@@ -1,6 +1,7 @@
 package me.devsaki.hentoid.views
 
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.DialogInterface
 import android.util.AttributeSet
 import android.view.LayoutInflater
@@ -8,7 +9,6 @@ import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import dev.skomlach.common.blur.BlurUtil.getActivity
 import me.devsaki.hentoid.R
 import me.devsaki.hentoid.databinding.WidgetListPickerBinding
 import me.devsaki.hentoid.util.getIdForCurrentTheme
@@ -116,7 +116,7 @@ class ListPickerView : ConstraintLayout {
 
             materialDialog.show()
         } else { // Custom filterable dialog
-            this.getActivity().let {
+            context.findFragmentActivity().let {
                 if (it is FragmentActivity) ListPickerDialogFragment.invoke(
                     it,
                     this::onSelect,
@@ -141,4 +141,10 @@ class ListPickerView : ConstraintLayout {
         if (selectedIndex > -1 && selectedIndex < entries.size)
             binding.description.text = entries[selectedIndex]
     }
+}
+
+private tailrec fun Context.findFragmentActivity(): FragmentActivity? = when (this) {
+    is FragmentActivity -> this
+    is ContextWrapper -> baseContext.findFragmentActivity()
+    else -> null
 }

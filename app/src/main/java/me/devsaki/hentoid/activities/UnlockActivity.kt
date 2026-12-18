@@ -8,7 +8,7 @@ import android.os.Parcelable
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
-import dev.skomlach.biometric.compat.BiometricAuthRequest
+import me.devsaki.hentoid.core.BiometricAuthRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext

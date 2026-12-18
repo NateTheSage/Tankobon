@@ -7,7 +7,7 @@ import android.view.ViewGroup
 import android.widget.AdapterView
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
-import dev.skomlach.biometric.compat.BiometricAuthRequest
+import me.devsaki.hentoid.core.BiometricAuthRequest
 import me.devsaki.hentoid.R
 import me.devsaki.hentoid.core.BiometricsHelper
 import me.devsaki.hentoid.core.HentoidApp

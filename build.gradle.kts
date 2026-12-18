@@ -16,8 +16,6 @@ allprojects {
                 includeModule("com.github.ByteHamster", "SearchPreference")
                 includeModule("com.github.awxkee", "jpegli-coder")
                 includeModule("com.github.nekocode", "Badge")
-                // Through dev.skomlach:biometric; gone once the biometric-androidx branch is in
-                includeModule("com.github.tozny", "java-aes-crypto")
             }
         }
     }
