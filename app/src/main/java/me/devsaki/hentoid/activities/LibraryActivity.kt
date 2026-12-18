@@ -47,6 +47,7 @@ import me.devsaki.hentoid.core.convertLocaleToEnglish
 import me.devsaki.hentoid.core.initDrawerLayout
 import me.devsaki.hentoid.core.isFocusedRecursive
 import me.devsaki.hentoid.database.CollectionDAO
+import me.devsaki.hentoid.database.LegacyDatabase
 import me.devsaki.hentoid.database.ObjectBoxDAO
 import me.devsaki.hentoid.database.domains.Content
 import me.devsaki.hentoid.database.domains.Group
@@ -73,7 +74,14 @@ import me.devsaki.hentoid.util.file.checkExternalStorageReadWritePermission
 import me.devsaki.hentoid.util.file.checkNotificationPermission
 import me.devsaki.hentoid.util.file.checkPermission
 import me.devsaki.hentoid.util.file.checkPermissions
+import me.devsaki.hentoid.util.file.formatHumanReadableSize
 import me.devsaki.hentoid.util.file.isLowDeviceStorage
+import me.devsaki.hentoid.enums.StorageLocation
+import me.devsaki.hentoid.fragments.settings.LibRefreshDialogFragment
+import me.devsaki.hentoid.workers.ExternalImportWorker
+import me.devsaki.hentoid.workers.PrimaryImportWorker
+import me.devsaki.hentoid.workers.STEP_3_BOOKS
+import me.devsaki.hentoid.workers.STEP_4_QUEUE_FINAL
 import me.devsaki.hentoid.util.getThemedColor
 import me.devsaki.hentoid.util.isNumeric
 import me.devsaki.hentoid.util.openReader
@@ -431,6 +439,71 @@ class LibraryActivity : BaseActivity(), LibraryExportDialogFragment.Parent {
         super.onStart()
         considerResumeReading()
         considerRefreshExtLib()
+        considerLegacyRebuild()
+    }
+
+    // Hendroid : the library has to be rebuilt once after the switch from ObjectBox to Room
+    private var isLegacyRebuildPostponed = false
+
+    private fun considerLegacyRebuild() {
+        if (isLegacyRebuildPostponed || isFinishing) return
+        if (PrimaryImportWorker.isRunning(this) || ExternalImportWorker.isRunning(this)) return
+        if (supportFragmentManager.fragments.any { it is LibRefreshDialogFragment }) return
+        val pending = LegacyDatabase.pendingLocations(this)
+        if (pending.isEmpty()) return
+
+        val folders = pending.joinToString(", ") { getString(rebuildLocationName(it)) }
+        val oldSize = formatHumanReadableSize(LegacyDatabase.legacySizeBytes(this), resources)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.hendroid_rebuild_title)
+            .setMessage(getString(R.string.hendroid_rebuild_message, folders, oldSize))
+            .setCancelable(false)
+            .setPositiveButton(R.string.hendroid_rebuild_now) { _, _ ->
+                LibRefreshDialogFragment.invoke(
+                    supportFragmentManager,
+                    showOptions = false,
+                    chooseFolder = false,
+                    location = pending.first(),
+                    rebuild = true
+                )
+            }
+            .setNegativeButton(R.string.hendroid_rebuild_later) { _, _ ->
+                isLegacyRebuildPostponed = true
+                updateTopAlert()
+            }
+            .setNeutralButton(R.string.hendroid_rebuild_skip) { _, _ -> confirmSkipLegacyRebuild() }
+            .show()
+    }
+
+    private fun confirmSkipLegacyRebuild() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.hendroid_rebuild_title)
+            .setMessage(R.string.hendroid_rebuild_skip_confirm)
+            .setCancelable(false)
+            .setPositiveButton(R.string.hendroid_rebuild_skip_confirm_ok) { _, _ ->
+                LegacyDatabase.abandonRebuild(this)
+                updateTopAlert()
+            }
+            .setNegativeButton(android.R.string.cancel) { _, _ -> considerLegacyRebuild() }
+            .show()
+    }
+
+    private fun rebuildLocationName(location: StorageLocation): Int = when (location) {
+        StorageLocation.PRIMARY_2 -> R.string.hendroid_rebuild_location_primary_2
+        StorageLocation.EXTERNAL -> R.string.hendroid_rebuild_location_external
+        else -> R.string.hendroid_rebuild_location_primary_1
+    }
+
+    private fun onImportComplete(event: ProcessEvent) {
+        val isPrimaryDone =
+            R.id.import_primary == event.processId && STEP_4_QUEUE_FINAL == event.step
+        val isExternalDone = R.id.import_external == event.processId && STEP_3_BOOKS == event.step
+        if (!isPrimaryDone && !isExternalDone) return
+        // Rebuild the next location, if any, once the import dialog and worker are gone
+        binding?.root?.postDelayed({
+            updateTopAlert()
+            considerLegacyRebuild()
+        }, 3000)
     }
 
     private fun considerResumeReading() {
@@ -465,6 +538,8 @@ class LibraryActivity : BaseActivity(), LibraryExportDialogFragment.Parent {
 
     private fun considerRefreshExtLib() {
         if (Settings.externalLibraryUri.isEmpty() || !Settings.isAutoImportExternal) return
+        // Hendroid : a full import is needed first
+        if (LegacyDatabase.pendingLocations(this).contains(StorageLocation.EXTERNAL)) return
 
         // Wait at least X minutes between auto-refreshes to limit resource consumption
         val now = Instant.now().toEpochMilli()
@@ -559,8 +634,14 @@ class LibraryActivity : BaseActivity(), LibraryExportDialogFragment.Parent {
     private fun updateTopAlert() {
         if (hasClosedTopAlert) return
 
+        // Hendroid : remind user that the library has to be rebuilt
+        if (isLegacyRebuildPostponed && LegacyDatabase.isRebuildPending(this))
+            doUpdateTopAlert(R.string.hendroid_rebuild_alert) {
+                isLegacyRebuildPostponed = false
+                considerLegacyRebuild()
+            }
         // Remind user that the app is in browser mode
-        if (Settings.isBrowserMode)
+        else if (Settings.isBrowserMode)
             doUpdateTopAlert(R.string.alert_browser_mode, false)
         else if (isLowDatabaseStorage())
         // Display low database storage alert
@@ -1280,6 +1361,7 @@ class LibraryActivity : BaseActivity(), LibraryExportDialogFragment.Parent {
         if (R.id.delete_service_delete == event.processId
             && ProcessEvent.Type.COMPLETE == event.eventType
         ) processDeleteEvent(event)
+        if (ProcessEvent.Type.COMPLETE == event.eventType) onImportComplete(event)
     }
 
     @Suppress("unused")

@@ -49,9 +49,9 @@ migrate schemas by itself.
 
 - **Main-thread queries are allowed** (`allowMainThreadQueries()`), because ObjectBox allowed
   them and the app relies on it. Moving those calls off the main thread is a later task.
-- **No data migration from ObjectBox.** Hentoid users get a new, empty database (new
-  application ID) and bring their library in with the JSON / folder import. Users of the
-  original Hendroid share the application ID; they need a "re-import your library" prompt (TODO).
+- **No data migration from ObjectBox.** The ObjectBox files can't be read anymore. Hentoid users
+  get a new, empty database (new application ID) and bring their library in with the folder import.
+  Users of the original Hendroid share the application ID: see "Library rebuild" below.
 - The DB-size warning (`Settings.maxDbSizeKb`, 4 GB) was an ObjectBox store limit. It still
   works as a size warning, but SQLite has no such hard limit.
 - `MaintenanceDAO`'s "null field" queries filled properties added to old ObjectBox stores.
@@ -59,12 +59,30 @@ migrate schemas by itself.
 - Upstream bug kept as is: `deleteGroupItems` doesn't clear a group's cover when the group was
   just loaded from the database, because its cover relation isn't resolved yet (see `RoomDatabaseTest`).
 
+## Library rebuild for users of the ObjectBox versions
+
+`database/LegacyDatabase.kt` detects the old store (`files/objectbox/**/data.mdb`) once, and
+records which storage locations were configured then (main, second, external folder).
+
+- `LibraryActivity` asks to rebuild each of these locations, one after the other, with the existing
+  refresh dialog (`LibRefreshDialogFragment`, `rebuild = true` => groups are restored too).
+  Queue, bookmarks and renaming rules come back from the main folder's backup JSON files.
+  "Later" shows a reminder in the top alert banner; "Don't rebuild" (confirmed) gives up.
+- While the main folder isn't rebuilt, `groups.json`, `queue.json`, `bookmarks.json` and
+  `rules.json` are **not written**, so that the empty database can't overwrite the only copy of
+  that data. The external library isn't auto-refreshed until it's rebuilt.
+- A location is done when its import worker completes (or when it holds no book). The old
+  ObjectBox files are deleted once every location is done, or when the user gives up.
+- What can't come back: anything that was only in the old database and never written to the
+  books' JSON files or the backup JSON files (search history, for instance).
+
 ## Tests
 
 `app/src/test/.../dao/RoomDatabaseTest.kt` (Robolectric, in-memory database) covers relations,
 cascading deletes, attribute reuse and cleanup, queue, search (full-text, attributes, sources,
 favourites, sorting), groups, bookmarks, LiveData updates, paging and streaming.
-`BookmarksTest` and `SearchViewModelTest` run on Room too.
+`BookmarksTest` and `SearchViewModelTest` run on Room too. `LegacyDatabaseTest` covers the
+rebuild state machine and the JSON write guard.
 
 ```bash
 bash gradlew :app:testDebugUnitTest --tests "me.devsaki.hentoid.dao.*"

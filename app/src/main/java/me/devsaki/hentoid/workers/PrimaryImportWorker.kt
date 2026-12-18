@@ -26,6 +26,7 @@ import me.devsaki.hentoid.core.READER_CACHE
 import me.devsaki.hentoid.core.RENAMING_RULES_JSON_FILE_NAME
 import me.devsaki.hentoid.database.CollectionDAO
 import me.devsaki.hentoid.database.DuplicatesDAO
+import me.devsaki.hentoid.database.LegacyDatabase
 import me.devsaki.hentoid.database.ObjectBoxDAO
 import me.devsaki.hentoid.database.ObjectBoxDAOContainer
 import me.devsaki.hentoid.database.domains.Attribute
@@ -240,6 +241,7 @@ class PrimaryImportWorker(context: Context, parameters: WorkerParameters) :
         )
 
         val bookFolders: MutableList<DocumentFile> = ArrayList()
+        var isComplete = false
         try {
             FileExplorer(context, rootFolder.uri).use { explorer ->
                 // 1st pass : Import groups JSON
@@ -461,6 +463,7 @@ class PrimaryImportWorker(context: Context, parameters: WorkerParameters) :
                     dao.reset()
                 }
             }
+            isComplete = true
         } catch (e: InterruptedException) {
             Timber.w(e)
             Thread.currentThread().interrupt()
@@ -491,6 +494,7 @@ class PrimaryImportWorker(context: Context, parameters: WorkerParameters) :
                 } finally {
                     dao.cleanup()
                 }
+                if (isComplete) LegacyDatabase.onLocationRebuilt(context, location)
             }
             eventComplete(
                 STEP_4_QUEUE_FINAL,

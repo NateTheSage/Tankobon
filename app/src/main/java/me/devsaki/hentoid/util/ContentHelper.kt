@@ -30,6 +30,7 @@ import me.devsaki.hentoid.core.JSON_ARCHIVE_SUFFIX
 import me.devsaki.hentoid.core.JSON_FILE_NAME_V2
 import me.devsaki.hentoid.core.QUEUE_JSON_FILE_NAME
 import me.devsaki.hentoid.core.THUMB_FILE_NAME
+import me.devsaki.hentoid.database.LegacyDatabase
 import me.devsaki.hentoid.database.CollectionDAO
 import me.devsaki.hentoid.database.domains.Attribute
 import me.devsaki.hentoid.database.domains.Chapter
@@ -407,6 +408,7 @@ suspend fun persistJson(context: Context, content: Content): Boolean = withConte
  */
 suspend fun updateQueueJson(context: Context, dao: CollectionDAO): Boolean =
     withContext(Dispatchers.IO) {
+        if (LegacyDatabase.isPrimaryJsonWriteBlocked(context)) return@withContext false
         val queue = dao.selectQueue()
         val errors = dao.selectErrorContent()
 

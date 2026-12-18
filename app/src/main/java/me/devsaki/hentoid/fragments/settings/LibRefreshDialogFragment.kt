@@ -60,6 +60,7 @@ import kotlin.time.Duration.Companion.milliseconds
 private const val SHOW_OPTIONS = "show_options"
 private const val CHOOSE_FOLDER = "choose_folder"
 private const val LOCATION = "location"
+private const val REBUILD = "rebuild"
 
 class LibRefreshDialogFragment : BaseDialogFragment<LibRefreshDialogFragment.Parent>() {
     // == UI
@@ -70,6 +71,7 @@ class LibRefreshDialogFragment : BaseDialogFragment<LibRefreshDialogFragment.Par
     private var showOptions = false
     private var chooseFolder = false
     private var location = StorageLocation.NONE
+    private var rebuild = false
 
     private var isServiceGracefulClose = false
 
@@ -79,7 +81,8 @@ class LibRefreshDialogFragment : BaseDialogFragment<LibRefreshDialogFragment.Par
             fragmentManager: FragmentManager,
             showOptions: Boolean,
             chooseFolder: Boolean,
-            location: StorageLocation
+            location: StorageLocation,
+            rebuild: Boolean = false
         ) {
             val fragment = LibRefreshDialogFragment()
 
@@ -87,6 +90,7 @@ class LibRefreshDialogFragment : BaseDialogFragment<LibRefreshDialogFragment.Par
             args.putBoolean(SHOW_OPTIONS, showOptions)
             args.putBoolean(CHOOSE_FOLDER, chooseFolder)
             args.putInt(LOCATION, location.ordinal)
+            args.putBoolean(REBUILD, rebuild)
             fragment.arguments = args
 
             fragment.show(fragmentManager, null)
@@ -115,6 +119,7 @@ class LibRefreshDialogFragment : BaseDialogFragment<LibRefreshDialogFragment.Par
         arguments?.apply {
             showOptions = getBoolean(SHOW_OPTIONS, false)
             chooseFolder = getBoolean(CHOOSE_FOLDER, false)
+            rebuild = getBoolean(REBUILD, false)
             location = StorageLocation.entries.toTypedArray()[getInt(
                 LOCATION,
                 StorageLocation.NONE.ordinal
@@ -225,7 +230,7 @@ class LibRefreshDialogFragment : BaseDialogFragment<LibRefreshDialogFragment.Par
                 renumberPages,
                 cleanAbsent,
                 cleanNoImages,
-                false
+                rebuild // Hendroid : rebuilding an empty library => also restore groups
             )
             val uriStr = Settings.getStorageUri(location)
             if (uriStr.isEmpty()) {

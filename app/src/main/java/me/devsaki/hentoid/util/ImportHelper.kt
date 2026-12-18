@@ -35,6 +35,7 @@ import me.devsaki.hentoid.core.SuspendConsumer
 import me.devsaki.hentoid.core.THUMB_FILE_NAME
 import me.devsaki.hentoid.core.WORK_CLOSEABLE
 import me.devsaki.hentoid.database.CollectionDAO
+import me.devsaki.hentoid.database.LegacyDatabase
 import me.devsaki.hentoid.database.ObjectBoxDAO
 import me.devsaki.hentoid.database.domains.Attribute
 import me.devsaki.hentoid.database.domains.AttributeMap
@@ -362,6 +363,8 @@ fun setAndScanPrimaryFolder(
                 }
             }
             Settings.setStorageUri(location, hentoidFolder.uri.toString())
+            // No book to rebuild the library from
+            LegacyDatabase.onLocationRebuilt(context, location)
             Success.EmptyFolder
         }
     } catch (e: Exception) {

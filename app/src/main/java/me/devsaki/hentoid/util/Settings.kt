@@ -695,6 +695,10 @@ object Settings {
     var arePlugReactionsOn: Boolean by BoolSetting("plug_reactions_on", true)
     val recentVisibility: Boolean by BoolSetting(Key.APP_PREVIEW, BuildConfig.DEBUG)
     val maxDbSizeKb: Long by LongSetting("db_max_size", 4L * 1024 * 1024) // 4GB
+
+    // Hendroid : rebuild of the library after the switch from ObjectBox to Room (see LegacyDatabase)
+    var legacyDbChecked: Boolean by BoolSetting("hendroid_legacy_db_checked", false)
+    var legacyDbPendingLocations: String by StringSetting("hendroid_legacy_db_pending", "")
     var colorTheme: Int by IntSettingStr(Key.COLOR_THEME, Value.COLOR_THEME_LIGHT, true)
 
     // Used to execute heavy maintenance tasks just one time

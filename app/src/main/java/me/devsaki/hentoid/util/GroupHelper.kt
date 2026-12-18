@@ -4,6 +4,7 @@ import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.devsaki.hentoid.core.GROUPS_JSON_FILE_NAME
+import me.devsaki.hentoid.database.LegacyDatabase
 import me.devsaki.hentoid.database.CollectionDAO
 import me.devsaki.hentoid.database.domains.Content
 import me.devsaki.hentoid.database.domains.Group
@@ -25,6 +26,7 @@ import timber.log.Timber
  */
 suspend fun updateGroupsJson(context: Context, dao: CollectionDAO): Boolean =
     withContext(Dispatchers.IO) {
+        if (LegacyDatabase.isPrimaryJsonWriteBlocked(context)) return@withContext false
         val contentCollection = JsonContentCollection()
 
         // Save dynamic groups

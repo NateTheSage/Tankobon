@@ -38,6 +38,7 @@ import me.devsaki.hentoid.R
 import me.devsaki.hentoid.core.BOOKMARKS_JSON_FILE_NAME
 import me.devsaki.hentoid.core.HentoidApp.Companion.getInstance
 import me.devsaki.hentoid.core.RENAMING_RULES_JSON_FILE_NAME
+import me.devsaki.hentoid.database.LegacyDatabase
 import me.devsaki.hentoid.database.CollectionDAO
 import me.devsaki.hentoid.enums.AttributeType
 import me.devsaki.hentoid.enums.StorageLocation
@@ -405,6 +406,7 @@ fun formatEpochToDate(epoch: Long, formatter: DateTimeFormatter): String {
  */
 suspend fun updateBookmarksJson(context: Context, dao: CollectionDAO): Boolean =
     withContext(Dispatchers.IO) {
+        if (LegacyDatabase.isPrimaryJsonWriteBlocked(context)) return@withContext false
         val bookmarks = dao.selectAllBookmarks()
 
         val contentCollection = JsonContentCollection()
@@ -441,6 +443,7 @@ suspend fun updateBookmarksJson(context: Context, dao: CollectionDAO): Boolean =
  */
 suspend fun updateRenamingRulesJson(context: Context, dao: CollectionDAO): Boolean =
     withContext(Dispatchers.IO) {
+        if (LegacyDatabase.isPrimaryJsonWriteBlocked(context)) return@withContext false
         val rules = dao.selectRenamingRules(AttributeType.UNDEFINED, null)
 
         val contentCollection = JsonContentCollection()

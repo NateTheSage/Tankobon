@@ -15,6 +15,8 @@ import me.devsaki.hentoid.R
 import me.devsaki.hentoid.core.READER_CACHE
 import me.devsaki.hentoid.database.CollectionDAO
 import me.devsaki.hentoid.database.ObjectBoxDAO
+import me.devsaki.hentoid.database.LegacyDatabase
+import me.devsaki.hentoid.enums.StorageLocation
 import me.devsaki.hentoid.database.ObjectBoxDAOContainer
 import me.devsaki.hentoid.database.domains.Content
 import me.devsaki.hentoid.database.domains.ImageFile
@@ -184,6 +186,7 @@ class ExternalImportWorker(context: Context, parameters: WorkerParameters) :
                     Log.INFO,
                     "Import books complete - $itemsOK OK; $itemsKO KO; ${itemsOK + itemsKO} final count"
                 )
+                if (!isStopped) LegacyDatabase.onLocationRebuilt(context, StorageLocation.EXTERNAL)
                 eventComplete(
                     STEP_3_BOOKS, itemsOK + itemsKO, itemsOK, itemsKO, null
                 )

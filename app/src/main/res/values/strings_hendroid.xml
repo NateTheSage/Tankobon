@@ -3,4 +3,24 @@
 <resources>
     <string name="hendroid_personal_data_statement2">This build contains no analytics, crash reporting or other tracking libraries. No usage data or crash reports are collected or sent to anyone.</string>
     <string name="hendroid_personal_data_statement3">The app only connects to the sites you browse and to the online services you choose to use in the app.</string>
+    <!-- Library rebuild after the switch from ObjectBox to Room -->
+    <string name="hendroid_rebuild_title">Rebuild your library</string>
+    <string name="hendroid_rebuild_message">Hendroid now uses a new, open-source database. Your books are still in your storage folders, but the library has to be rebuilt from them once.
+
+Your groups, download queue, bookmarks and renaming rules are restored from the backup files in your main folder. Hendroid won\'t overwrite these files until your library is rebuilt.
+
+Folders to rebuild: %1$s
+
+The old database (%2$s) is deleted once every folder has been rebuilt.</string>
+    <string name="hendroid_rebuild_now">Rebuild now</string>
+    <string name="hendroid_rebuild_later">Later</string>
+    <string name="hendroid_rebuild_skip">Don\'t rebuild</string>
+    <string name="hendroid_rebuild_skip_confirm">Start with an empty library? The old database will be deleted and the backup files in your main folder will be overwritten as you use the app.
+
+Your downloaded books stay in your folders: you can still import them later with Settings &gt; Storage &gt; Refresh.</string>
+    <string name="hendroid_rebuild_skip_confirm_ok">Start empty</string>
+    <string name="hendroid_rebuild_location_primary_1">main folder</string>
+    <string name="hendroid_rebuild_location_primary_2">second folder</string>
+    <string name="hendroid_rebuild_location_external">external library</string>
+    <string name="hendroid_rebuild_alert">Your library hasn\'t been rebuilt yet. Tap here to rebuild it.</string>
 </resources>
