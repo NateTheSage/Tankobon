@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.view.View
 import me.devsaki.hentoid.R
 import me.devsaki.hentoid.util.Settings
+import me.devsaki.hentoid.util.PinHelper
 
 class ActivatePinDialogFragment : PinDialogFragment() {
 
@@ -31,7 +32,7 @@ class ActivatePinDialogFragment : PinDialogFragment() {
             }
 
             pin -> {
-                Settings.appLockPin = pin
+                PinHelper.setPin(pin)
                 Settings.lockType = 1
                 dismiss()
                 parent?.onPinActivateSuccess()

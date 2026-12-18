@@ -7,6 +7,9 @@ import android.view.View
 import me.devsaki.hentoid.R
 
 class MissingWebViewActivity : BaseActivity() {
+
+    // Hendroid : can be displayed while the app is locked
+    override val requiresUnlock = false
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_missing_web_view)

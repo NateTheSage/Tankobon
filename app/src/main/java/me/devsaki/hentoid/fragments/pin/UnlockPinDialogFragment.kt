@@ -6,6 +6,8 @@ import android.view.View
 import androidx.fragment.app.FragmentManager
 import me.devsaki.hentoid.R
 import me.devsaki.hentoid.util.Settings
+import me.devsaki.hentoid.util.toast
+import me.devsaki.hentoid.util.PinHelper
 
 class UnlockPinDialogFragment : PinDialogFragment() {
     companion object {
@@ -29,12 +31,22 @@ class UnlockPinDialogFragment : PinDialogFragment() {
     }
 
     override fun onPinAccept(pin: String) {
-        if (Settings.appLockPin == pin) {
-            dismiss()
-            parent?.onUnlockSuccess()
-        } else {
-            vibrate()
-            clearPin()
+        when (val result = PinHelper.check(pin)) {
+            PinHelper.Check.Ok -> {
+                dismiss()
+                parent?.onUnlockSuccess()
+            }
+
+            PinHelper.Check.Wrong -> {
+                vibrate()
+                clearPin()
+            }
+
+            is PinHelper.Check.LockedOut -> {
+                vibrate()
+                clearPin()
+                context?.toast(R.string.hendroid_pin_locked_out, result.remainingSeconds)
+            }
         }
     }
 

@@ -36,6 +36,8 @@ object Settings {
         if (sharedPreferences.contains(Key.APP_LOCK)) {
             if (!appLockPin.isEmpty()) lockType = 1
         }
+        // Hendroid : PIN stored as a hash
+        PinHelper.migrateLegacyPin()
         // Auto rotate switch -> Auto rotate direction (v1.20.6)
         if (sharedPreferences.contains(Key.VIEWER_AUTO_ROTATE_OLD)) {
             val autoRotate = sharedPreferences.getBoolean(Key.VIEWER_AUTO_ROTATE_OLD, false)
@@ -92,12 +94,27 @@ object Settings {
         result.remove(Key.ACHIEVEMENTS)
         result.remove(Key.ACHIEVEMENTS_NB_AI_RESCALE)
         result.remove(Key.BEHOLDER_TIMESTAMP)
+        // Hendroid : never export the app lock nor device-specific state
+        NON_PORTABLE_KEYS.forEach { result.remove(it) }
 
         return result.filterValues { it != null }.mapValues { it.value as Any }
     }
 
+    // Hendroid : settings that must neither be exported nor imported
+    private val NON_PORTABLE_KEYS = setOf(
+        Key.APP_LOCK,
+        Key.LOCK_TYPE,
+        Key.PIN_FAILED_ATTEMPTS,
+        Key.PIN_LAST_FAILURE,
+        Key.PRIMARY_STORAGE_URI,
+        Key.PRIMARY_STORAGE_URI_2,
+        Key.EXTERNAL_LIBRARY_URI,
+        Key.LEGACY_DB_CHECKED,
+        Key.LEGACY_DB_PENDING
+    )
+
     fun importInformation(settings: Map<String, Any?>) {
-        settings.entries.forEach {
+        settings.entries.filterNot { NON_PORTABLE_KEYS.contains(it.key) }.forEach {
             it.value?.let { value ->
                 when (value) {
                     is Int -> {
@@ -226,7 +243,9 @@ object Settings {
 
     // LOCK
     var lockType: Int by IntSettingStr(Key.LOCK_TYPE, 0)
-    var appLockPin: String by StringSetting(Key.APP_LOCK, "")
+    var appLockPin: String by StringSetting(Key.APP_LOCK, "") // Hendroid : hashed, see PinHelper
+    var pinFailedAttempts: Int by IntSetting(Key.PIN_FAILED_ATTEMPTS, 0)
+    var pinLastFailure: Long by LongSetting(Key.PIN_LAST_FAILURE, 0)
     var lockOnAppRestore: Boolean by BoolSetting("pref_lock_on_app_restore", false)
     var lockTimer: Int by IntSettingStr("pref_lock_timer", Value.LOCK_TIMER_30S)
 
@@ -697,8 +716,8 @@ object Settings {
     val maxDbSizeKb: Long by LongSetting("db_max_size", 4L * 1024 * 1024) // 4GB
 
     // Hendroid : rebuild of the library after the switch from ObjectBox to Room (see LegacyDatabase)
-    var legacyDbChecked: Boolean by BoolSetting("hendroid_legacy_db_checked", false)
-    var legacyDbPendingLocations: String by StringSetting("hendroid_legacy_db_pending", "")
+    var legacyDbChecked: Boolean by BoolSetting(Key.LEGACY_DB_CHECKED, false)
+    var legacyDbPendingLocations: String by StringSetting(Key.LEGACY_DB_PENDING, "")
     var colorTheme: Int by IntSettingStr(Key.COLOR_THEME, Value.COLOR_THEME_LIGHT, true)
 
     // Used to execute heavy maintenance tasks just one time
@@ -880,6 +899,10 @@ object Settings {
 
         const val TEXT_SELECT_MENU = "TEXT_SELECT_MENU"
         const val APP_LOCK = "pref_app_lock"
+        const val PIN_FAILED_ATTEMPTS = "hendroid_pin_failed_attempts"
+        const val PIN_LAST_FAILURE = "hendroid_pin_last_failure"
+        const val LEGACY_DB_CHECKED = "hendroid_legacy_db_checked"
+        const val LEGACY_DB_PENDING = "hendroid_legacy_db_pending"
         const val ENDLESS_SCROLL = "pref_endless_scroll"
         const val TOP_FAB = "pref_top_fab"
         const val GROUPING_DISPLAY = "grouping_display"

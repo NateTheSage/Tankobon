@@ -22,6 +22,7 @@ import me.devsaki.hentoid.database.domains.Content
 import me.devsaki.hentoid.enums.Site
 import me.devsaki.hentoid.fragments.pin.UnlockPinDialogFragment
 import me.devsaki.hentoid.util.Settings
+import me.devsaki.hentoid.util.PinHelper
 import me.devsaki.hentoid.util.applyTheme
 import me.devsaki.hentoid.util.pause
 
@@ -33,7 +34,9 @@ class UnlockActivity : AppCompatActivity(), UnlockPinDialogFragment.Parent {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         applyTheme()
-        if (Settings.appLockPin.length != 4) Settings.appLockPin = ""
+        // Hendroid : PIN stored as a hash; a PIN lock without PIN can't be unlocked
+        PinHelper.migrateLegacyPin()
+        if (1 == Settings.lockType && !PinHelper.hasPin()) Settings.lockType = 0
         if (0 == Settings.lockType || isUnlocked()) {
             goToNextActivity()
             return

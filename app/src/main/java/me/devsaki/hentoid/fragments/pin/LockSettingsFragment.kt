@@ -14,6 +14,7 @@ import me.devsaki.hentoid.core.HentoidApp
 import me.devsaki.hentoid.core.startBiometric
 import me.devsaki.hentoid.databinding.FragmentPinSettingsOnBinding
 import me.devsaki.hentoid.util.Settings
+import me.devsaki.hentoid.util.PinHelper
 import me.devsaki.hentoid.util.snack
 
 class LockSettingsFragment : Fragment(), DeactivatePinDialogFragment.Parent,
@@ -107,7 +108,7 @@ class LockSettingsFragment : Fragment(), DeactivatePinDialogFragment.Parent,
     private fun onBiometricsActivateSuccess(result: Boolean) {
         if (result) {
             Settings.lockType = 2
-            Settings.appLockPin = ""
+            PinHelper.clearPin()
         }
         refresh()
     }

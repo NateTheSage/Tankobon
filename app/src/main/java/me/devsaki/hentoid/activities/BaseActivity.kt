@@ -2,9 +2,11 @@ package me.devsaki.hentoid.activities
 
 import android.content.Intent
 import android.graphics.Typeface
+import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.ViewGroup
+import android.view.WindowManager
 import androidx.annotation.LayoutRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -42,6 +44,11 @@ abstract class BaseActivity : AppCompatActivity {
 
     constructor(@LayoutRes contentLayoutId: Int) : super(contentLayoutId)
 
+    /**
+     * Hendroid : false for the few screens that can be displayed while the app is locked
+     */
+    protected open val requiresUnlock = true
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Force a proper restart if app has been killed
@@ -50,6 +57,18 @@ abstract class BaseActivity : AppCompatActivity {
             intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
             application.startActivity(intent)
             this.finish()
+        }
+        // Hendroid : whatever the way this screen has been opened (notification, other app,
+        // restore after the process has been killed...), ask for the PIN first if the app is locked
+        else if (requiresUnlock && isLockNeeded()) {
+            val target = Intent(intent).setClass(this, this::class.java)
+            startActivity(UnlockActivity.wrapIntent(this, target))
+            this.finish()
+        }
+        // Hendroid : hide the app's contents from the recent apps screen
+        if (!Settings.recentVisibility) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
+            else window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
         // Change locale if set manually
         this.convertLocaleToEnglish()
@@ -66,14 +85,7 @@ abstract class BaseActivity : AppCompatActivity {
         // If locked and PIN enabled, display the PIN
         if (!isUnlocked() && lockType > 0 && Settings.lockOnAppRestore) {
             // Evaluate if any set delay has passed; if so, the app gets locked
-            val lockDelaySec = when (Settings.lockTimer) {
-                Settings.Value.LOCK_TIMER_10S -> 10
-                Settings.Value.LOCK_TIMER_30S -> 30
-                Settings.Value.LOCK_TIMER_1M -> 60
-                Settings.Value.LOCK_TIMER_2M -> 120
-                else -> 0
-            }
-            if ((Instant.now().toEpochMilli() - getLockInstant()) / 1000 > lockDelaySec) {
+            if ((Instant.now().toEpochMilli() - getLockInstant()) / 1000 > lockDelaySec()) {
                 val intent = Intent(this, UnlockActivity::class.java)
                 startActivity(intent)
             } else {
@@ -81,6 +93,30 @@ abstract class BaseActivity : AppCompatActivity {
             }
         }
         super.onRestart()
+    }
+
+    private fun lockDelaySec() = when (Settings.lockTimer) {
+        Settings.Value.LOCK_TIMER_10S -> 10
+        Settings.Value.LOCK_TIMER_30S -> 30
+        Settings.Value.LOCK_TIMER_1M -> 60
+        Settings.Value.LOCK_TIMER_2M -> 120
+        else -> 0
+    }
+
+    /**
+     * True if the app is locked and the user has to unlock it before seeing this screen
+     */
+    private fun isLockNeeded(): Boolean {
+        if (lockType == 0 || isUnlocked()) return false
+        // Back to the app within the delay set by the user
+        val lockInstant = getLockInstant()
+        if (lockInstant > 0 && Settings.lockOnAppRestore
+            && (Instant.now().toEpochMilli() - lockInstant) / 1000 <= lockDelaySec()
+        ) {
+            setUnlocked(true)
+            return false
+        }
+        return true
     }
 
     @Subscribe(threadMode = ThreadMode.MAIN_ORDERED)

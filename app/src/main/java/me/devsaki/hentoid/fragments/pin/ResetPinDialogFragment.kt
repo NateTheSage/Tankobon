@@ -5,6 +5,8 @@ import android.os.Bundle
 import android.view.View
 import me.devsaki.hentoid.R
 import me.devsaki.hentoid.util.Settings
+import me.devsaki.hentoid.util.toast
+import me.devsaki.hentoid.util.PinHelper
 import java.security.InvalidParameterException
 
 class ResetPinDialogFragment : PinDialogFragment() {
@@ -34,11 +36,18 @@ class ResetPinDialogFragment : PinDialogFragment() {
     }
 
     private fun step0(pin: String) {
-        if (Settings.appLockPin == pin) {
-            step = 1
-            setHeaderText(R.string.pin_new)
-        } else {
-            vibrate()
+        when (val result = PinHelper.check(pin)) {
+            PinHelper.Check.Ok -> {
+                step = 1
+                setHeaderText(R.string.pin_new)
+            }
+
+            PinHelper.Check.Wrong -> vibrate()
+
+            is PinHelper.Check.LockedOut -> {
+                vibrate()
+                context?.toast(R.string.hendroid_pin_locked_out, result.remainingSeconds)
+            }
         }
         clearPin()
     }
@@ -52,7 +61,7 @@ class ResetPinDialogFragment : PinDialogFragment() {
 
     private fun step2(pin: String) {
         if (proposedPin == pin) {
-            Settings.appLockPin = pin
+            PinHelper.setPin(pin)
             dismiss()
             parent?.onPinResetSuccess()
         } else {

@@ -26,4 +26,6 @@ Your downloaded books stay in your folders: you can still import them later with
     <!-- Browser confirmations -->
     <string name="hendroid_confirm_torrent">This page wants to download a torrent file from %1$s and open it in another app. Continue?</string>
     <string name="hendroid_confirm_archive_download">This page wants to download an archive from %1$s. Download it?</string>
+    <!-- App lock -->
+    <string name="hendroid_pin_locked_out">Too many wrong PINs. Try again in %1$d s.</string>
 </resources>

@@ -21,6 +21,9 @@ import kotlin.math.roundToInt
  * Nothing but a splash/activity selection should be defined here.
  */
 class SplashActivity : BaseActivity() {
+
+    // Hendroid : can be displayed while the app is locked
+    override val requiresUnlock = false
     private lateinit var mainPb: ProgressBar
     private lateinit var secondaryPb: ProgressBar
 
