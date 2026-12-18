@@ -1,9 +1,10 @@
 package me.devsaki.hentoid.util.network
 
-import android.net.Uri
+import android.annotation.SuppressLint
 import android.os.Handler
 import android.os.Looper
 import android.webkit.WebView
+import androidx.core.net.toUri
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import org.json.JSONArray
@@ -57,7 +58,7 @@ object JsBridge {
      */
     fun siteDomains(siteUrl: String, domains: Collection<String>): Set<String> {
         val result = domains.toMutableSet()
-        Uri.parse(siteUrl).host?.let { result.add(it) }
+        siteUrl.toUri().host?.let { result.add(it) }
         return result
     }
 
@@ -67,6 +68,8 @@ object JsBridge {
      * Must be called before the page that uses it starts loading.
      * @return False if the bridge couldn't be set (no origin, or WebView too old)
      */
+    // WEB_MESSAGE_LISTENER is checked first thing; lint doesn't see an early return as a check
+    @SuppressLint("RequiresFeature")
     fun add(
         webView: WebView,
         name: String,
@@ -77,7 +80,7 @@ object JsBridge {
             Timber.w("JsBridge $name : no origin; not set")
             return false
         }
-        if (!isSupported) {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             Timber.w("JsBridge $name : WebView doesn't support message listeners; not set")
             return false
         }
