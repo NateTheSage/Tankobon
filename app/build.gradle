@@ -187,7 +187,8 @@ dependencies {
     implementation 'io.github.awxkee:avif-coder-coil:2.2.1'
 
     // JPEGLI encoder
-    implementation 'com.github.awxkee:jpegli-coder:1.0.2'
+    // Hendroid : built from source in app/jpegli-coder (upstream is only on JitPack, with prebuilt jpegli)
+    implementation project(path: ':app:jpegli-coder')
 
     // Animated pics that Coil doesn't support (APNG, animated AVIF) -> https://github.com/penfeizhou/APNG4Android
     // + frame streaming

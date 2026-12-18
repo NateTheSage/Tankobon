@@ -1,0 +1,56 @@
+// Hendroid : jpegli-coder 1.0.2 (github.com/awxkee/jpegli-coder, Apache-2.0 / BSD-3-Clause,
+// tag 1.0.2 = 2ad97f45cc4349c576a0f384d29788813c39ec76), built from source. Upstream is only on
+// JitPack, and links prebuilt libjpegli-static.a files; here jpegli, Highway and libjpeg-turbo's
+// headers come from pinned git submodules. See README.md in this folder.
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+apply plugin: 'com.android.library'
+
+kotlin {
+    compilerOptions {
+        jvmTarget = JvmTarget.JVM_17
+    }
+}
+
+android {
+    namespace = 'io.github.awxkee.jpegli.coder'
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
+    ndkVersion = '28.2.13676358'
+    compileOptions {
+        targetCompatibility JavaVersion.VERSION_17
+        sourceCompatibility JavaVersion.VERSION_17
+    }
+    defaultConfig {
+        minSdkVersion 26
+        consumerProguardFiles 'consumer-rules.pro'
+        externalNativeBuild {
+            cmake {
+                cppFlags '-std=c++17'
+            }
+        }
+        ndk {
+            abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+    externalNativeBuild {
+        cmake {
+            path 'src/main/cpp/CMakeLists.txt'
+            version '3.31.6'
+        }
+    }
+    lint {
+        targetSdk 37
+        abortOnError false
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core-ktx:1.19.0'
+}

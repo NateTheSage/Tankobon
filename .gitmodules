@@ -1,0 +1,9 @@
+[submodule "app/jpegli-coder/src/main/cpp/third_party/jpegli"]
+	path = app/jpegli-coder/src/main/cpp/third_party/jpegli
+	url = https://github.com/google/jpegli.git
+[submodule "app/jpegli-coder/src/main/cpp/third_party/highway"]
+	path = app/jpegli-coder/src/main/cpp/third_party/highway
+	url = https://github.com/google/highway.git
+[submodule "app/jpegli-coder/src/main/cpp/third_party/libjpeg-turbo"]
+	path = app/jpegli-coder/src/main/cpp/third_party/libjpeg-turbo
+	url = https://github.com/libjpeg-turbo/libjpeg-turbo.git
