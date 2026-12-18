@@ -186,9 +186,6 @@ class NavigationDrawerFragment : Fragment(R.layout.fragment_navigation_drawer),
 
             updateAppBtn = header.requireById(R.id.update_btn)
         }
-        updateAppBtn?.setOnClickListener {
-            UpdateDialogFragment.invoke(requireActivity())
-        }
         if (!EventBus.getDefault().isRegistered(this)) EventBus.getDefault().register(this)
     }
 

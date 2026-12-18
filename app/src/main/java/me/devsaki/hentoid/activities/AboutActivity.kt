@@ -14,7 +14,6 @@ import me.devsaki.hentoid.R
 import me.devsaki.hentoid.databinding.ActivityAboutBinding
 import me.devsaki.hentoid.fragments.about.AboutFragment
 import me.devsaki.hentoid.fragments.about.AchievementsFragment
-import me.devsaki.hentoid.fragments.about.ChangelogFragment
 import me.devsaki.hentoid.util.AchievementsManager
 import me.devsaki.hentoid.util.getThemedColor
 import me.devsaki.hentoid.widget.ScrollPositionListener
@@ -72,10 +71,6 @@ class AboutActivity : BaseActivity() {
                 .withLicenseShown(true).withSearchEnabled(true)
                 .withUiListener(libsUIListener).supportFragment()
         )
-    }
-
-    fun showChangelog() {
-        showFragment(ChangelogFragment())
     }
 
     fun showAchievements() {

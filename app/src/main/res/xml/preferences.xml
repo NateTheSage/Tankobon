@@ -1078,28 +1078,6 @@
 
     </PreferenceScreen>
 
-    <PreferenceScreen
-        android:icon="@drawable/ic_action_refresh"
-        android:key="updates"
-        android:title="@string/pref_screen_updates">
-        <PreferenceCategory
-            android:title="@string/pref_screen_updates"
-            app:iconSpaceReserved="false">
-            <Preference
-                android:key="pref_check_updates_manual"
-                android:summary="@string/pref_check_updates_manual_summary"
-                android:title="@string/pref_check_updates_manual_title"
-                app:iconSpaceReserved="false" />
-            <CheckBoxPreference
-                android:defaultValue="@string/pref_check_updates_default"
-                android:key="pref_check_updates"
-                android:summaryOff="@string/pref_check_updates_summary_off"
-                android:summaryOn="@string/pref_check_updates_summary_on"
-                android:title="@string/pref_check_updates_title"
-                app:iconSpaceReserved="false" />
-        </PreferenceCategory>
-    </PreferenceScreen>
-
     <CheckBoxPreference
         android:defaultValue="@string/pref_app_preview_default"
         android:key="pref_app_preview"

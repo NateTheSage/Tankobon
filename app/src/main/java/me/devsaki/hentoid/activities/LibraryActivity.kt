@@ -63,7 +63,6 @@ import me.devsaki.hentoid.fragments.library.LibraryExportDialogFragment
 import me.devsaki.hentoid.fragments.library.LibraryFoldersFragment
 import me.devsaki.hentoid.fragments.library.LibraryGroupsFragment
 import me.devsaki.hentoid.fragments.library.LibraryLrrFragment
-import me.devsaki.hentoid.fragments.library.UpdateSuccessDialogFragment.Companion.invoke
 import me.devsaki.hentoid.ui.invokeInputDialog
 import me.devsaki.hentoid.util.AchievementsManager
 import me.devsaki.hentoid.util.Debouncer
@@ -350,8 +349,7 @@ class LibraryActivity : BaseActivity(), LibraryExportDialogFragment.Parent {
     @Subscribe(sticky = true, threadMode = ThreadMode.MAIN)
     fun onAppUpdated(event: AppUpdatedEvent) {
         EventBus.getDefault().removeStickyEvent(event)
-        // Display the "update success" dialog when an update is detected on a release version
-        if (!BuildConfig.DEBUG) invoke(this)
+        // Hendroid : no "update success" dialog; it fetched release notes online
     }
 
     override fun onDestroy() {

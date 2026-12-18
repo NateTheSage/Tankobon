@@ -40,7 +40,6 @@ android {
         buildConfigField "boolean", "INCLUDE_OBJECTBOX_BROWSER", includeObjectBoxBrowser
         buildConfigField "boolean", "INCLUDE_LEAK_CANARY", includeLeakCanary
 
-        buildConfigField 'String', 'BERG_API_URL', '"https://codeberg.org/api/v1/repos/VioletKnight/Hentoid/"'
 
         // Only include complete translations
         resourceConfigurations += ['en', 'ru', 'it', 'uk', 'hu', 'ko', 'ja', 'es', 'sv', 'in']
@@ -56,7 +55,6 @@ android {
 
             def fileChunkAuthority = "me.violet.chunk-DEBUG"
 
-            buildConfigField 'String', 'UPDATE_URL', '"https://codeberg.org/VioletKnight/Hentoid/raw/branch/dev/app/"'
             buildConfigField "String", "FILECHUNK_AUTHORITY", '"'+fileChunkAuthority+'"'
 
             manifestPlaceholders = [
@@ -74,7 +72,6 @@ android {
 
             def fileChunkAuthority = "me.violet.chunk"
 
-            buildConfigField 'String', 'UPDATE_URL', '"https://codeberg.org/VioletKnight/Hentoid/raw/branch/master/app/"'
             buildConfigField "String", "FILECHUNK_AUTHORITY", '"'+fileChunkAuthority+'"'
 
             manifestPlaceholders = [

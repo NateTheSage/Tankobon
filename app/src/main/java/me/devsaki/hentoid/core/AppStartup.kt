@@ -50,7 +50,6 @@ import me.devsaki.hentoid.util.initResources
 import me.devsaki.hentoid.util.jsonToObject
 import me.devsaki.hentoid.util.updateBookmarksJson
 import me.devsaki.hentoid.workers.StartupWorker
-import me.devsaki.hentoid.workers.UpdateCheckWorker
 import org.conscrypt.Conscrypt
 import org.greenrobot.eventbus.EventBus
 import timber.log.Timber
@@ -137,7 +136,6 @@ object AppStartup {
         return listOf(
             this::initStorageCaches,
             this::initHelperResources,
-            this::searchForUpdates,
             this::createBookmarksJson,
             this::createHardwareReceivers,
             this::activateTextIntent,
@@ -181,7 +179,6 @@ object AppStartup {
             Timber.i("Init notifications : start")
             // Init notification channels
             me.devsaki.hentoid.notification.startup.init(context)
-            me.devsaki.hentoid.notification.appUpdate.init(context)
             me.devsaki.hentoid.notification.download.init(context)
             me.devsaki.hentoid.notification.userAction.init(context)
             me.devsaki.hentoid.notification.delete.init(context)
@@ -218,21 +215,6 @@ object AppStartup {
                 Settings.lastKnownAppVersionCode = BuildConfig.VERSION_CODE
             }
             Timber.i("Process app update : done")
-        }
-
-    private suspend fun searchForUpdates(context: Context, emitter: (Float) -> Unit) =
-        withContext(Dispatchers.Default) {
-            Timber.i("Run app update : start")
-            if (Settings.isAutomaticUpdateEnabled) {
-                Timber.i("Run app update : auto-check is enabled")
-                val workManager = WorkManager.getInstance(context)
-                workManager.enqueueUniqueWork(
-                    R.id.update_check_service.toString(),
-                    ExistingWorkPolicy.KEEP,
-                    OneTimeWorkRequestBuilder<UpdateCheckWorker>().build()
-                )
-            }
-            Timber.i("Run app update : done")
         }
 
     // Creates the JSON file for bookmarks if it doesn't exist

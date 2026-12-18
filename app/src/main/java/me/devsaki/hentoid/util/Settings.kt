@@ -689,7 +689,6 @@ object Settings {
     // Used to detect when LibraryActivity opens for the first time to force-open navigation drawer
     var isFirstRunProcessComplete: Boolean by BoolSetting(Key.WELCOME_DONE, false)
     var lastKnownAppVersionCode: Int by IntSettingStr(Key.LAST_KNOWN_APP_VERSION_CODE, 0)
-    val isAutomaticUpdateEnabled: Boolean by BoolSetting("pref_check_updates", true)
     var isBrowserMode: Boolean by BoolSetting(Key.BROWSER_MODE, false)
     val isForceEnglishLocale: Boolean by BoolSetting(Key.FORCE_ENGLISH, false)
     var isTextMenuOn: Boolean by BoolSetting(Key.TEXT_SELECT_MENU, false)

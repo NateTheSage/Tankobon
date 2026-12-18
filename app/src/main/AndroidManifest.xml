@@ -8,10 +8,6 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- Required to install update packages when targeting API 25 or higher -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- Required to install update packages when targeting API 29 or higher -->
-    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <!-- Required to fire notifications when targeting API 33 or higher -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Required to run Workers calling setForegroundAsync -->
@@ -739,7 +735,6 @@
 
         <receiver android:name=".receiver.MergeNotificationCancelReceiver" />
 
-        <receiver android:name=".receiver.AppUpdateDownloadReceiver" />
 
         <receiver android:name=".receiver.UpdateNotificationStopReceiver" />
 

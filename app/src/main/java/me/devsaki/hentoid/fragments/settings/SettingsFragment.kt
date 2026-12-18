@@ -44,8 +44,6 @@ import me.devsaki.hentoid.core.withArguments
 import me.devsaki.hentoid.enums.Site
 import me.devsaki.hentoid.enums.Theme
 import me.devsaki.hentoid.events.DownloadCommandEvent
-import me.devsaki.hentoid.retrofit.BergServer
-import me.devsaki.hentoid.retrofit.BergUpdateServer
 import me.devsaki.hentoid.retrofit.JikanServer
 import me.devsaki.hentoid.retrofit.sources.DeviantArtServer
 import me.devsaki.hentoid.retrofit.sources.EHentaiServer
@@ -64,14 +62,11 @@ import me.devsaki.hentoid.util.file.getFullPathFromUri
 import me.devsaki.hentoid.util.network.OkHttpClientManager
 import me.devsaki.hentoid.viewmodels.SettingsViewModel
 import me.devsaki.hentoid.viewmodels.ViewModelFactory
-import me.devsaki.hentoid.workers.UpdateCheckWorker
-import me.devsaki.hentoid.workers.UpdateDownloadWorker
 import org.greenrobot.eventbus.EventBus
 import timber.log.Timber
 
 
 // Value of key elements on the preferences tree
-private const val CHECK_UPDATE_MANUAL = "pref_check_updates_manual"
 private const val DRAWER_SOURCES = "pref_drawer_sources"
 private const val SOURCE_SPECIFICS = "pref_source_specifics"
 private const val EXTERNAL_LIBRARY = "pref_external_library"
@@ -240,11 +235,6 @@ class SettingsFragment : PreferenceFragmentCompat(),
                 true
             }
 
-            CHECK_UPDATE_MANUAL -> {
-                onCheckUpdatePrefClick()
-                true
-            }
-
             Settings.Key.DL_SPEED_CAP -> {
                 DownloadSpeedLimiter.setSpeedLimitKbps(Settings.dlSpeedCap)
                 true
@@ -315,18 +305,6 @@ class SettingsFragment : PreferenceFragmentCompat(),
         navigateToScreen(parentFragmentManager, preferenceScreen.key)
     }
 
-    private fun onCheckUpdatePrefClick() {
-        if (!UpdateDownloadWorker.isRunning(requireContext())) {
-            val workManager = WorkManager.getInstance(requireContext())
-            workManager.enqueueUniqueWork(
-                R.id.update_check_service.toString(),
-                ExistingWorkPolicy.KEEP,
-                OneTimeWorkRequestBuilder<UpdateCheckWorker>().build()
-            )
-            // Toasts are handled at Activity level
-        }
-    }
-
     private fun onExternalFolderChanged() {
         val storageFolderPref: Preference? =
             findPreference(EXTERNAL_LIBRARY) as Preference?
@@ -367,14 +345,12 @@ class SettingsFragment : PreferenceFragmentCompat(),
             DownloadCommandEvent(DownloadCommandEvent.Type.EV_RESET_REQUEST_QUEUE)
         )
         // Reset all retrofit clients
-        BergServer.init()
         EHentaiServer.init()
         LusciousServer.init()
         PixivServer.init()
         DeviantArtServer.init()
         KemonoServer.init()
         JikanServer.init()
-        BergUpdateServer.init()
         PawServer.init()
         HiperdexServer.init()
         LrrServer.init()

@@ -27,8 +27,6 @@ import me.devsaki.hentoid.util.getFixedContext
 import me.devsaki.hentoid.util.network.WebkitPackageHelper
 import me.devsaki.hentoid.util.toast
 import me.devsaki.hentoid.views.NestedScrollWebView
-import me.devsaki.hentoid.workers.UpdateDownloadWorker
-import me.devsaki.hentoid.workers.data.UpdateDownloadData
 import org.greenrobot.eventbus.EventBus
 import timber.log.Timber
 import java.util.Locale

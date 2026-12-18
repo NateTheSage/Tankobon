@@ -75,7 +75,7 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
                 R.string.about_api, Build.VERSION.SDK_INT
             )
 
-            changelogButton.setOnClickListener { activity.get()?.showChangelog() }
+            changelogButton.visibility = View.GONE // Hendroid : changelog was fetched online
             licensesButton.setOnClickListener { activity.get()?.showLicences() }
             achievementsButton.setOnClickListener { activity.get()?.showAchievements() }
         }
