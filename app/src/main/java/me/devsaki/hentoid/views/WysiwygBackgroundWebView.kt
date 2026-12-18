@@ -6,7 +6,6 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.net.Uri
 import android.webkit.CookieManager
-import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.core.graphics.createBitmap
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +20,8 @@ import me.devsaki.hentoid.util.file.getOutputStream
 import me.devsaki.hentoid.util.getRandomInt
 import me.devsaki.hentoid.util.image.MIME_IMAGE_PNG
 import me.devsaki.hentoid.util.image.transcodeTo
+import me.devsaki.hentoid.util.network.JsBridge
+import me.devsaki.hentoid.util.network.str
 import me.devsaki.hentoid.util.pause
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
@@ -55,15 +56,23 @@ class WysiwygBackgroundWebView(
         if (BuildConfig.DEBUG) setWebContentsDebuggingEnabled(true)
         webViewClient = client
 
-        addJavascriptInterface(
-            JsContentInterface { result = WysiwigResult(it) },
-            interfaceName
-        )
+        // Hendroid : bridges only the site's own pages can reach (see JsBridge)
+        val origins = client.bridgeOrigins
+        val contentInterface = JsContentInterface { result = WysiwigResult(it) }
+        JsBridge.add(this, interfaceName, origins) { method, args ->
+            if (FUNCTION_NAME == method) contentInterface.ha(args.str(0), args.str(1))
+            null
+        }
 
         if (isScreencap) {
             downloadFolderUri?.let {
                 enableSlowWholeDocumentDraw()
-                addJavascriptInterface(ScreencapInterface(it), "screencap")
+                val screencapInterface = ScreencapInterface(it)
+                JsBridge.add(this, "screencap", origins) { method, args ->
+                    if ("onLoaded" == method)
+                        screencapInterface.onLoaded(args.optInt(0), args.optInt(1))
+                    null
+                }
             }
         }
     }
@@ -75,8 +84,6 @@ class WysiwygBackgroundWebView(
     }
 
     inner class JsContentInterface(private val handler: Consumer<Document>) {
-        @JavascriptInterface
-        @Suppress("unused")
         fun ha(url: String, html: String) {
             synchronized(isLoaded) {
                 if (isLoaded.get()) return
@@ -88,8 +95,6 @@ class WysiwygBackgroundWebView(
     }
 
     inner class ScreencapInterface(private val downloadFolderUri: Uri) {
-        @JavascriptInterface
-        @Suppress("unused")
         fun onLoaded(width: Int, height: Int) {
             synchronized(isLoaded) {
                 if (isLoaded.get()) return

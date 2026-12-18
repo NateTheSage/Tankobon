@@ -18,7 +18,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.CookieManager
-import android.webkit.JavascriptInterface
 import android.webkit.WebBackForwardList
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -119,11 +118,13 @@ import me.devsaki.hentoid.util.isInLibrary
 import me.devsaki.hentoid.util.isInQueue
 import me.devsaki.hentoid.util.network.HEADER_COOKIE_KEY
 import me.devsaki.hentoid.util.network.HEADER_REFERER_KEY
+import me.devsaki.hentoid.util.network.JsBridge
 import me.devsaki.hentoid.util.network.WebkitPackageHelper
 import me.devsaki.hentoid.util.network.fixUrl
 import me.devsaki.hentoid.util.network.getCookies
 import me.devsaki.hentoid.util.network.getOnlineResourceFast
 import me.devsaki.hentoid.util.network.simplifyUrl
+import me.devsaki.hentoid.util.network.str
 import me.devsaki.hentoid.util.network.webkitRequestHeadersToOkHttpHeaders
 import me.devsaki.hentoid.util.openReader
 import me.devsaki.hentoid.util.parseDownloadParams
@@ -729,11 +730,36 @@ abstract class BaseBrowserActivity : BaseActivity(), CustomWebViewClient.Browser
         webSettings.useWideViewPort = true
         webSettings.javaScriptEnabled = true
         webSettings.loadWithOverviewMode = true
-        fetchHandler?.let { webView.addJavascriptInterface(FetchHandler(it), "fetchHandler") }
-        fetchResponseHandler?.let {
-            webView.addJavascriptInterface(FetchResponseHandler(it), "fetchResponseHandler")
+        // Hendroid : bridges only the site's own pages can reach (see JsBridge)
+        val origins = webClient.bridgeOrigins
+        fetchHandler?.let { handler ->
+            // Answers once recorded, so that the page sends the request after that
+            JsBridge.add(webView, "fetchHandler", origins) { method, args ->
+                if ("onFetchCall" == method) {
+                    Timber.d("fetch Begin ${args.str(0)} : ${args.str(1)}")
+                    handler.invoke(args.str(0), args.str(1))
+                }
+                true
+            }
         }
-        xhrHandler?.let { webView.addJavascriptInterface(XhrHandler(it), "xhrHandler") }
+        fetchResponseHandler?.let { handler ->
+            JsBridge.add(webView, "fetchResponseHandler", origins) { method, args ->
+                if ("onCall" == method) {
+                    Timber.d("fetch response ${args.str(0)} ${args.str(1)}")
+                    handler.invoke(args.str(0), args.str(2))
+                }
+                null
+            }
+        }
+        xhrHandler?.let { handler ->
+            JsBridge.add(webView, "xhrHandler", origins) { method, args ->
+                if ("onXhrCall" == method) {
+                    Timber.d("XHR Begin %s : %s", args.str(1), args.str(2))
+                    handler.invoke(args.str(1), args.str(2))
+                }
+                true
+            }
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             webSettings.isAlgorithmicDarkeningAllowed =
                 (!Settings.isBrowserForceLightMode && Settings.colorTheme != Settings.Value.COLOR_THEME_LIGHT)
@@ -2116,38 +2142,6 @@ abstract class BaseBrowserActivity : BaseActivity(), CustomWebViewClient.Browser
                 Settings.isRangeDownloadOn(getStartSite()) && ActionMode.DOWNLOAD == actionButtonMode
         }
         if (reload && !webClient.isLoading()) webView.reload()
-    }
-
-    // References :
-    // https://stackoverflow.com/a/64961272/8374722
-    // https://stackoverflow.com/questions/3941969/android-intercept-ajax-call-from-webview/5742194
-    class FetchHandler(private val handler: BiConsumer<String, String>) {
-        @JavascriptInterface
-        @Suppress("unused")
-        fun onFetchCall(url: String, body: String?) {
-            Timber.d("fetch Begin $url : $body")
-            handler.invoke(url, body ?: "")
-        }
-    }
-
-    class FetchResponseHandler(private val handler: BiConsumer<String, String>) {
-        @JavascriptInterface
-        @Suppress("unused")
-        fun onCall(url: String, body: String, responseBody: String) {
-            Timber.d("fetch response $url $body")
-            handler.invoke(url, responseBody)
-        }
-    }
-
-    // References :
-    // https://medium.com/@madmuc/intercept-all-network-traffic-in-webkit-on-android-9c56c9262c85
-    class XhrHandler(private val handler: BiConsumer<String, String>) {
-        @JavascriptInterface
-        @Suppress("unused", "UNUSED_PARAMETER")
-        fun onXhrCall(method: String, url: String, body: String?) {
-            Timber.d("XHR Begin %s : %s", url, body)
-            handler.invoke(url, body ?: "")
-        }
     }
 
     companion object {

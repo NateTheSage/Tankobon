@@ -1,3 +1,4 @@
+/* Hendroid : the app's bridges are message channels (JsBridge), only present on the site's own pages */
 (() => {
     let oldPushState = history.pushState;
     history.pushState = function pushState() {
@@ -55,7 +56,7 @@ function eval() {
                     if ("IMG" == element.nodeName) {
                         console.info("resolve OK IMG");
                         found = true;
-                        $interface.$fun(document.URL, document.querySelector("html").innerHTML);
+                        $interface.postMessage(JSON.stringify({ m: "$fun", a: [document.URL, document.querySelector("html").innerHTML] }));
                     } else {
                         var canvas = element.querySelector("canvas");
                         if (canvas != null) {
@@ -64,12 +65,12 @@ function eval() {
 
                             if ($force_page) {
                                 console.info("force page");
-                                $interface.$fun(document.URL, document.querySelector("html").innerHTML);
+                                $interface.postMessage(JSON.stringify({ m: "$fun", a: [document.URL, document.querySelector("html").innerHTML] }));
                             } else {
                                 cleanHead();
                                 /* Delay for redrawing page */
                                 setTimeout(() => {
-                                    screencap.onLoaded(canvas.width, canvas.height);
+                                    screencap.postMessage(JSON.stringify({ m: "onLoaded", a: [canvas.width, canvas.height] }));
                                 }, 500);
                             }
                         }

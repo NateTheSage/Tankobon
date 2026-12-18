@@ -50,6 +50,7 @@ import me.devsaki.hentoid.util.image.bitmapToWebp
 import me.devsaki.hentoid.util.image.getBitmapFromVectorDrawable
 import me.devsaki.hentoid.util.image.tintBitmap
 import me.devsaki.hentoid.util.isPresentAsWord
+import me.devsaki.hentoid.util.network.JsBridge
 import me.devsaki.hentoid.util.network.HEADER_CONTENT_TYPE
 import me.devsaki.hentoid.util.network.HEADER_COOKIE_KEY
 import me.devsaki.hentoid.util.network.HEADER_REFERER_KEY
@@ -129,6 +130,24 @@ open class CustomWebViewClient : WebViewClient {
 
     // Domain name for which link navigation is restricted
     private val restrictedDomainNames: MutableList<String> = ArrayList()
+
+    private val extraBridgeDomains: MutableSet<String> = HashSet()
+
+    /**
+     * Hendroid : origins allowed to reach the app's JavaScript bridges (see JsBridge)
+     */
+    val bridgeOrigins: Set<String>
+        get() = JsBridge.originRules(
+            JsBridge.siteDomains(site.url, restrictedDomainNames + extraBridgeDomains)
+        )
+
+    /**
+     * Hendroid : also let pages of the given domains reach the app's JavaScript bridges,
+     * without restricting navigation to them (see restrictTo)
+     */
+    fun allowBridgeFrom(vararg domains: String) {
+        extraBridgeDomains.addAll(domains)
+    }
 
     // Loading state of the current webpage (used for the refresh/stop feature)
     private val isPageLoading = AtomicBoolean(false)

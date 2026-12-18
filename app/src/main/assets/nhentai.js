@@ -1,3 +1,23 @@
+/* Hendroid : the app's bridges are message channels (JsBridge), only present on the site's own pages */
+function bridgeAsk(bridgeName, method, args) {
+    return new Promise((resolve) => {
+        const bridge = window[bridgeName];
+        if (typeof (bridge) == 'undefined') { resolve(null); return; }
+        const id = Math.random().toString(36).slice(2);
+        const timer = setTimeout(() => { bridge.removeEventListener('message', onReply); resolve(null); }, 2000);
+        const onReply = (e) => {
+            let reply;
+            try { reply = JSON.parse(e.data); } catch (err) { return; }
+            if (reply.id !== id) return;
+            clearTimeout(timer);
+            bridge.removeEventListener('message', onReply);
+            resolve(reply.r);
+        };
+        bridge.addEventListener('message', onReply);
+        bridge.postMessage(JSON.stringify({ m: method, a: args, id: id }));
+    });
+}
+
 (() => {
     let oldPushState = history.pushState;
     history.pushState = function pushState() {
@@ -58,7 +78,10 @@ function markBooks() {
 
 function markBook(markTarget) {
     var targetBookId = markTarget.getAttribute("href").replace("/g", '');
-    var result = nhJsInterface.isMarkable(targetBookId);
+    bridgeAsk("nhJsInterface", "isMarkable", [targetBookId]).then((result) => applyMark(markTarget, result));
+}
+
+function applyMark(markTarget, result) {
     if (result == 1) {
         markTarget.classList.add('watermarked');
     } else if (result == 2) {

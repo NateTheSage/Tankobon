@@ -1,7 +1,6 @@
 package me.devsaki.hentoid.activities.sources
 
 import android.net.Uri
-import android.webkit.JavascriptInterface
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
@@ -11,7 +10,9 @@ import me.devsaki.hentoid.database.domains.Content
 import me.devsaki.hentoid.enums.Site
 import me.devsaki.hentoid.json.sources.nhentai.NHentaiContentMetadata
 import me.devsaki.hentoid.util.isNumeric
+import me.devsaki.hentoid.util.network.JsBridge
 import me.devsaki.hentoid.util.network.parseParameters
+import me.devsaki.hentoid.util.network.str
 import timber.log.Timber
 import java.io.IOException
 
@@ -58,7 +59,10 @@ class NhentaiActivity : BaseBrowserActivity() {
         fetchResponseHandler = { url, body -> client.onData(url, body) }
 
         client.setJsStartupScripts("nhentai.js")
-        webView.addJavascriptInterface(NhJsInterface(), "nhJsInterface")
+        // Hendroid : only reachable from the site's own pages
+        JsBridge.add(webView, "nhJsInterface", client.bridgeOrigins) { method, args ->
+            if ("isMarkable" == method) isMarkable(args.str(0)) else null
+        }
 
         return client
     }
@@ -110,17 +114,13 @@ class NhentaiActivity : BaseBrowserActivity() {
         }
     }
 
-    inner class NhJsInterface {
-        @JavascriptInterface
-        @Suppress("unused")
-        fun isMarkable(bookId: String): Int {
-            val downloadedBooks: List<String> = allSiteUrls
-            val mergedBooks: List<String> = allMergedBooksUrls
-            val queuedBooks: List<String> = allQueuedBooksUrls
-            return if (downloadedBooks.contains(bookId)) 1
-            else if (mergedBooks.contains(bookId)) 2
-            else if (queuedBooks.contains(bookId)) 3
-            else 0
-        }
+    private fun isMarkable(bookId: String): Int {
+        val downloadedBooks: List<String> = allSiteUrls
+        val mergedBooks: List<String> = allMergedBooksUrls
+        val queuedBooks: List<String> = allQueuedBooksUrls
+        return if (downloadedBooks.contains(bookId)) 1
+        else if (mergedBooks.contains(bookId)) 2
+        else if (queuedBooks.contains(bookId)) 3
+        else 0
     }
 }

@@ -2,7 +2,6 @@ package me.devsaki.hentoid.activities.sources
 
 import android.os.Handler
 import android.os.Looper
-import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -14,8 +13,10 @@ import me.devsaki.hentoid.BuildConfig
 import me.devsaki.hentoid.enums.Site
 import me.devsaki.hentoid.parsers.content.ContentParser
 import me.devsaki.hentoid.parsers.content.PixivContent
+import me.devsaki.hentoid.util.network.JsBridge
 import me.devsaki.hentoid.util.network.getOnlineResourceFast
 import me.devsaki.hentoid.util.network.okHttpResponseToWebkitResponse
+import me.devsaki.hentoid.util.network.str
 import me.devsaki.hentoid.util.network.webkitRequestHeadersToOkHttpHeaders
 import timber.log.Timber
 import java.io.IOException
@@ -51,7 +52,14 @@ class PixivActivity : BaseBrowserActivity() {
         client.adBlocker.addToUrlBlacklist(*BLOCKED_CONTENT)
         client.adBlocker.addToJsUrlWhitelist(*JS_WHITELIST)
         client.setJsStartupScripts("pixiv.js")
-        webView.addJavascriptInterface(PixivJsInterface(), "pixivJsInterface")
+        // Hendroid : only reachable from the site's own pages
+        JsBridge.add(webView, "pixivJsInterface", client.bridgeOrigins) { method, args ->
+            when (method) {
+                "isMarkable" -> isMarkable(args.str(0))
+                "getPixivCustomCss" -> customCss
+                else -> null
+            }
+        }
         return client
     }
 
@@ -151,18 +159,9 @@ class PixivActivity : BaseBrowserActivity() {
         }
     }
 
-    inner class PixivJsInterface {
-        @get:Suppress("unused")
-        @get:JavascriptInterface
-        val pixivCustomCss: String
-            get() = customCss
-
-        @JavascriptInterface
-        @Suppress("unused")
-        fun isMarkable(bookId: String): Int {
-            val downloadedBooks: List<String> = allSiteUrls
-            val mergedBooks: List<String> = allMergedBooksUrls
-            return if (downloadedBooks.contains(bookId)) 1 else if (mergedBooks.contains(bookId)) 2 else 0
-        }
+    private fun isMarkable(bookId: String): Int {
+        val downloadedBooks: List<String> = allSiteUrls
+        val mergedBooks: List<String> = allMergedBooksUrls
+        return if (downloadedBooks.contains(bookId)) 1 else if (mergedBooks.contains(bookId)) 2 else 0
     }
 }

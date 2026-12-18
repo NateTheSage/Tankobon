@@ -33,6 +33,8 @@ class MangagoActivity : BaseBrowserActivity() {
             addJsReplacement($$"$fun", WysiwygBackgroundWebView.FUNCTION_NAME)
             addJsReplacement($$"$selector", PIC_SELECTOR)
             addJsReplacement($$"$force_page", "false")
+            // Hendroid : chapters can be on the sister sites
+            allowBridgeFrom(*DOMAIN_FILTER)
         }
 
         internal constructor(activity: BrowserActivity)
