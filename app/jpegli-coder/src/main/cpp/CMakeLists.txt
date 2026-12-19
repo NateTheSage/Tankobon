@@ -2,6 +2,13 @@ cmake_minimum_required(VERSION 3.22.1)
 
 project("jpeglicoder")
 
+# Hendroid : reproducible builds. Keep the checkout, build and NDK paths out of the library
+# (__FILE__ in asserts, OpenMP source locations), so builds in different directories match.
+add_compile_options(
+    "-ffile-prefix-map=${CMAKE_SOURCE_DIR}=src"
+    "-ffile-prefix-map=${CMAKE_BINARY_DIR}=build"
+    "-ffile-prefix-map=${ANDROID_NDK}=ndk")
+
 # Hendroid : jpegli and Highway are built from the pinned sources in third_party/
 # (upstream linked prebuilt libjpegli-static.a files and bundled a copy of Highway's sources)
 include(jpegli.cmake)

@@ -3,6 +3,16 @@
 cmake_minimum_required(VERSION 3.22.1)
 project("ai_upscale")
 
+# Hendroid : reproducible builds. Keep the checkout, build and NDK paths out of the library
+# (__FILE__ in asserts, OpenMP source locations), so builds in different directories match.
+add_compile_options(
+    "-ffile-prefix-map=${CMAKE_SOURCE_DIR}=src"
+    "-ffile-prefix-map=${CMAKE_BINARY_DIR}=build"
+    "-ffile-prefix-map=${ANDROID_NDK}=ndk"
+    # With debug info, clang writes each OpenMP region's absolute source path into the code
+    # (the prefix maps don't apply to it). The APK's libraries are stripped of debug info anyway.
+    "-g0")
+
 set(THIRD_PARTY ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
 if(NOT EXISTS "${THIRD_PARTY}/ncnn/CMakeLists.txt" OR NOT EXISTS "${THIRD_PARTY}/libwebp/CMakeLists.txt")
     message(FATAL_ERROR "Submodules missing. Run: git submodule update --init --recursive")
