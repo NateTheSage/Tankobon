@@ -1,5 +1,6 @@
 package me.devsaki.hentoid.fragments.settings
 
+import android.content.Context
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -9,6 +10,7 @@ import android.widget.TableRow
 import android.widget.TextView
 import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.lifecycleScope
 import me.devsaki.hentoid.R
 import me.devsaki.hentoid.database.CollectionDAO
 import me.devsaki.hentoid.database.ObjectBoxDAO
@@ -20,6 +22,9 @@ import me.devsaki.hentoid.util.Settings
 import me.devsaki.hentoid.util.file.MemoryUsageFigures
 import me.devsaki.hentoid.util.file.formatHumanReadableSize
 import me.devsaki.hentoid.util.file.getDocumentFromTreeUriString
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class StorageUsageDialogFragment : BaseDialogFragment<Nothing>() {
     companion object {
@@ -46,30 +51,61 @@ class StorageUsageDialogFragment : BaseDialogFragment<Nothing>() {
 
         rowPadding = resources.getDimension(R.dimen.mem_row_padding).toInt()
 
+        // Hendroid : storage figures and database queries off the main thread
+        val context = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            val figures = withContext(Dispatchers.IO) { computeFigures(context) }
+            displayFigures(figures)
+        }
+    }
+
+    private class Figures(
+        val deviceFreeBytes: Long,
+        val deviceTotalBytes: Long,
+        val primaryMemUsage: Map<Site, Pair<Int, Long>>,
+        val primaryUsageBytes: Long,
+        val externalUsageBytes: Long,
+        val dbSizeBytes: Long
+    )
+
+    private fun computeFigures(context: Context): Figures {
         // Get free space and capacity for every location
-        val stats1 = getStats(StorageLocation.PRIMARY_1)
-        val stats2 = getStats(StorageLocation.PRIMARY_2)
-        val statsExt = getStats(StorageLocation.EXTERNAL)
+        val stats1 = getStats(context, StorageLocation.PRIMARY_1)
+        val stats2 = getStats(context, StorageLocation.PRIMARY_2)
+        val statsExt = getStats(context, StorageLocation.EXTERNAL)
 
         // Remove duplicates by keeping capacities that are different (-> different volumes)
         val distinctVolumes = listOf(stats1, stats2, statsExt)
             .filterNot { p -> -1L == p.second }
             .distinctBy { p -> p.first.toString() + "." + p.second.toString() }
 
-        val deviceFreeBytes = distinctVolumes.sumOf { p -> p.first }
-        val deviceTotalBytes = distinctVolumes.sumOf { p -> p.second }
-
         val primaryMemUsage: Map<Site, Pair<Int, Long>>
         val externalMemUsage: Map<Site, Pair<Int, Long>>
+        val dbSizeBytes: Long
         val dao: CollectionDAO = ObjectBoxDAO()
         try {
             primaryMemUsage = dao.selectPrimaryMemoryUsagePerSource()
             externalMemUsage = dao.selectExternalMemoryUsagePerSource()
+            dbSizeBytes = dao.getDbSizeBytes()
         } finally {
             dao.cleanup()
         }
-        val primaryUsageBytes = primaryMemUsage.map { e -> e.value.second }.sum()
-        val externalUsageBytes = externalMemUsage.map { e -> e.value.second }.sum()
+        return Figures(
+            distinctVolumes.sumOf { p -> p.first },
+            distinctVolumes.sumOf { p -> p.second },
+            primaryMemUsage,
+            primaryMemUsage.map { e -> e.value.second }.sum(),
+            externalMemUsage.map { e -> e.value.second }.sum(),
+            dbSizeBytes
+        )
+    }
+
+    private fun displayFigures(f: Figures) {
+        val deviceFreeBytes = f.deviceFreeBytes
+        val deviceTotalBytes = f.deviceTotalBytes
+        val primaryMemUsage = f.primaryMemUsage
+        val primaryUsageBytes = f.primaryUsageBytes
+        val externalUsageBytes = f.externalUsageBytes
 
         binding?.apply {
             graphDevice.progress = (100 - deviceFreeBytes * 100f / deviceTotalBytes).toInt()
@@ -125,18 +161,18 @@ class StorageUsageDialogFragment : BaseDialogFragment<Nothing>() {
             memoryDb.text =
                 resources.getString(
                     R.string.memory_database, formatHumanReadableSize(
-                        dao.getDbSizeBytes(),
+                        f.dbSizeBytes,
                         resources
-                    ), dao.getDbSizeBytes() * 100 / 1024f / dbMaxSizeKb
+                    ), f.dbSizeBytes * 100 / 1024f / dbMaxSizeKb
                 )
         }
     }
 
-    private fun getStats(location: StorageLocation): Pair<Long, Long> {
+    private fun getStats(context: Context, location: StorageLocation): Pair<Long, Long> {
         val root = Settings.getStorageUri(location)
         if (root.isNotEmpty()) {
-            getDocumentFromTreeUriString(requireActivity(), root)?.let { rootFolder ->
-                val memUsage = MemoryUsageFigures(requireContext(), rootFolder)
+            getDocumentFromTreeUriString(context, root)?.let { rootFolder ->
+                val memUsage = MemoryUsageFigures(context, rootFolder)
                 return Pair(memUsage.freeUsageBytes, memUsage.totalSpaceBytes)
             }
         }

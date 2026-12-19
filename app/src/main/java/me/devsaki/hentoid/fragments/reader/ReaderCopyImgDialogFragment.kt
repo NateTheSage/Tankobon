@@ -10,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import me.devsaki.hentoid.BuildConfig
 import me.devsaki.hentoid.R
 import me.devsaki.hentoid.database.CollectionDAO
@@ -40,6 +41,9 @@ import timber.log.Timber
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class ReaderCopyImgDialogFragment : BaseDialogFragment<ReaderCopyImgDialogFragment.Parent>() {
     companion object {
@@ -167,26 +171,29 @@ class ReaderCopyImgDialogFragment : BaseDialogFragment<ReaderCopyImgDialogFragme
         }
     }
 
-    private fun onActionClick() {
-        var img: ImageFile?
-        val dao: CollectionDAO = ObjectBoxDAO()
-        try {
-            img = dao.selectImageFile(imageId)
-        } finally {
-            dao.cleanup()
+    // Hendroid : the image and its book are read off the main thread
+    private fun onActionClick() = lifecycleScope.launch {
+        val (img, prefix) = withContext(Dispatchers.IO) {
+            val dao: CollectionDAO = ObjectBoxDAO()
+            try {
+                val img = dao.selectImageFile(imageId)
+                Pair(img, img?.let { it.linkedContent?.uniqueSiteId ?: it.contentId.toString() })
+            } finally {
+                dao.cleanup()
+            }
         }
+        if (!isAdded) return@launch
 
         img?.let {
-            val prefix = it.linkedContent?.uniqueSiteId ?: it.contentId.toString()
             val fileUri = it.fileUri.toUri()
             val extension = if (fileUri.authority == BuildConfig.FILECHUNK_AUTHORITY)
                 getExtension(FileChunkInfo.fromUri(fileUri).displayName)
             else getExtension(it.fileUri)
 
-            val targetFileName = prefix + "-" + it.name + "." + extension
+            val targetFileName = (prefix ?: it.contentId.toString()) + "-" + it.name + "." + extension
             try {
                 val mimeType = getMimeTypeFromExtension(extension)
-                if (!fileExists(requireContext(), fileUri)) return
+                if (!fileExists(requireContext(), fileUri)) return@launch
 
                 val targets = getTargets(targetFileName, mimeType)
 

@@ -948,11 +948,11 @@ class ReaderViewModel(
      *
      * @param onError Callback to use in case an error occurs
      */
-    fun deleteContent(onError: (Throwable) -> Unit) {
-
+    fun deleteContent(onError: (Throwable) -> Unit) = viewModelScope.launch {
         var targetContent: Content? = null
         try {
-            targetContent = dao.selectContent(loadedContentId)
+            // Hendroid : lookup off the main thread
+            targetContent = withContext(Dispatchers.IO) { dao.selectContent(loadedContentId) }
                 ?: throw IllegalArgumentException("Content $loadedContentId not found")
 
             // Unplug image source listener (avoid displaying pages as they are being deleted; it messes up with DB transactions)
@@ -1752,14 +1752,14 @@ class ReaderViewModel(
         val theContent = content.value ?: return
         val contentList = listOf(theContent)
 
-        // Flag the content as "being processed" (triggers blink animation)
-        dao.updateContentsProcessedFlag(contentList, true)
-        dao.cleanup()
         val targetImageStatus = StatusContent.ERROR
 
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
+                    // Flag the content as "being processed" (triggers blink animation)
+                    // Hendroid : moved off the main thread
+                    dao.updateContentsProcessedFlag(contentList, true)
                     contentList.forEach {
                         // Non-blocking performance bottleneck; run in a dedicated worker
                         purgeContent(

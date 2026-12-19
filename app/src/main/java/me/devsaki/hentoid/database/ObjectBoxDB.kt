@@ -120,9 +120,10 @@ object ObjectBoxDB {
     private fun build(context: Context, inMemory: Boolean): HentoidDatabase {
         val builder = if (inMemory) Room.inMemoryDatabaseBuilder(context, HentoidDatabase::class.java)
         else Room.databaseBuilder(context, HentoidDatabase::class.java, HentoidDatabase.NAME)
-        // ObjectBox allowed queries from any thread; some calls are still made from the UI thread
-        // TODO move remaining DB calls off the main thread and remove that
-        val result = builder.allowMainThreadQueries().build()
+        // Hendroid : explicit DAO calls are made off the main thread, but entities still load
+        // their relations lazily (ToMany / ToOne) when the UI reads them, as they did with
+        // ObjectBox. Those are small indexed lookups; debug builds log them (MainThreadQueryLogger)
+        val result = MainThreadQueryLogger.install(builder).allowMainThreadQueries().build()
         Relations.setResolver(resolver)
         return result
     }

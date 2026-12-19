@@ -6,12 +6,16 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import me.devsaki.hentoid.R
 import me.devsaki.hentoid.database.CollectionDAO
 import me.devsaki.hentoid.database.ObjectBoxDAO
 import me.devsaki.hentoid.database.domains.DownloadMode
 import me.devsaki.hentoid.databinding.DialogLibraryStorageMethodBinding
 import me.devsaki.hentoid.fragments.BaseDialogFragment
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Dialog to change the storage method of selected books
@@ -54,9 +58,16 @@ class ChangeStorageDialogFragment : BaseDialogFragment<ChangeStorageDialogFragme
         contentIds = requireArguments().getLongArray(BOOK_IDS)!!
 
         // Get existing storage methods
-        val dao: CollectionDAO = ObjectBoxDAO()
-        try {
-            val contents = dao.selectContent(contentIds)
+        // Hendroid : off the main thread
+        viewLifecycleOwner.lifecycleScope.launch {
+            val contents = withContext(Dispatchers.IO) {
+                val dao: CollectionDAO = ObjectBoxDAO()
+                try {
+                    dao.selectContent(contentIds)
+                } finally {
+                    dao.cleanup()
+                }
+            }
             val nbPdf = contents.count { it.isPdf }
             val nbArchive = contents.count { it.isArchive }
             val nbStreamed = contents.count { DownloadMode.STREAM == it.downloadMode }
@@ -98,8 +109,6 @@ class ChangeStorageDialogFragment : BaseDialogFragment<ChangeStorageDialogFragme
                 // Item click listener
                 actionButton.setOnClickListener { onOkClick() }
             }
-        } finally {
-            dao.cleanup()
         }
     }
 

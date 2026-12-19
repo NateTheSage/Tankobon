@@ -17,6 +17,9 @@ import me.devsaki.hentoid.database.domains.RenamingRule
 import me.devsaki.hentoid.databinding.DialogMetaRuleEditBinding
 import me.devsaki.hentoid.enums.AttributeType
 import me.devsaki.hentoid.fragments.BaseDialogFragment
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Dialog to edit an attribute naming rule
@@ -90,15 +93,18 @@ class MetaEditRuleDialogFragment : BaseDialogFragment<MetaEditRuleDialogFragment
                 )
             )
 
-            val rule = if (!isCreateMode) loadRule() else null
-            rule?.let {
-                sourceName.editText?.setText(it.sourceName)
-                targetName.editText?.setText(it.targetName)
-            }
-
             attributeType.let {
                 it.entries = attributeTypes.map { a -> resources.getString(a.displayName) }
-                it.index = attributeTypes.indexOf(rule?.attributeType ?: attrType)
+                it.index = attributeTypes.indexOf(attrType)
+            }
+
+            // Hendroid : the rule is loaded off the main thread
+            if (!isCreateMode) viewLifecycleOwner.lifecycleScope.launch {
+                val rule = loadRule() ?: return@launch
+                sourceName.editText?.setText(rule.sourceName)
+                targetName.editText?.setText(rule.targetName)
+                attributeType.index = attributeTypes.indexOf(rule.attributeType)
+                updateNewBtnStates()
             }
         }
 
@@ -132,13 +138,15 @@ class MetaEditRuleDialogFragment : BaseDialogFragment<MetaEditRuleDialogFragment
         }
     }
 
-    private fun loadRule(): RenamingRule? {
+    private suspend fun loadRule(): RenamingRule? {
         if (ruleId <= 0) return null
-        val dao: CollectionDAO = ObjectBoxDAO()
-        try {
-            return dao.selectRenamingRule(ruleId)
-        } finally {
-            dao.cleanup()
+        return withContext(Dispatchers.IO) {
+            val dao: CollectionDAO = ObjectBoxDAO()
+            try {
+                dao.selectRenamingRule(ruleId)
+            } finally {
+                dao.cleanup()
+            }
         }
     }
 

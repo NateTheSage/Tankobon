@@ -35,6 +35,7 @@ import me.devsaki.hentoid.util.setStyle
 import me.devsaki.hentoid.viewmodels.MetadataEditViewModel
 import me.devsaki.hentoid.viewmodels.ViewModelFactory
 import timber.log.Timber
+import kotlinx.coroutines.launch
 
 private const val ATTRS_PER_PAGE = 40
 
@@ -367,8 +368,10 @@ class MetaEditBottomSheetFragment : BottomSheetDialogFragment() {
     }
 
     fun onNewAttributeSelected(name: String, type: AttributeType) {
-        val attr = viewModel.createAssignNewAttribute(name, type)
-        attributeAdapter.remove(attr)
-        searchMasterData(name)
+        viewLifecycleOwner.lifecycleScope.launch {
+            val attr = viewModel.createAssignNewAttribute(name, type)
+            attributeAdapter.remove(attr)
+            searchMasterData(name)
+        }
     }
 }

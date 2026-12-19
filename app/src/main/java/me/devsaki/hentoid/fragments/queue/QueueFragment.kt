@@ -96,6 +96,9 @@ import java.lang.ref.WeakReference
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.round
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Downloads queue screen
@@ -945,7 +948,7 @@ class QueueFragment : Fragment(R.layout.fragment_queue), ItemTouchCallback,
 
     private fun onItemClick(item: ContentItem): Boolean {
         if (selectExtension.selections.isEmpty()) {
-            var c = item.content
+            val c = item.content
             // Process the click
             if (null == c) {
                 toast(R.string.err_no_content)
@@ -953,11 +956,18 @@ class QueueFragment : Fragment(R.layout.fragment_queue), ItemTouchCallback,
             }
             // Retrieve the latest version of the content if storage URI is unknown
             // (may happen when the item is fetched before it is processed by the downloader)
-            if (c.storageUri.isEmpty()) c = ObjectBoxDAO().selectContent(c.id)
-            return if (c != null) {
-                if (!openReader(requireContext(), c)) toast(R.string.err_no_content)
-                true
-            } else false
+            if (c.storageUri.isEmpty()) {
+                // Hendroid : off the main thread
+                val id = c.id
+                lifecycleScope.launch {
+                    val latest = withContext(Dispatchers.IO) { ObjectBoxDAO().selectContent(id) }
+                    if (null == latest || !isAdded) return@launch
+                    if (!openReader(requireContext(), latest)) toast(R.string.err_no_content)
+                }
+                return true
+            }
+            if (!openReader(requireContext(), c)) toast(R.string.err_no_content)
+            return true
         }
         return false
     }

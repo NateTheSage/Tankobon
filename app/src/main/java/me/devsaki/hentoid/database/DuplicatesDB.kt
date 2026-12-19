@@ -14,10 +14,12 @@ object DuplicatesDB {
 
     val db: DuplicatesDatabase
         get() = instance ?: synchronized(this) {
-            instance ?: Room.databaseBuilder(
-                HentoidApp.getInstance().applicationContext,
-                DuplicatesDatabase::class.java,
-                DuplicatesDatabase.NAME
+            instance ?: MainThreadQueryLogger.install(
+                Room.databaseBuilder(
+                    HentoidApp.getInstance().applicationContext,
+                    DuplicatesDatabase::class.java,
+                    DuplicatesDatabase.NAME
+                )
             ).allowMainThreadQueries().build().also { instance = it }
         }
 

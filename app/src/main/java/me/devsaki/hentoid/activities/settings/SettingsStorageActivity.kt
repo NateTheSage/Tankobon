@@ -16,7 +16,6 @@ import com.google.android.material.snackbar.Snackbar
 import com.skydoves.powermenu.MenuAnimation
 import com.skydoves.powermenu.PowerMenu
 import com.skydoves.powermenu.PowerMenuItem
-import kotlinx.coroutines.launch
 import me.devsaki.hentoid.R
 import me.devsaki.hentoid.activities.BaseActivity
 import me.devsaki.hentoid.core.URL_WIKI_STORAGE
@@ -49,6 +48,9 @@ import me.devsaki.hentoid.workers.PrimaryImportWorker
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class SettingsStorageActivity : BaseActivity(), DownloadStrategyDialogFragment.Parent,
     LibRefreshDialogFragment.Parent {
@@ -392,9 +394,12 @@ class SettingsStorageActivity : BaseActivity(), DownloadStrategyDialogFragment.P
             .setMessage(R.string.storage_remove_ask)
             .setPositiveButton(R.string.yes) { dialog1: DialogInterface, _: Int ->
                 dialog1.dismiss()
-                viewModel.detach(location)
-                refreshDisplay()
-                toast(R.string.storage_remove_complete)
+                // Hendroid : detach off the main thread
+                lifecycleScope.launch {
+                    viewModel.detach(location)
+                    refreshDisplay()
+                    toast(R.string.storage_remove_complete)
+                }
             }
             .setNegativeButton(R.string.no) { dialog12: DialogInterface, _: Int -> dialog12.dismiss() }
             .create()
@@ -402,28 +407,33 @@ class SettingsStorageActivity : BaseActivity(), DownloadStrategyDialogFragment.P
     }
 
     // Check if merging is possible
-    private fun onMergeToPrimaryOne() {
-        val location2Usage: Long
-        val nbBooks: Long
-        val dao: CollectionDAO = ObjectBoxDAO()
-        try {
-            val location2Usages =
-                dao.selectPrimaryMemoryUsagePerSource(getPathRoot(StorageLocation.PRIMARY_2))
-            location2Usage = location2Usages.map { e -> e.value.second }.sum()
-            nbBooks = dao.countAllInternalBooks(
-                getPathRoot(StorageLocation.PRIMARY_2),
-                false
-            )
-        } finally {
-            dao.cleanup()
-        }
-
-        var location1free = -1L
-        val root1 = Settings.getStorageUri(StorageLocation.PRIMARY_1)
-        if (root1.isNotEmpty()) {
-            getDocumentFromTreeUriString(this, root1)?.let { root1Folder ->
-                location1free = MemoryUsageFigures(this, root1Folder).freeUsageBytes
+    // Hendroid : the figures are computed off the main thread
+    private fun onMergeToPrimaryOne() = lifecycleScope.launch {
+        val context = this@SettingsStorageActivity
+        val (location2Usage, nbBooks, location1free) = withContext(Dispatchers.IO) {
+            val location2Usage: Long
+            val nbBooks: Long
+            val dao: CollectionDAO = ObjectBoxDAO()
+            try {
+                val location2Usages =
+                    dao.selectPrimaryMemoryUsagePerSource(getPathRoot(StorageLocation.PRIMARY_2))
+                location2Usage = location2Usages.map { e -> e.value.second }.sum()
+                nbBooks = dao.countAllInternalBooks(
+                    getPathRoot(StorageLocation.PRIMARY_2),
+                    false
+                )
+            } finally {
+                dao.cleanup()
             }
+
+            var location1free = -1L
+            val root1 = Settings.getStorageUri(StorageLocation.PRIMARY_1)
+            if (root1.isNotEmpty()) {
+                getDocumentFromTreeUriString(context, root1)?.let { root1Folder ->
+                    location1free = MemoryUsageFigures(context, root1Folder).freeUsageBytes
+                }
+            }
+            Triple(location2Usage, nbBooks, location1free)
         }
 
         // Test if there are books to merge
@@ -433,7 +443,7 @@ class SettingsStorageActivity : BaseActivity(), DownloadStrategyDialogFragment.P
                 R.string.storage_merge_ko2,
                 BaseTransientBottomBar.LENGTH_LONG
             ).show()
-            return
+            return@launch
         }
 
         // Test if enough free space is availkable; take 2% margin

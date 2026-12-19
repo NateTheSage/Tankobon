@@ -55,6 +55,7 @@ import me.devsaki.hentoid.database.domains.SearchRecord
 import me.devsaki.hentoid.databinding.ActivityLibraryBinding
 import me.devsaki.hentoid.databinding.FragmentLibraryBinding
 import me.devsaki.hentoid.enums.Grouping
+import me.devsaki.hentoid.enums.StorageLocation
 import me.devsaki.hentoid.events.AppUpdatedEvent
 import me.devsaki.hentoid.events.CommunicationEvent
 import me.devsaki.hentoid.events.ProcessEvent
@@ -64,6 +65,7 @@ import me.devsaki.hentoid.fragments.library.LibraryExportDialogFragment
 import me.devsaki.hentoid.fragments.library.LibraryFoldersFragment
 import me.devsaki.hentoid.fragments.library.LibraryGroupsFragment
 import me.devsaki.hentoid.fragments.library.LibraryLrrFragment
+import me.devsaki.hentoid.fragments.settings.LibRefreshDialogFragment
 import me.devsaki.hentoid.ui.invokeInputDialog
 import me.devsaki.hentoid.util.AchievementsManager
 import me.devsaki.hentoid.util.Debouncer
@@ -76,12 +78,6 @@ import me.devsaki.hentoid.util.file.checkPermission
 import me.devsaki.hentoid.util.file.checkPermissions
 import me.devsaki.hentoid.util.file.formatHumanReadableSize
 import me.devsaki.hentoid.util.file.isLowDeviceStorage
-import me.devsaki.hentoid.enums.StorageLocation
-import me.devsaki.hentoid.fragments.settings.LibRefreshDialogFragment
-import me.devsaki.hentoid.workers.ExternalImportWorker
-import me.devsaki.hentoid.workers.PrimaryImportWorker
-import me.devsaki.hentoid.workers.STEP_3_BOOKS
-import me.devsaki.hentoid.workers.STEP_4_QUEUE_FINAL
 import me.devsaki.hentoid.util.getThemedColor
 import me.devsaki.hentoid.util.isNumeric
 import me.devsaki.hentoid.util.openReader
@@ -97,11 +93,18 @@ import me.devsaki.hentoid.widget.ContentSearchManager.ContentSearchBundle
 import me.devsaki.hentoid.widget.FolderSearchManager
 import me.devsaki.hentoid.widget.GroupSearchManager.GroupSearchBundle
 import me.devsaki.hentoid.widget.LrrSearchManager
+import me.devsaki.hentoid.workers.ExternalImportWorker
+import me.devsaki.hentoid.workers.PrimaryImportWorker
+import me.devsaki.hentoid.workers.STEP_3_BOOKS
+import me.devsaki.hentoid.workers.STEP_4_QUEUE_FINAL
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
 import timber.log.Timber
 import java.time.Instant
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val BEHOLDER_DELAY_MS = 2 * 60 * 1000 // 2 min
 
@@ -520,13 +523,19 @@ class LibraryActivity : BaseActivity(), LibraryExportDialogFragment.Parent {
                     Timber.i(
                         "Reopening book $previouslyViewedContent"
                     )
-                    val dao: CollectionDAO = ObjectBoxDAO()
-                    try {
-                        dao.selectContent(previouslyViewedContent)?.let {
-                            openReader(this, it, searchParams = contentSearchBundle)
+                    // Hendroid : off the main thread
+                    lifecycleScope.launch {
+                        val content = withContext(Dispatchers.IO) {
+                            val dao: CollectionDAO = ObjectBoxDAO()
+                            try {
+                                dao.selectContent(previouslyViewedContent)
+                            } finally {
+                                dao.cleanup()
+                            }
                         }
-                    } finally {
-                        dao.cleanup()
+                        content?.let {
+                            openReader(this@LibraryActivity, it, searchParams = contentSearchBundle)
+                        }
                     }
                 }
                 snackbar.show()
@@ -549,11 +558,17 @@ class LibraryActivity : BaseActivity(), LibraryExportDialogFragment.Parent {
         }
         Settings.latestBeholderTimestamp = now
 
-        val dao: CollectionDAO = ObjectBoxDAO()
-        try {
-            if (dao.countAllExternalBooks() < 1000) runExternalImport(this, true)
-        } finally {
-            dao.cleanup()
+        // Hendroid : off the main thread
+        lifecycleScope.launch {
+            val nbBooks = withContext(Dispatchers.IO) {
+                val dao: CollectionDAO = ObjectBoxDAO()
+                try {
+                    dao.countAllExternalBooks()
+                } finally {
+                    dao.cleanup()
+                }
+            }
+            if (nbBooks < 1000) runExternalImport(this@LibraryActivity, true)
         }
     }
 

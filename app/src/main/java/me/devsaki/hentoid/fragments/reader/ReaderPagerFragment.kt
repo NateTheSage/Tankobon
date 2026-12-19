@@ -48,7 +48,6 @@ import com.skydoves.powermenu.PowerMenu
 import com.skydoves.powermenu.PowerMenuItem
 import com.skydoves.submarine.SubmarineItem
 import com.skydoves.submarine.SubmarineView
-import kotlinx.coroutines.launch
 import me.devsaki.hentoid.BuildConfig
 import me.devsaki.hentoid.R
 import me.devsaki.hentoid.activities.ReaderActivity
@@ -106,6 +105,9 @@ import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
 import timber.log.Timber
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 
 private const val KEY_HUD_VISIBLE = "hud_visible"
@@ -683,14 +685,18 @@ class ReaderPagerFragment : Fragment(R.layout.fragment_reader_pager),
 
             1 -> invokeImageDetails(absImageIndex) // Page
             else -> { // Go to content (dynamic mode only)
-                val dao = ObjectBoxDAO()
-                try {
-                    val cId = adapter.getImageAt(absImageIndex)?.contentId ?: -1
-                    dao.selectContent(cId)?.let {
-                        openReader(requireActivity(), it, newTask = true)
+                val cId = adapter.getImageAt(absImageIndex)?.contentId ?: -1
+                // Hendroid : off the main thread
+                lifecycleScope.launch {
+                    val content = withContext(Dispatchers.IO) {
+                        val dao = ObjectBoxDAO()
+                        try {
+                            dao.selectContent(cId)
+                        } finally {
+                            dao.cleanup()
+                        }
                     }
-                } finally {
-                    dao.cleanup()
+                    if (content != null && isAdded) openReader(requireActivity(), content, newTask = true)
                 }
             }
         }

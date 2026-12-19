@@ -6,6 +6,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.ViewCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import me.devsaki.hentoid.R
 import me.devsaki.hentoid.database.CollectionDAO
 import me.devsaki.hentoid.database.ObjectBoxDAO
@@ -25,6 +26,9 @@ import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
 import java.util.EnumMap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Info dialog for download errors details
@@ -81,13 +85,17 @@ class ErrorStatsDialogFragment : BaseDialogFragment<Nothing>() {
         shareLogButton.setOnClickListener { this.shareErrorLog() }
     }
 
-    private fun updateStats(contentId: Long) {
-        val dao: CollectionDAO = ObjectBoxDAO()
-        val errors: List<ErrorRecord> = try {
-            dao.selectErrorRecordByContentId(contentId)
-        } finally {
-            dao.cleanup()
+    // Hendroid : off the main thread
+    private fun updateStats(contentId: Long) = lifecycleScope.launch {
+        val errors: List<ErrorRecord> = withContext(Dispatchers.IO) {
+            val dao: CollectionDAO = ObjectBoxDAO()
+            try {
+                dao.selectErrorRecordByContentId(contentId)
+            } finally {
+                dao.cleanup()
+            }
         }
+        if (!isAdded) return@launch
         val errorsByType: MutableMap<ErrorType, Int> = EnumMap(
             ErrorType::class.java
         )
@@ -128,11 +136,13 @@ class ErrorStatsDialogFragment : BaseDialogFragment<Nothing>() {
         }
     }
 
-    private fun createLog(): LogInfo {
+    // Hendroid : called on Dispatchers.IO
+    private fun createLog(): LogInfo? {
+        val resources = context?.resources ?: return null
         val content: Content
         val dao: CollectionDAO = ObjectBoxDAO()
         try {
-            content = dao.selectContent(currentId)!!
+            content = dao.selectContent(currentId) ?: return null
         } finally {
             dao.cleanup()
         }
@@ -159,18 +169,22 @@ class ErrorStatsDialogFragment : BaseDialogFragment<Nothing>() {
 
     private fun showErrorLog() {
         toast(R.string.redownload_generating_log_file)
-        val logInfo = createLog()
-        val logFile = requireContext().writeLog(logInfo)
-        if (logFile != null) openFile(requireContext(), logFile)
+        val context = requireContext().applicationContext
+        lifecycleScope.launch {
+            val logFile = withContext(Dispatchers.IO) { createLog()?.let { context.writeLog(it) } }
+            if (logFile != null && isAdded) openFile(requireContext(), logFile)
+        }
     }
 
     private fun shareErrorLog() {
-        val logInfo = createLog()
-        val logFile = requireContext().writeLog(logInfo)
-        if (logFile != null) shareFile(
-            requireContext(),
-            logFile.uri,
-            resources.getString(R.string.error_log_header_queue)
-        )
+        val context = requireContext().applicationContext
+        lifecycleScope.launch {
+            val logFile = withContext(Dispatchers.IO) { createLog()?.let { context.writeLog(it) } }
+            if (logFile != null && isAdded) shareFile(
+                requireContext(),
+                logFile.uri,
+                resources.getString(R.string.error_log_header_queue)
+            )
+        }
     }
 }

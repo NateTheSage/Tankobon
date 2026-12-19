@@ -8,6 +8,7 @@ import android.widget.CompoundButton
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import me.devsaki.hentoid.R
 import me.devsaki.hentoid.database.CollectionDAO
 import me.devsaki.hentoid.database.ObjectBoxDAO
@@ -19,6 +20,9 @@ import me.devsaki.hentoid.util.toast
 import me.devsaki.hentoid.viewmodels.LibraryViewModel
 import me.devsaki.hentoid.viewmodels.ViewModelFactory
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Dialog to select or create a custom group
@@ -61,9 +65,23 @@ class ChangeGroupDialogFragment : BaseDialogFragment<ChangeGroupDialogFragment.P
         contentIds = requireArguments().getLongArray(BOOK_IDS)!!
 
         // Get existing custom groups
-        val dao: CollectionDAO = ObjectBoxDAO()
-        try {
-            customGroups = dao.selectGroups(Grouping.CUSTOM.id, 0)
+        // Hendroid : off the main thread
+        viewLifecycleOwner.lifecycleScope.launch {
+            val (groups, groupIds) = withContext(Dispatchers.IO) {
+                val dao: CollectionDAO = ObjectBoxDAO()
+                try {
+                    val groups = dao.selectGroups(Grouping.CUSTOM.id, 0)
+                    val ids = if (groups.isEmpty()) emptySet()
+                    else dao.selectContent(contentIds)
+                        .flatMap { it.getGroupItems(Grouping.CUSTOM) }
+                        .map { it.groupId }
+                        .toSet()
+                    Pair(groups, ids)
+                } finally {
+                    dao.cleanup()
+                }
+            }
+            customGroups = groups
 
             binding?.apply {
                 // Don't select the "Ungrouped" group there
@@ -74,11 +92,6 @@ class ChangeGroupDialogFragment : BaseDialogFragment<ChangeGroupDialogFragment.P
                     existingList.index = 0 // Default
 
                     // If all content are in the same group, show it by default
-                    val groupIds = dao.selectContent(contentIds)
-                        .flatMap { it.getGroupItems(Grouping.CUSTOM) }
-                        .map { it.groupId }
-                        .toSet()
-
                     if (1 == groupIds.size) {
                         for (i in customGroups.indices) {
                             if (groupIds.first() == customGroups[i].id) {
@@ -109,8 +122,6 @@ class ChangeGroupDialogFragment : BaseDialogFragment<ChangeGroupDialogFragment.P
                 // Item click listener
                 actionButton.setOnClickListener { onOkClick() }
             }
-        } finally {
-            dao.cleanup()
         }
     }
 

@@ -3,8 +3,7 @@ package me.devsaki.hentoid.viewmodels
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.application
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import androidx.lifecycle.viewModelScope
 import me.devsaki.hentoid.R
 import me.devsaki.hentoid.database.CollectionDAO
 import me.devsaki.hentoid.enums.StorageLocation
@@ -22,6 +21,9 @@ import me.devsaki.hentoid.util.getPathRoot
 import org.greenrobot.eventbus.EventBus
 import timber.log.Timber
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class SettingsViewModel(application: Application, val dao: CollectionDAO) :
     AndroidViewModel(application) {
@@ -31,7 +33,8 @@ class SettingsViewModel(application: Application, val dao: CollectionDAO) :
         dao.cleanup()
     }
 
-    fun detach(location: StorageLocation) {
+    // Hendroid : suspend, runs on Dispatchers.IO
+    suspend fun detach(location: StorageLocation) = withContext(Dispatchers.IO) {
         when (location) {
             StorageLocation.PRIMARY_1,
             StorageLocation.PRIMARY_2 -> {

@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import com.mikepenz.fastadapter.FastAdapter
 import com.mikepenz.fastadapter.ISelectionListener
 import com.mikepenz.fastadapter.adapters.ItemAdapter
@@ -21,6 +22,9 @@ import me.devsaki.hentoid.widget.DragSelectTouchListener.OnDragSelectListener
 import me.devsaki.hentoid.widget.DragSelectionProcessor
 import me.devsaki.hentoid.widget.DragSelectionProcessor.ISelectionHandler
 import me.devsaki.hentoid.widget.FastAdapterPreClickSelectHelper
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class SplitDialogFragment : BaseDialogFragment<SplitDialogFragment.Parent>() {
     companion object {
@@ -127,26 +131,29 @@ class SplitDialogFragment : BaseDialogFragment<SplitDialogFragment.Parent>() {
 
     override fun onResume() {
         super.onResume()
-        val chapterList = loadChapterList()
-        itemAdapter.set(chapterList.map { c -> ContentItem(c) })
+        // Hendroid : off the main thread
+        viewLifecycleOwner.lifecycleScope.launch {
+            val chapterList = loadChapterList()
+            itemAdapter.set(chapterList.map { c -> ContentItem(c) })
 
-        // Display help text is no chapters
-        binding?.apply {
-            if (chapterList.isEmpty()) {
-                nochapterView.visibility = View.VISIBLE
-                list.visibility = View.GONE
-            } else {
-                nochapterView.visibility = View.GONE
-                list.visibility = View.VISIBLE
+            // Display help text is no chapters
+            binding?.apply {
+                if (chapterList.isEmpty()) {
+                    nochapterView.visibility = View.VISIBLE
+                    list.visibility = View.GONE
+                } else {
+                    nochapterView.visibility = View.GONE
+                    list.visibility = View.VISIBLE
+                }
             }
         }
     }
 
-    private fun loadChapterList(): List<Chapter> {
+    private suspend fun loadChapterList(): List<Chapter> = withContext(Dispatchers.IO) {
         val dao: CollectionDAO = ObjectBoxDAO()
         try {
             content = dao.selectContent(contentId)
-            return if (content != null) content!!.chaptersList else emptyList()
+            content?.chaptersList ?: emptyList()
         } finally {
             dao.cleanup()
         }

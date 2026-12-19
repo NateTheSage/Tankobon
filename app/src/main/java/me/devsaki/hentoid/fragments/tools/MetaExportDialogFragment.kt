@@ -67,99 +67,108 @@ class MetaExportDialogFragment : BaseDialogFragment<Nothing>() {
     override fun onViewCreated(rootView: View, savedInstanceState: Bundle?) {
         super.onViewCreated(rootView, savedInstanceState)
         dao = ObjectBoxDAO()
-        val nbLibraryBooks = dao.countAllInternalBooks("", false)
-        val nbExternalBooks = dao.countAllExternalBooks()
-        val nbQueueBooks = dao.countAllQueueBooks()
-        val nbBookmarks = dao.countAllBookmarks()
-        binding?.apply {
-            exportQuestion.setOnCheckedChangeListener { _, id ->
-                run {
-                    exportQuestion.isEnabled = false
-                    exportQuestionYes.isEnabled = false
-                    exportQuestionNo.isEnabled = false
-                    val yes = (R.id.export_question_yes == id)
-                    exportGroupYes.isVisible = yes
-                    exportGroupNo.isVisible = !yes
+        // Hendroid : the counts are made off the main thread
+        viewLifecycleOwner.lifecycleScope.launch {
+            val (nbLibraryBooks, nbExternalBooks, nbQueueBooks, nbBookmarks) =
+                withContext(Dispatchers.IO) {
+                    listOf(
+                        dao.countAllInternalBooks("", false),
+                        dao.countAllExternalBooks(),
+                        dao.countAllQueueBooks(),
+                        dao.countAllBookmarks()
+                    )
                 }
-            }
-
-            exportLocation.text = resources.getString(
-                R.string.export_location,
-                resources.getString(R.string.refresh_location_internal)
-            )
-            exportLocation.setOnClickListener {
-                MaterialAlertDialogBuilder(requireActivity())
-                    .setCancelable(true)
-                    .setSingleChoiceItems(
-                        R.array.export_location_entries,
-                        locationIndex
-                    ) { dialog, which ->
-                        locationIndex = which
-                        exportLocation.text = resources.getString(
-                            R.string.export_location,
-                            resources.getStringArray(R.array.export_location_entries)[locationIndex]
-                        )
-                        refreshFavsDisplay()
-                        dialog.dismiss()
+            binding?.apply {
+                exportQuestion.setOnCheckedChangeListener { _, id ->
+                    run {
+                        exportQuestion.isEnabled = false
+                        exportQuestionYes.isEnabled = false
+                        exportQuestionNo.isEnabled = false
+                        val yes = (R.id.export_question_yes == id)
+                        exportGroupYes.isVisible = yes
+                        exportGroupNo.isVisible = !yes
                     }
-                    .create()
-                    .show()
-            }
+                }
 
-            exportFavsOnly.setOnCheckedChangeListener { _, _ -> refreshFavsDisplay() }
-            if (nbLibraryBooks > 0) {
-                exportFileLibraryChk.text = resources.getQuantityString(
-                    R.plurals.export_file_library,
-                    nbLibraryBooks.toInt(),
-                    nbLibraryBooks.toInt()
+                exportLocation.text = resources.getString(
+                    R.string.export_location,
+                    resources.getString(R.string.refresh_location_internal)
                 )
-                exportFileLibraryChk.setOnCheckedChangeListener { _, _ -> refreshDisplay() }
-                exportGroupNo.addView(exportFileLibraryChk)
-            }
-            if (nbExternalBooks > 0) {
-                exportFileLibraryChk.text = resources.getQuantityString(
-                    R.plurals.export_external_library,
-                    nbExternalBooks.toInt(),
-                    nbExternalBooks.toInt()
-                )
-                exportExternalLibraryChk.setOnCheckedChangeListener { _, _ -> refreshDisplay() }
-                exportGroupNo.addView(exportExternalLibraryChk)
-            }
-            if (nbQueueBooks > 0) {
-                exportFileQueueChk.text = resources.getQuantityString(
-                    R.plurals.export_file_queue,
-                    nbQueueBooks.toInt(),
-                    nbQueueBooks.toInt()
-                )
-                exportFileQueueChk.setOnCheckedChangeListener { _, _ -> refreshDisplay() }
-                exportGroupNo.addView(exportFileQueueChk)
-            }
-            if (nbBookmarks > 0) {
-                exportFileBookmarksChk.text = resources.getQuantityString(
-                    R.plurals.export_file_bookmarks,
-                    nbBookmarks.toInt(),
-                    nbBookmarks.toInt()
-                )
-                exportFileBookmarksChk.setOnCheckedChangeListener { _, _ -> refreshDisplay() }
-                exportGroupNo.addView(exportFileBookmarksChk)
-            }
+                exportLocation.setOnClickListener {
+                    MaterialAlertDialogBuilder(requireActivity())
+                        .setCancelable(true)
+                        .setSingleChoiceItems(
+                            R.array.export_location_entries,
+                            locationIndex
+                        ) { dialog, which ->
+                            locationIndex = which
+                            exportLocation.text = resources.getString(
+                                R.string.export_location,
+                                resources.getStringArray(R.array.export_location_entries)[locationIndex]
+                            )
+                            refreshFavsDisplay()
+                            dialog.dismiss()
+                        }
+                        .create()
+                        .show()
+                }
 
-            // Open library transfer FAQ
-            exportWikiLink.setOnClickListener {
-                requireActivity().startBrowserActivity(URL_WIKI_TRANSFER)
-            }
-            exportRunBtn.isEnabled = false
-            if (0L == nbLibraryBooks + nbQueueBooks + nbBookmarks)
-                exportRunBtn.visibility = View.GONE
-            else exportRunBtn.setOnClickListener {
-                runExport(
-                    exportFileLibraryChk.isChecked,
-                    exportExternalLibraryChk.isChecked,
-                    exportFavsOnly.isChecked,
-                    exportGroups.isChecked,
-                    exportFileQueueChk.isChecked,
-                    exportFileBookmarksChk.isChecked
-                )
+                exportFavsOnly.setOnCheckedChangeListener { _, _ -> refreshFavsDisplay() }
+                if (nbLibraryBooks > 0) {
+                    exportFileLibraryChk.text = resources.getQuantityString(
+                        R.plurals.export_file_library,
+                        nbLibraryBooks.toInt(),
+                        nbLibraryBooks.toInt()
+                    )
+                    exportFileLibraryChk.setOnCheckedChangeListener { _, _ -> refreshDisplay() }
+                    exportGroupNo.addView(exportFileLibraryChk)
+                }
+                if (nbExternalBooks > 0) {
+                    // Hendroid : was exportFileLibraryChk (upstream bug)
+                    exportExternalLibraryChk.text = resources.getQuantityString(
+                        R.plurals.export_external_library,
+                        nbExternalBooks.toInt(),
+                        nbExternalBooks.toInt()
+                    )
+                    exportExternalLibraryChk.setOnCheckedChangeListener { _, _ -> refreshDisplay() }
+                    exportGroupNo.addView(exportExternalLibraryChk)
+                }
+                if (nbQueueBooks > 0) {
+                    exportFileQueueChk.text = resources.getQuantityString(
+                        R.plurals.export_file_queue,
+                        nbQueueBooks.toInt(),
+                        nbQueueBooks.toInt()
+                    )
+                    exportFileQueueChk.setOnCheckedChangeListener { _, _ -> refreshDisplay() }
+                    exportGroupNo.addView(exportFileQueueChk)
+                }
+                if (nbBookmarks > 0) {
+                    exportFileBookmarksChk.text = resources.getQuantityString(
+                        R.plurals.export_file_bookmarks,
+                        nbBookmarks.toInt(),
+                        nbBookmarks.toInt()
+                    )
+                    exportFileBookmarksChk.setOnCheckedChangeListener { _, _ -> refreshDisplay() }
+                    exportGroupNo.addView(exportFileBookmarksChk)
+                }
+
+                // Open library transfer FAQ
+                exportWikiLink.setOnClickListener {
+                    requireActivity().startBrowserActivity(URL_WIKI_TRANSFER)
+                }
+                exportRunBtn.isEnabled = false
+                if (0L == nbLibraryBooks + nbQueueBooks + nbBookmarks)
+                    exportRunBtn.visibility = View.GONE
+                else exportRunBtn.setOnClickListener {
+                    runExport(
+                        exportFileLibraryChk.isChecked,
+                        exportExternalLibraryChk.isChecked,
+                        exportFavsOnly.isChecked,
+                        exportGroups.isChecked,
+                        exportFileQueueChk.isChecked,
+                        exportFileBookmarksChk.isChecked
+                    )
+                }
             }
         }
     }
@@ -176,17 +185,21 @@ class MetaExportDialogFragment : BaseDialogFragment<Nothing>() {
     }
 
     private fun refreshFavsDisplay() {
-        binding?.let {
-            val nbLibraryBooks = dao.countAllInternalBooks(
-                getSelectedRootPath(locationIndex),
-                it.exportFavsOnly.isChecked
-            )
-            it.exportFileLibraryChk.text = resources.getQuantityString(
-                R.plurals.export_file_library,
-                nbLibraryBooks.toInt(),
-                nbLibraryBooks.toInt()
-            )
-            refreshDisplay()
+        val favsOnly = binding?.exportFavsOnly?.isChecked ?: return
+        val rootPath = getSelectedRootPath(locationIndex)
+        // Hendroid : off the main thread
+        viewLifecycleOwner.lifecycleScope.launch {
+            val nbLibraryBooks = withContext(Dispatchers.IO) {
+                dao.countAllInternalBooks(rootPath, favsOnly)
+            }
+            binding?.let {
+                it.exportFileLibraryChk.text = resources.getQuantityString(
+                    R.plurals.export_file_library,
+                    nbLibraryBooks.toInt(),
+                    nbLibraryBooks.toInt()
+                )
+                refreshDisplay()
+            }
         }
     }
 

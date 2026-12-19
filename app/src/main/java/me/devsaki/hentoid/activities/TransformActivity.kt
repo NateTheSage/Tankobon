@@ -105,22 +105,9 @@ class TransformActivity : BaseActivity(), RangeDialogFragment.Parent {
 
     // === VARIABLES
     private lateinit var contentIds: LongArray
-    private val content: Content? by lazy {
-        val dao = ObjectBoxDAO()
-        try {
-            dao.selectContent(contentIds[contentIndex])
-        } finally {
-            dao.cleanup()
-        }
-    }
-    private val nbTransformed: Long by lazy {
-        val dao = ObjectBoxDAO()
-        try {
-            dao.countTransformedPages(contentIds)
-        } finally {
-            dao.cleanup()
-        }
-    }
+    // Hendroid : loaded off the main thread in onCreate (were lazy properties read on the UI thread)
+    private var content: Content? = null
+    private var nbTransformed: Long = 0
     private var contentIndex = 0
     private var pageIndex = 0
     private var maxPages = -1
@@ -203,7 +190,7 @@ class TransformActivity : BaseActivity(), RangeDialogFragment.Parent {
                 )
             }
 
-            skipTransformedSwitch.isVisible = (nbTransformed > 0)
+            skipTransformedSwitch.isVisible = false // Set once the book is loaded
             skipTransformedSwitch.setOnCheckedChangeListener { _, isChecked ->
                 Settings.skipTransformedPics = isChecked
                 refreshUI()
@@ -265,6 +252,25 @@ class TransformActivity : BaseActivity(), RangeDialogFragment.Parent {
 
         updatePreviewDebouncer = Debouncer(lifecycleScope, 300) { refreshPreview() }
         addCustomBackControl()
+
+        // Hendroid : load the book off the main thread, then refresh what depends on it
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) {
+                val dao = ObjectBoxDAO()
+                try {
+                    content = dao.selectContent(contentIds[contentIndex])?.also {
+                        it.imageList.size
+                        it.chaptersList.size
+                    }
+                    nbTransformed = dao.countTransformedPages(contentIds)
+                } finally {
+                    dao.cleanup()
+                }
+            }
+            binding?.skipTransformedSwitch?.isVisible = (nbTransformed > 0)
+            refreshUI()
+            updatePreview()
+        }
 
         Handler(Looper.getMainLooper()).postDelayed({
             updateUnlockMenu()

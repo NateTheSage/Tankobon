@@ -9,9 +9,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkManager
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import me.devsaki.hentoid.R
 import me.devsaki.hentoid.database.CollectionDAO
 import me.devsaki.hentoid.database.domains.Content
@@ -37,6 +34,10 @@ import me.devsaki.hentoid.workers.PurgeWorker
 import me.devsaki.hentoid.workers.data.DeleteData
 import org.greenrobot.eventbus.EventBus
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 
 class QueueViewModel(
@@ -117,7 +118,15 @@ class QueueViewModel(
     // =========================
     // ========= CONTENT ACTIONS
     // =========================
+    // Hendroid : queue edits run off the main thread, one at a time and in call order
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val queueDispatcher = Dispatchers.IO.limitedParallelism(1)
+
     fun moveAbsolute(oldPosition: Int, newPosition: Int) {
+        viewModelScope.launch(queueDispatcher) { doMoveAbsolute(oldPosition, newPosition) }
+    }
+
+    private fun doMoveAbsolute(oldPosition: Int, newPosition: Int) {
         if (oldPosition == newPosition) return
 
         // Get unpaged data to be sure we have everything in one collection
@@ -152,9 +161,12 @@ class QueueViewModel(
      * @param relativePositions Adapter positions of the items to move
      */
     fun moveTop(relativePositions: List<Int>) {
-        val absolutePositions = relativeToAbsolutePositions(relativePositions)
-        for ((processed, oldPos) in absolutePositions.withIndex()) {
-            moveAbsolute(oldPos, processed)
+        val currentQueue = queue.value
+        viewModelScope.launch(queueDispatcher) {
+            val absolutePositions = relativeToAbsolutePositions(relativePositions, currentQueue)
+            for ((processed, oldPos) in absolutePositions.withIndex()) {
+                doMoveAbsolute(oldPos, processed)
+            }
         }
     }
 
@@ -164,11 +176,14 @@ class QueueViewModel(
      * @param relativePositions Adapter positions of the items to move
      */
     fun moveBottom(relativePositions: List<Int>) {
-        val absolutePositions = relativeToAbsolutePositions(relativePositions)
-        val dbQueue = dao.selectQueue()
-        val endPos = dbQueue.size - 1
-        for ((processed, oldPos) in absolutePositions.withIndex()) {
-            moveAbsolute(oldPos - processed, endPos)
+        val currentQueue = queue.value
+        viewModelScope.launch(queueDispatcher) {
+            val absolutePositions = relativeToAbsolutePositions(relativePositions, currentQueue)
+            val dbQueue = dao.selectQueue()
+            val endPos = dbQueue.size - 1
+            for ((processed, oldPos) in absolutePositions.withIndex()) {
+                doMoveAbsolute(oldPos - processed, endPos)
+            }
         }
     }
 
@@ -176,9 +191,11 @@ class QueueViewModel(
      * Translate given relative queue positions to absolute positions
      * (useful when the queue is filtered by a query)
      */
-    private fun relativeToAbsolutePositions(relativePositions: List<Int>): List<Int> {
+    private fun relativeToAbsolutePositions(
+        relativePositions: List<Int>,
+        currentQueue: List<QueueRecord>?
+    ): List<Int> {
         val result: MutableList<Int> = ArrayList()
-        val currentQueue = queue.value
         val dbQueue = dao.selectQueue()
         if (null == currentQueue) return relativePositions
         for (position in relativePositions) {
@@ -191,13 +208,21 @@ class QueueViewModel(
     }
 
     fun unpauseQueue() {
-        dao.updateContentStatus(StatusContent.PAUSED, StatusContent.DOWNLOADING)
-        ContentQueueManager.unpauseQueue()
-        ContentQueueManager.resumeQueue(getApplication())
-        EventBus.getDefault().post(DownloadEvent(DownloadEvent.Type.EV_UNPAUSED))
+        viewModelScope.launch {
+            withContext(queueDispatcher) {
+                dao.updateContentStatus(StatusContent.PAUSED, StatusContent.DOWNLOADING)
+            }
+            ContentQueueManager.unpauseQueue()
+            ContentQueueManager.resumeQueue(getApplication())
+            EventBus.getDefault().post(DownloadEvent(DownloadEvent.Type.EV_UNPAUSED))
+        }
     }
 
     fun invertQueue() {
+        viewModelScope.launch(queueDispatcher) { doInvertQueue() }
+    }
+
+    private fun doInvertQueue() {
         // Get unpaged data to be sure we have everything in one collection
         val localQueue = dao.selectQueue()
         if (localQueue.size < 2) return

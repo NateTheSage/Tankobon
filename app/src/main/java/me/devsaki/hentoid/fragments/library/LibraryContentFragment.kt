@@ -377,7 +377,6 @@ class LibraryContentFragment : Fragment(), ChangeGroupDialogFragment.Parent,
             setOnRefreshListener {
                 if (this.isRefreshing && Settings.contentSortField == Settings.Value.ORDER_FIELD_RANDOM) {
                     viewModel.shuffleContent()
-                    viewModel.searchContent()
                 }
                 isRefreshing = false
             }

@@ -90,22 +90,25 @@ class BrowserViewModel(
 
     fun loadBookmarks(sortAsc: Boolean? = null) {
         val theSite = getProperSite()
-        // Fetch custom bookmarks
-        var bookmarks = dao.selectBookmarks(theSite)
+        // Hendroid : off the main thread; results are posted
+        viewModelScope.launch(Dispatchers.IO) {
+            // Fetch custom bookmarks
+            var bookmarks = dao.selectBookmarks(theSite)
 
-        // Apply sort if needed
-        if (sortAsc != null) {
-            bookmarks = bookmarks.sortedWith(InnerNameNumberBookmarkComparator())
-            if (!sortAsc) bookmarks = bookmarks.reversed()
+            // Apply sort if needed
+            if (sortAsc != null) {
+                bookmarks = bookmarks.sortedWith(InnerNameNumberBookmarkComparator())
+                if (!sortAsc) bookmarks = bookmarks.reversed()
 
-            // Renumber and save new order
-            bookmarks.forEachIndexed { i, b -> b.order = i }
-            dao.insertBookmarks(bookmarks)
+                // Renumber and save new order
+                bookmarks.forEachIndexed { i, b -> b.order = i }
+                dao.insertBookmarks(bookmarks)
+            }
+            this@BrowserViewModel.bookmarks.postValue(bookmarks)
+
+            val bookmarkedSites = dao.selectAllBookmarks().groupBy { it.site }.keys
+            this@BrowserViewModel.bookmarkedSites.postValue(Site.entries.filter { bookmarkedSites.contains(it) && it.isUsable })
         }
-        this.bookmarks.postValue(bookmarks)
-
-        val bookmarkedSites = dao.selectAllBookmarks().groupBy { it.site }.keys
-        this.bookmarkedSites.postValue(Site.entries.filter { bookmarkedSites.contains(it) && it.isUsable })
     }
 
     fun addBookmark(title: String) {
@@ -160,8 +163,8 @@ class BrowserViewModel(
         bookmarks.forEachIndexed { idx, b -> b.order = idx + 1 }
 
         // Update DB
-        dao.insertBookmarks(bookmarks)
-        dao.cleanup()
+        // Hendroid : off the main thread
+        viewModelScope.launch(Dispatchers.IO) { dao.insertBookmarks(bookmarks) }
     }
 
     fun setBookmarkAsHome(id: Long) {

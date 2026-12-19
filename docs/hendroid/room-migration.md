@@ -47,8 +47,10 @@ migrate schemas by itself.
 
 ## Known limitations / follow-ups
 
-- **Main-thread queries are allowed** (`allowMainThreadQueries()`), because ObjectBox allowed
-  them and the app relies on it. Moving those calls off the main thread is a later task.
+- **Main-thread queries are allowed** (`allowMainThreadQueries()`). Explicit DAO calls have
+  been moved to `Dispatchers.IO`, but relations are still loaded lazily on first access, as
+  with ObjectBox, and the UI reads some of them on the main thread. Debug builds log those
+  call sites (`MainThreadQueryLogger`). See roadmap phase 5.
 - **No data migration from ObjectBox.** The ObjectBox files can't be read anymore. Hentoid users
   get a new, empty database (new application ID) and bring their library in with the folder import.
   Users of the original Hendroid share the application ID: see "Library rebuild" below.

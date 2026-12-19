@@ -50,6 +50,7 @@ import me.devsaki.hentoid.viewholders.AttributeItem
 import me.devsaki.hentoid.viewholders.AttributeTypeFilterItem
 import me.devsaki.hentoid.viewmodels.MetadataEditViewModel
 import me.devsaki.hentoid.viewmodels.ViewModelFactory
+import kotlinx.coroutines.launch
 
 
 class MetadataEditActivity : BaseActivity(), GalleryPickerDialogFragment.Parent,
@@ -535,8 +536,10 @@ class MetadataEditActivity : BaseActivity(), GalleryPickerDialogFragment.Parent,
     }
 
     override fun onNewAttributeSelected(name: String, type: AttributeType) {
-        viewModel.createAssignNewAttribute(name, type)
-        viewModel.resetSelectionFilter()
+        lifecycleScope.launch {
+            viewModel.createAssignNewAttribute(name, type)
+            viewModel.resetSelectionFilter()
+        }
     }
 
     override fun onRenameAttribute(newName: String, id: Long, createRule: Boolean) {

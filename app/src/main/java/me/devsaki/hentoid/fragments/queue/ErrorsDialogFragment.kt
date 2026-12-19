@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import me.devsaki.hentoid.R
 import me.devsaki.hentoid.database.CollectionDAO
 import me.devsaki.hentoid.database.ObjectBoxDAO
@@ -19,6 +20,9 @@ import me.devsaki.hentoid.util.file.openFile
 import me.devsaki.hentoid.util.file.shareFile
 import me.devsaki.hentoid.util.toast
 import me.devsaki.hentoid.util.writeLog
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Info dialog for download errors details
@@ -52,20 +56,27 @@ class ErrorsDialogFragment : BaseDialogFragment<ErrorsDialogFragment.Parent>() {
         val id = requireArguments().getLong(ID, 0)
         require(0L != id) { "No ID found" }
 
-        val content: Content
-        val dao: CollectionDAO = ObjectBoxDAO()
-        try {
-            content = dao.selectContent(id)!!
-        } finally {
-            dao.cleanup()
-        }
+        // Hendroid : off the main thread, with the relations the dialog reads
+        viewLifecycleOwner.lifecycleScope.launch {
+            val content = withContext(Dispatchers.IO) {
+                val dao: CollectionDAO = ObjectBoxDAO()
+                try {
+                    dao.selectContent(id)?.also {
+                        it.imageFiles.size
+                        it.errorLog.size
+                    }
+                } finally {
+                    dao.cleanup()
+                }
+            } ?: return@launch
 
-        updateStats(content)
+            updateStats(content)
 
-        binding?.apply {
-            redownloadBtn.setOnClickListener { redownload(content) }
-            openLogBtn.setOnClickListener { showErrorLog(content) }
-            shareLogBtn.setOnClickListener { shareErrorLog(content) }
+            binding?.apply {
+                redownloadBtn.setOnClickListener { redownload(content) }
+                openLogBtn.setOnClickListener { showErrorLog(content) }
+                shareLogBtn.setOnClickListener { shareErrorLog(content) }
+            }
         }
     }
 

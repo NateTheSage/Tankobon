@@ -6,6 +6,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import com.mikepenz.fastadapter.FastAdapter
@@ -24,6 +25,9 @@ import me.devsaki.hentoid.util.InnerNameNumberContentComparator
 import me.devsaki.hentoid.util.Settings
 import me.devsaki.hentoid.viewholders.ContentItem
 import me.devsaki.hentoid.viewholders.IDraggableViewHolder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MergeDialogFragment : BaseDialogFragment<MergeDialogFragment.Parent>(), ItemTouchCallback {
 
@@ -90,52 +94,57 @@ class MergeDialogFragment : BaseDialogFragment<MergeDialogFragment.Parent>(), It
     override fun onViewCreated(rootView: View, savedInstanceState: Bundle?) {
         super.onViewCreated(rootView, savedInstanceState)
 
-        val contentList = load()
-        val isExternal = contentList[0].status == StatusContent.EXTERNAL
+        // Hendroid : the books are loaded off the main thread
+        viewLifecycleOwner.lifecycleScope.launch {
+            val contentList = load()
+            if (contentList.isEmpty()) return@launch
+            val isExternal = contentList[0].status == StatusContent.EXTERNAL
 
-        // Activate drag & drop
-        val dragCallback = SimpleDragCallback(this)
-        dragCallback.notifyAllDrops = true
-        touchHelper = ItemTouchHelper(dragCallback)
-        binding?.apply {
-            // Toolbar
-            toolbar.setOnMenuItemClickListener { menuItem ->
-                when (menuItem.itemId) {
-                    R.id.action_sort -> {
-                        load(sortAsc)
-                        sortAsc = !sortAsc
+            // Activate drag & drop
+            val dragCallback = SimpleDragCallback(this@MergeDialogFragment)
+            dragCallback.notifyAllDrops = true
+            touchHelper = ItemTouchHelper(dragCallback)
+            binding?.apply {
+                // Toolbar
+                toolbar.setOnMenuItemClickListener { menuItem ->
+                    when (menuItem.itemId) {
+                        R.id.action_sort -> {
+                            val asc = sortAsc
+                            viewLifecycleOwner.lifecycleScope.launch { load(asc) }
+                            sortAsc = !sortAsc
+                        }
                     }
+                    return@setOnMenuItemClickListener true
                 }
-                return@setOnMenuItemClickListener true
-            }
 
-            // Recyclerview
-            touchHelper?.attachToRecyclerView(list)
-            fastAdapter.addEventHook(
-                ContentItem.DragHandlerTouchEvent { position ->
-                    val vh = list.findViewHolderForAdapterPosition(position)
-                    if (vh != null) touchHelper?.startDrag(vh)
+                // Recyclerview
+                touchHelper?.attachToRecyclerView(list)
+                fastAdapter.addEventHook(
+                    ContentItem.DragHandlerTouchEvent { position ->
+                        val vh = list.findViewHolderForAdapterPosition(position)
+                        if (vh != null) touchHelper?.startDrag(vh)
+                    }
+                )
+                list.adapter = fastAdapter
+
+                // Controls
+                mergeOneChapterPerBookSwitch.setOnCheckedChangeListener { _, isChecked ->
+                    mergeKeepFirstBookChaptersSwitch.isEnabled = isChecked
                 }
-            )
-            list.adapter = fastAdapter
 
-            // Controls
-            mergeOneChapterPerBookSwitch.setOnCheckedChangeListener { _, isChecked ->
-                mergeKeepFirstBookChaptersSwitch.isEnabled = isChecked
+                if (isExternal) {
+                    mergeDeleteSwitch.isEnabled = Settings.isDeleteExternalLibrary
+                    mergeDeleteSwitch.isChecked = Settings.isDeleteExternalLibrary && deleteDefault
+                } else {
+                    mergeDeleteSwitch.isEnabled = true
+                    mergeDeleteSwitch.isChecked = deleteDefault
+                }
+                actionButton.setOnClickListener { onActionClick() }
             }
-
-            if (isExternal) {
-                mergeDeleteSwitch.isEnabled = Settings.isDeleteExternalLibrary
-                mergeDeleteSwitch.isChecked = Settings.isDeleteExternalLibrary && deleteDefault
-            } else {
-                mergeDeleteSwitch.isEnabled = true
-                mergeDeleteSwitch.isChecked = deleteDefault
-            }
-            actionButton.setOnClickListener { onActionClick() }
         }
     }
 
-    private fun load(sortAsc: Boolean? = null): List<Content> {
+    private suspend fun load(sortAsc: Boolean? = null): List<Content> {
         var contentList = loadContentList()
         if (contentList.isEmpty()) return emptyList()
 
@@ -156,15 +165,13 @@ class MergeDialogFragment : BaseDialogFragment<MergeDialogFragment.Parent>(), It
         return contentList
     }
 
-    private fun loadContentList(): List<Content> {
-        val result: List<Content>
+    private suspend fun loadContentList(): List<Content> = withContext(Dispatchers.IO) {
         val dao: CollectionDAO = ObjectBoxDAO()
-        result = try {
+        try {
             dao.selectContent(contentIds)
         } finally {
             dao.cleanup()
         }
-        return result
     }
 
     private fun onActionClick() {

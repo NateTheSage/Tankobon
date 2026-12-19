@@ -178,7 +178,6 @@ class LibraryBottomSortFilterFragment : BottomSheetDialogFragment() {
             updateSortDirection()
             sortRandom.setOnClickListener {
                 viewModel.shuffleContent()
-                viewModel.searchContent()
             }
             sortAscDesc.addOnButtonCheckedListener { _, i, b ->
                 if (!b) return@addOnButtonCheckedListener

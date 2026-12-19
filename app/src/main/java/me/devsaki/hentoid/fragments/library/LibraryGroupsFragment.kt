@@ -38,8 +38,6 @@ import com.skydoves.powermenu.MenuAnimation
 import com.skydoves.powermenu.OnMenuItemClickListener
 import com.skydoves.powermenu.PowerMenu
 import com.skydoves.powermenu.PowerMenuItem
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import me.devsaki.hentoid.R
 import me.devsaki.hentoid.activities.LibraryActivity
 import me.devsaki.hentoid.activities.bundles.GroupItemBundle
@@ -87,6 +85,9 @@ import java.lang.ref.WeakReference
 import java.nio.charset.StandardCharsets
 import java.util.Locale
 import kotlin.math.max
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class LibraryGroupsFragment : Fragment(),
     RatingDialogFragment.Parent,
@@ -378,7 +379,8 @@ class LibraryGroupsFragment : Fragment(),
     /**
      * Callback for the "delete item" action button
      */
-    private fun deleteSelectedItems() {
+    // Hendroid : coroutine, so the books are read off the main thread
+    private fun deleteSelectedItems() = lifecycleScope.launch {
         val selectedItems: Set<GroupDisplayItem> = selectExtension!!.selectedItems
         if (selectedItems.isNotEmpty()) {
             var selectedGroups = selectedItems.map { it.group }.toMutableList()
@@ -398,10 +400,14 @@ class LibraryGroupsFragment : Fragment(),
                     )
                     selectedContent = contentToDelete.toMutableList()
                     // Rebuild the groups list from the remaining contents if needed
-                    if (Settings.getGroupingDisplayG().canDeleteGroups) selectedGroups =
-                        selectedContent.flatMap { it.groupItems }
-                            .mapNotNull { it.linkedGroup }
-                            .toMutableList()
+                    if (Settings.getGroupingDisplayG().canDeleteGroups) {
+                        val remaining = selectedContent
+                        selectedGroups = withContext(Dispatchers.IO) {
+                            remaining.flatMap { it.groupItems }
+                                .mapNotNull { it.linkedGroup }
+                                .toMutableList()
+                        }
+                    }
                 }
             }
             // Don't remove non-deletable groups
@@ -550,7 +556,8 @@ class LibraryGroupsFragment : Fragment(),
     /**
      * Callback for the "archive item" action button
      */
-    private fun exportSelectedItems() {
+    // Hendroid : coroutine, so the books are read off the main thread
+    private fun exportSelectedItems() = lifecycleScope.launch {
         val selectedItems: Set<GroupDisplayItem> = selectExtension!!.selectedItems
         val selectedContent = selectedItems
             .map { it.group }
@@ -564,10 +571,11 @@ class LibraryGroupsFragment : Fragment(),
     /**
      * Callback for the "export metadata" action button
      */
-    private fun exportSelectedItemsMetadata() {
+    // Hendroid : coroutine, so the books are read off the main thread
+    private fun exportSelectedItemsMetadata() = lifecycleScope.launch {
         val selectedItems: Set<GroupDisplayItem> = selectExtension!!.selectedItems
         val selectedGroups = selectedItems.map { it.group }
-        if (selectedGroups.isEmpty()) return
+        if (selectedGroups.isEmpty()) return@launch
 
         val collection = JsonContentCollection()
         // Add Content

@@ -6,6 +6,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.DrawableRes
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.lifecycleScope
 import coil3.load
 import me.devsaki.hentoid.R
 import me.devsaki.hentoid.database.CollectionDAO
@@ -22,6 +23,9 @@ import me.devsaki.hentoid.util.getFlagResourceId
 import me.devsaki.hentoid.util.isInQueue
 import me.devsaki.hentoid.util.openReader
 import org.greenrobot.eventbus.EventBus
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val KEY_CONTENT_ID = "contentId"
 private const val KEY_ONLINE_CONTENT_PAGES = "onlineContentPages"
@@ -91,91 +95,97 @@ class DuplicateDialogFragment : BaseDialogFragment<DuplicateDialogFragment.Paren
     override fun onViewCreated(rootView: View, savedInstanceState: Bundle?) {
         super.onViewCreated(rootView, savedInstanceState)
         val context = requireContext()
-        val libraryContent = loadLibraryContent() ?: return
+        // Hendroid : off the main thread, with the relations the dialog reads
+        viewLifecycleOwner.lifecycleScope.launch {
+            val libraryContent = loadLibraryContent() ?: return@launch
 
-        binding?.apply {
-            subtitle.setText(if (isDownloadPlus) R.string.duplicate_alert_subtitle_pages else R.string.duplicate_alert_subtitle_book)
-            downloadPlusBtn.visibility = if (isDownloadPlus) View.VISIBLE else View.GONE
-            chAlwaysDownload.visibility = if (isDownloadPlus) View.GONE else View.VISIBLE
-            chNeverExtraOnDupes.visibility = if (isDownloadPlus) View.VISIBLE else View.GONE
-            tvTitle.text = libraryContent.title
-            tvTitle.isSelected = true
-            val cover = libraryContent.cover
-            val thumbLocation = cover.usableUri.ifBlank { libraryContent.coverImageUrl }
-            if (thumbLocation.isEmpty()) {
-                ivCover.visibility = View.INVISIBLE
-            } else {
-                ivCover.visibility = View.VISIBLE
-                ivCover.setOnClickListener {
-                    openReader(context, libraryContent, newTask = true)
+            binding?.apply {
+                subtitle.setText(if (isDownloadPlus) R.string.duplicate_alert_subtitle_pages else R.string.duplicate_alert_subtitle_book)
+                downloadPlusBtn.visibility = if (isDownloadPlus) View.VISIBLE else View.GONE
+                chAlwaysDownload.visibility = if (isDownloadPlus) View.GONE else View.VISIBLE
+                chNeverExtraOnDupes.visibility = if (isDownloadPlus) View.VISIBLE else View.GONE
+                tvTitle.text = libraryContent.title
+                tvTitle.isSelected = true
+                val cover = libraryContent.cover
+                val thumbLocation = cover.usableUri.ifBlank { libraryContent.coverImageUrl }
+                if (thumbLocation.isEmpty()) {
+                    ivCover.visibility = View.INVISIBLE
+                } else {
+                    ivCover.visibility = View.VISIBLE
+                    ivCover.setOnClickListener {
+                        openReader(context, libraryContent, newTask = true)
+                    }
+                    ivCover.load(thumbLocation)
                 }
-                ivCover.load(thumbLocation)
-            }
-            @DrawableRes val resId = getFlagResourceId(context, libraryContent)
-            if (resId != 0) {
-                ivFlag.setImageResource(resId)
-                ivFlag.visibility = View.VISIBLE
-            } else {
-                ivFlag.visibility = View.GONE
-            }
-            tvArtist.text = formatArtistForDisplay(context, libraryContent)
-            tvPagesLibrary.visibility =
-                if (0 == libraryContent.qtyPages) View.INVISIBLE else View.VISIBLE
-            val stringRes: Int =
-                if (isInQueue(libraryContent.status)) R.string.work_pages_duplicate_dialog_queue else R.string.work_pages_duplicate_dialog_library
-            tvPagesLibrary.text = resources.getString(stringRes, libraryContent.qtyPages)
-            tvPagesSource.visibility = if (0 == onlineContentPages) View.INVISIBLE else View.VISIBLE
-            tvPagesSource.text = resources.getString(
-                R.string.work_pages_duplicate_dialog_source, onlineContentPages
-            )
-            tvStatus.text =
-                if (isInQueue(libraryContent.status)) resources.getString(R.string.duplicate_in_queue)
-                else resources.getString(R.string.duplicate_in_library)
+                @DrawableRes val resId = getFlagResourceId(context, libraryContent)
+                if (resId != 0) {
+                    ivFlag.setImageResource(resId)
+                    ivFlag.visibility = View.VISIBLE
+                } else {
+                    ivFlag.visibility = View.GONE
+                }
+                tvArtist.text = formatArtistForDisplay(context, libraryContent)
+                tvPagesLibrary.visibility =
+                    if (0 == libraryContent.qtyPages) View.INVISIBLE else View.VISIBLE
+                val stringRes: Int =
+                    if (isInQueue(libraryContent.status)) R.string.work_pages_duplicate_dialog_queue else R.string.work_pages_duplicate_dialog_library
+                tvPagesLibrary.text = resources.getString(stringRes, libraryContent.qtyPages)
+                tvPagesSource.visibility = if (0 == onlineContentPages) View.INVISIBLE else View.VISIBLE
+                tvPagesSource.text = resources.getString(
+                    R.string.work_pages_duplicate_dialog_source, onlineContentPages
+                )
+                tvStatus.text =
+                    if (isInQueue(libraryContent.status)) resources.getString(R.string.duplicate_in_queue)
+                    else resources.getString(R.string.duplicate_in_library)
 
-            // Buttons
-            val site = libraryContent.site
-            if (site != Site.NONE) {
-                val img = site.ico
-                ivSite.setImageResource(img)
-                ivSite.visibility = View.VISIBLE
-            } else {
-                ivSite.visibility = View.GONE
-            }
+                // Buttons
+                val site = libraryContent.site
+                if (site != Site.NONE) {
+                    val img = site.ico
+                    ivSite.setImageResource(img)
+                    ivSite.visibility = View.VISIBLE
+                } else {
+                    ivSite.visibility = View.GONE
+                }
 
-            val isStreamed = libraryContent.downloadMode == DownloadMode.STREAM
-            if (libraryContent.status == StatusContent.EXTERNAL) {
-                var resourceId =
-                    if (libraryContent.isArchive) R.drawable.ic_archive
-                    else if (libraryContent.isPdf) R.drawable.ic_pdf_file
-                    else R.drawable.ic_folder_full
-                // External streamed is streamed icon
-                if (isStreamed) resourceId = R.drawable.ic_action_download_stream
-                ivStorage.setImageResource(resourceId)
-            } else {
-                ivStorage.setImageResource(if (isStreamed) R.drawable.ic_action_download_stream else R.drawable.ic_storage)
-            }
+                val isStreamed = libraryContent.downloadMode == DownloadMode.STREAM
+                if (libraryContent.status == StatusContent.EXTERNAL) {
+                    var resourceId =
+                        if (libraryContent.isArchive) R.drawable.ic_archive
+                        else if (libraryContent.isPdf) R.drawable.ic_pdf_file
+                        else R.drawable.ic_folder_full
+                    // External streamed is streamed icon
+                    if (isStreamed) resourceId = R.drawable.ic_action_download_stream
+                    ivStorage.setImageResource(resourceId)
+                } else {
+                    ivStorage.setImageResource(if (isStreamed) R.drawable.ic_action_download_stream else R.drawable.ic_storage)
+                }
 
-            if (libraryContent.favourite) {
-                ivFavourite.setImageResource(R.drawable.ic_fav_full)
-            } else {
-                ivFavourite.setImageResource(R.drawable.ic_fav_empty)
-            }
+                if (libraryContent.favourite) {
+                    ivFavourite.setImageResource(R.drawable.ic_fav_full)
+                } else {
+                    ivFavourite.setImageResource(R.drawable.ic_fav_empty)
+                }
 
-            // Similarity score
-            tvScore.text = context.getString(
-                R.string.duplicate_alert_similarity, similarity * 100
-            )
-            cancelBtn.setOnClickListener { dismissAllowingStateLoss() }
-            replaceBtn.setOnClickListener { submit(ActionMode.REPLACE) }
-            downloadBtn.setOnClickListener { submit(ActionMode.DOWNLOAD) }
-            downloadPlusBtn.setOnClickListener { submit(ActionMode.DOWNLOAD_PLUS) }
+                // Similarity score
+                tvScore.text = context.getString(
+                    R.string.duplicate_alert_similarity, similarity * 100
+                )
+                cancelBtn.setOnClickListener { dismissAllowingStateLoss() }
+                replaceBtn.setOnClickListener { submit(ActionMode.REPLACE) }
+                downloadBtn.setOnClickListener { submit(ActionMode.DOWNLOAD) }
+                downloadPlusBtn.setOnClickListener { submit(ActionMode.DOWNLOAD_PLUS) }
+            }
         }
     }
 
-    private fun loadLibraryContent(): Content? {
+    private suspend fun loadLibraryContent(): Content? = withContext(Dispatchers.IO) {
         val dao: CollectionDAO = ObjectBoxDAO()
-        return try {
-            dao.selectContent(contentId)
+        try {
+            dao.selectContent(contentId)?.also {
+                it.cover
+                it.attributes.size
+            }
         } finally {
             dao.cleanup()
         }

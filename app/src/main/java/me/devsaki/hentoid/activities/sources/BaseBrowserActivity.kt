@@ -45,9 +45,6 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.skydoves.balloon.ArrowOrientation
 import com.skydoves.powermenu.PowerMenuItem
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import me.devsaki.hentoid.BuildConfig
 import me.devsaki.hentoid.R
 import me.devsaki.hentoid.activities.BaseActivity
@@ -149,6 +146,10 @@ import java.io.IOException
 import java.time.Instant
 import java.util.Locale
 import kotlin.math.round
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Browser activity which allows the user to navigate a supported source.
@@ -1183,22 +1184,23 @@ abstract class BaseBrowserActivity : BaseActivity(), CustomWebViewClient.Browser
 
             ActionMode.VIEW_QUEUE -> goToQueue()
             ActionMode.READ -> {
+                val current = currentContent ?: return
                 val searchUrl =
-                    if (getStartSite().hasCoverBasedPageUpdates) currentContent!!.coverImageUrl else ""
-                val dao: CollectionDAO = ObjectBoxDAO()
-                try {
-                    currentContent = dao.selectContentByUrlOrCover(
-                        currentContent!!.site,
-                        currentContent!!.url,
-                        searchUrl
-                    )
-                    if (currentContent != null && (StatusContent.DOWNLOADED == currentContent!!.status || StatusContent.ERROR == currentContent!!.status || StatusContent.MIGRATED == currentContent!!.status))
-                        openReader(this, currentContent!!)
-                    else {
-                        lifecycleScope.launch { setActionMode(null) }
+                    if (getStartSite().hasCoverBasedPageUpdates) current.coverImageUrl else ""
+                // Hendroid : off the main thread
+                lifecycleScope.launch {
+                    currentContent = withContext(Dispatchers.IO) {
+                        val dao: CollectionDAO = ObjectBoxDAO()
+                        try {
+                            dao.selectContentByUrlOrCover(current.site, current.url, searchUrl)
+                        } finally {
+                            dao.cleanup()
+                        }
                     }
-                } finally {
-                    dao.cleanup()
+                    val found = currentContent
+                    if (found != null && (StatusContent.DOWNLOADED == found.status || StatusContent.ERROR == found.status || StatusContent.MIGRATED == found.status))
+                        openReader(this@BaseBrowserActivity, found)
+                    else setActionMode(null)
                 }
             }
 
@@ -1306,8 +1308,23 @@ abstract class BaseBrowserActivity : BaseActivity(), CustomWebViewClient.Browser
         isReplaceDuplicate: Boolean = false,
         archiveUrl: String? = null
     ) {
+        // Hendroid : database work off the main thread
+        lifecycleScope.launch {
+            doProcessDownload(content, quickDownload, isDownloadPlus, isReplaceDuplicate, archiveUrl)
+        }
+    }
+
+    private suspend fun doProcessDownload(
+        content: Content,
+        quickDownload: Boolean,
+        isDownloadPlus: Boolean,
+        isReplaceDuplicate: Boolean,
+        archiveUrl: String?
+    ) {
         val dao: CollectionDAO = ObjectBoxDAO()
-        var theContent = if (content.id > 0) dao.selectContent(content.id) else currentContent
+        var theContent = if (content.id > 0) withContext(Dispatchers.IO) {
+            dao.selectContent(content.id)
+        } else currentContent
         if (null == theContent) return
 
         theContent.downloadRange = currentContent?.downloadRange ?: ""
@@ -1318,60 +1335,15 @@ abstract class BaseBrowserActivity : BaseActivity(), CustomWebViewClient.Browser
         }
         var replacementTitle: String? = null
         if (isDownloadPlus) {
-            // Copy the _current_ content's download params to the extra images
-            val downloadParamsStr = theContent.downloadParams
-            if (downloadParamsStr.length > 2) {
-                for (i in extraImages) i.downloadParams = downloadParamsStr
-            }
-
-            // Determine base book : browsed downloaded book or best duplicate ?
-            if (!isInLibrary(theContent.status) && duplicateId > 0) {
-                theContent = dao.selectContent(duplicateId)
-                if (null == theContent) return
-            }
-
-            // Append additional pages & chapters to the base book's list of pages & chapters
-            val updatedImgs: MutableList<ImageFile> = ArrayList() // Entire image set to update
-            val existingImageUrls: MutableSet<String> = HashSet() // URLs of known images
-            val existingChapterOrders: MutableSet<Int> = HashSet() // Positions of known chapters
-            theContent.imageFiles.let {
-                existingImageUrls.addAll(it.map { img -> img.url })
-                existingChapterOrders.addAll(
-                    it.map { img ->
-                        if (null == img.chapter.target) return@map -1
-                        img.chapter.target.order
-                    }
-                )
-                updatedImgs.addAll(it)
-            }
-
-            // Save additional pages references to stored book, without duplicate URLs
-            val additionalNonExistingImages = extraImages.filterNot { img ->
-                existingImageUrls.contains(img.url)
-            }
-            if (additionalNonExistingImages.isNotEmpty()) {
-                updatedImgs.addAll(additionalNonExistingImages)
-                theContent.setImageFiles(updatedImgs)
-                // Update content title if extra pages are found and title has changed
-                if (onlineContentTitle.isNotEmpty()
-                    && !onlineContentTitle.equals(theContent.title, ignoreCase = true)
-                ) replacementTitle = onlineContentTitle
-            }
-            // Save additional chapters to stored book
-            val additionalNonExistingChapters =
-                additionalNonExistingImages.mapNotNull { it.linkedChapter }
-                    .filterNot { ch -> existingChapterOrders.contains(ch.order) }
-            if (additionalNonExistingChapters.isNotEmpty()) {
-                val updatedChapters = theContent.chaptersList.toMutableList()
-                updatedChapters.addAll(additionalNonExistingChapters)
-                theContent.setChapters(updatedChapters)
-            }
-            theContent.status = StatusContent.SAVED
-            dao.insertContent(theContent)
+            val base = theContent
+            val appended = withContext(Dispatchers.IO) { appendExtraPages(base, dao) } ?: return
+            theContent = appended.first
+            replacementTitle = appended.second
         } // isDownloadPlus
 
         // Check if the tag blocker applies here
-        val blockedTagsLocal = getBlockedTags(theContent.id, dao)
+        val contentId = theContent.id
+        val blockedTagsLocal = withContext(Dispatchers.IO) { getBlockedTags(contentId, dao) }
         if (blockedTagsLocal.isNotEmpty()) {
             var canQueue = false
             when (Settings.tagBlockingBehaviour) {
@@ -1405,7 +1377,8 @@ abstract class BaseBrowserActivity : BaseActivity(), CustomWebViewClient.Browser
                     theContent.downloadMode = Settings.getBrowserDlAction()
                     theContent.status = StatusContent.ERROR
                     if (isReplaceDuplicate) theContent.setContentIdToReplace(duplicateId)
-                    dao.insertContent(theContent)
+                    val blocked = theContent
+                    withContext(Dispatchers.IO) { dao.insertContent(blocked) }
                     toast(R.string.blocked_tag_queued, blockedTagsLocal[0])
                     lifecycleScope.launch { setActionMode(ActionMode.VIEW_QUEUE) }
                 }
@@ -1469,6 +1442,67 @@ abstract class BaseBrowserActivity : BaseActivity(), CustomWebViewClient.Browser
     }
 
     /**
+     * Append the extra pages and chapters found online to the stored book ("download plus")
+     * Hendroid : moved out of processDownload, to run on Dispatchers.IO
+     *
+     * @return Book to queue, and the title to replace its own with; null if there is none
+     */
+    private fun appendExtraPages(content: Content, dao: CollectionDAO): Pair<Content, String?>? {
+        var theContent = content
+        var replacementTitle: String? = null
+        // Copy the _current_ content's download params to the extra images
+        val downloadParamsStr = theContent.downloadParams
+        if (downloadParamsStr.length > 2) {
+            for (i in extraImages) i.downloadParams = downloadParamsStr
+        }
+
+        // Determine base book : browsed downloaded book or best duplicate ?
+        if (!isInLibrary(theContent.status) && duplicateId > 0) {
+            theContent = dao.selectContent(duplicateId) ?: return null
+        }
+
+        // Append additional pages & chapters to the base book's list of pages & chapters
+        val updatedImgs: MutableList<ImageFile> = ArrayList() // Entire image set to update
+        val existingImageUrls: MutableSet<String> = HashSet() // URLs of known images
+        val existingChapterOrders: MutableSet<Int> = HashSet() // Positions of known chapters
+        theContent.imageFiles.let {
+            existingImageUrls.addAll(it.map { img -> img.url })
+            existingChapterOrders.addAll(
+                it.map { img ->
+                    if (null == img.chapter.target) return@map -1
+                    img.chapter.target.order
+                }
+            )
+            updatedImgs.addAll(it)
+        }
+
+        // Save additional pages references to stored book, without duplicate URLs
+        val additionalNonExistingImages = extraImages.filterNot { img ->
+            existingImageUrls.contains(img.url)
+        }
+        if (additionalNonExistingImages.isNotEmpty()) {
+            updatedImgs.addAll(additionalNonExistingImages)
+            theContent.setImageFiles(updatedImgs)
+            // Update content title if extra pages are found and title has changed
+            if (onlineContentTitle.isNotEmpty()
+                && !onlineContentTitle.equals(theContent.title, ignoreCase = true)
+            ) replacementTitle = onlineContentTitle
+        }
+        // Save additional chapters to stored book
+        val additionalNonExistingChapters =
+            additionalNonExistingImages.mapNotNull { it.linkedChapter }
+                .filterNot { ch -> existingChapterOrders.contains(ch.order) }
+        if (additionalNonExistingChapters.isNotEmpty()) {
+            val updatedChapters = theContent.chaptersList.toMutableList()
+            updatedChapters.addAll(additionalNonExistingChapters)
+            theContent.setChapters(updatedChapters)
+        }
+        theContent.status = StatusContent.SAVED
+        dao.insertContent(theContent)
+        return Pair(theContent, replacementTitle)
+    }
+
+    /**
      * Add the given content to the downloads queue
      * @param content            Content to add to the queue
      * @param position           Target position in the queue (top or bottom)
@@ -1508,24 +1542,31 @@ abstract class BaseBrowserActivity : BaseActivity(), CustomWebViewClient.Browser
             }, 1000)
         }
         content.downloadMode = downloadMode
-        val dao: CollectionDAO = ObjectBoxDAO()
-        try {
-            dao.addContentToQueue(
-                content,
-                null,
-                null,
-                position,
-                isQueueActive(this),
-                if (isReplaceDuplicate) duplicateId else -1,
-                replacementTitle,
-                archiveUrl
-            )
-        } finally {
-            dao.cleanup()
+        val queueActive = isQueueActive(this)
+        val replacedId = if (isReplaceDuplicate) duplicateId else -1
+        // Hendroid : off the main thread
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) {
+                val dao: CollectionDAO = ObjectBoxDAO()
+                try {
+                    dao.addContentToQueue(
+                        content,
+                        null,
+                        null,
+                        position,
+                        queueActive,
+                        replacedId,
+                        replacementTitle,
+                        archiveUrl
+                    )
+                } finally {
+                    dao.cleanup()
+                }
+            }
+            if (Settings.isQueueAutostart) resumeQueue(this@BaseBrowserActivity)
+            setActionMode(ActionMode.VIEW_QUEUE)
+            if (webClient.isMarkQueued()) updateQueuedBooksUrls()
         }
-        if (Settings.isQueueAutostart) resumeQueue(this)
-        lifecycleScope.launch { setActionMode(ActionMode.VIEW_QUEUE) }
-        if (webClient.isMarkQueued()) updateQueuedBooksUrls()
     }
 
     /**
@@ -1707,9 +1748,18 @@ abstract class BaseBrowserActivity : BaseActivity(), CustomWebViewClient.Browser
                 lifecycleScope.launch { setActionMode(ActionMode.VIEW_QUEUE) }
             }
         }
-        val dao: CollectionDAO = ObjectBoxDAO()
-        blockedTags = getBlockedTags(content.id, dao).toMutableList()
-        dao.cleanup()
+        // Hendroid : off the main thread
+        val contentId = content.id
+        lifecycleScope.launch {
+            blockedTags = withContext(Dispatchers.IO) {
+                val dao: CollectionDAO = ObjectBoxDAO()
+                try {
+                    getBlockedTags(contentId, dao).toMutableList()
+                } finally {
+                    dao.cleanup()
+                }
+            }
+        }
     }
 
     override fun onNoResult() {
@@ -1842,19 +1892,19 @@ abstract class BaseBrowserActivity : BaseActivity(), CustomWebViewClient.Browser
         }
     }
 
-    private fun updateDownloadedBooksUrls() {
+    // Hendroid : the URL lists are read off the main thread
+    private fun updateDownloadedBooksUrls(): Job = lifecycleScope.launch(Dispatchers.IO) {
+        val dao: CollectionDAO = ObjectBoxDAO()
+        val urls = try {
+            dao.selectAllSourceUrls(getStartSite())
+                .map { simplifyUrl(it) }
+                .filterNot { it.isEmpty() }
+        } finally {
+            dao.cleanup()
+        }
         synchronized(downloadedBooksUrls) {
             downloadedBooksUrls.clear()
-            val dao: CollectionDAO = ObjectBoxDAO()
-            try {
-                downloadedBooksUrls.addAll(
-                    dao.selectAllSourceUrls(getStartSite())
-                        .map { simplifyUrl(it) }
-                        .filterNot { it.isEmpty() }
-                )
-            } finally {
-                dao.cleanup()
-            }
+            downloadedBooksUrls.addAll(urls)
         }
     }
 
@@ -1862,27 +1912,27 @@ abstract class BaseBrowserActivity : BaseActivity(), CustomWebViewClient.Browser
         downloadedBooksUrls.clear()
     }
 
-    private fun updateMergedBooksUrls() {
+    private fun updateMergedBooksUrls(): Job = lifecycleScope.launch(Dispatchers.IO) {
+        val dao: CollectionDAO = ObjectBoxDAO()
+        val urls = try {
+            dao.selectAllMergedUrls(getStartSite())
+                .asSequence()
+                .map { it.replace(getStartSite().url, "") }
+                .map {
+                    it.replace(
+                        GALLERY_REGEX,
+                        ""
+                    )
+                } //each sites "gallery" path
+                .map { simplifyUrl(it) }
+                .filterNot { it.isEmpty() }
+                .toList()
+        } finally {
+            dao.cleanup()
+        }
         synchronized(mergedBooksUrls) {
             mergedBooksUrls.clear()
-            val dao: CollectionDAO = ObjectBoxDAO()
-            try {
-                mergedBooksUrls.addAll(
-                    dao.selectAllMergedUrls(getStartSite())
-                        .asSequence()
-                        .map { it.replace(getStartSite().url, "") }
-                        .map {
-                            it.replace(
-                                GALLERY_REGEX,
-                                ""
-                            )
-                        } //each sites "gallery" path
-                        .map { simplifyUrl(it) }
-                        .filterNot { it.isEmpty() }
-                )
-            } finally {
-                dao.cleanup()
-            }
+            mergedBooksUrls.addAll(urls)
         }
     }
 
@@ -1890,19 +1940,18 @@ abstract class BaseBrowserActivity : BaseActivity(), CustomWebViewClient.Browser
         mergedBooksUrls.clear()
     }
 
-    private fun updateQueuedBooksUrls() {
+    private fun updateQueuedBooksUrls(): Job = lifecycleScope.launch(Dispatchers.IO) {
+        val dao: CollectionDAO = ObjectBoxDAO()
+        val urls = try {
+            dao.selectQueueUrls(getStartSite())
+                .map { simplifyUrl(it) }
+                .filterNot { it.isEmpty() }
+        } finally {
+            dao.cleanup()
+        }
         synchronized(queuedBooksUrls) {
             queuedBooksUrls.clear()
-            val dao: CollectionDAO = ObjectBoxDAO()
-            try {
-                queuedBooksUrls.addAll(
-                    dao.selectQueueUrls(getStartSite())
-                        .map { simplifyUrl(it) }
-                        .filterNot { it.isEmpty() }
-                )
-            } finally {
-                dao.cleanup()
-            }
+            queuedBooksUrls.addAll(urls)
         }
     }
 
@@ -2086,6 +2135,7 @@ abstract class BaseBrowserActivity : BaseActivity(), CustomWebViewClient.Browser
      */
     private fun onSettingsChanged(key: String) {
         var reload = false
+        var pending: Job? = null // Hendroid : URL lists to wait for before reloading
         Timber.v("onSettingsChanged $key")
         if (Settings.Key.BROWSER_DL_ACTION == key) {
             downloadIcon =
@@ -2094,17 +2144,17 @@ abstract class BaseBrowserActivity : BaseActivity(), CustomWebViewClient.Browser
         } else if (Settings.Key.BROWSER_MARK_DOWNLOADED == key) {
             internalCustomCss = null
             webClient.setMarkDownloaded(Settings.isBrowserMarkDownloaded)
-            if (webClient.isMarkDownloaded()) updateDownloadedBooksUrls() else clearDownloadedBooksUrls()
+            if (webClient.isMarkDownloaded()) pending = updateDownloadedBooksUrls() else clearDownloadedBooksUrls()
             reload = true
         } else if (Settings.Key.BROWSER_MARK_MERGED == key) {
             internalCustomCss = null
             webClient.setMarkMerged(Settings.isBrowserMarkMerged)
-            if (webClient.isMarkMerged()) updateMergedBooksUrls() else clearMergedBooksUrls()
+            if (webClient.isMarkMerged()) pending = updateMergedBooksUrls() else clearMergedBooksUrls()
             reload = true
         } else if (Settings.Key.BROWSER_MARK_QUEUED == key) {
             internalCustomCss = null
             webClient.setMarkQueued(Settings.isBrowserMarkQueued)
-            if (webClient.isMarkQueued()) updateQueuedBooksUrls() else clearQueueBooksUrls()
+            if (webClient.isMarkQueued()) pending = updateQueuedBooksUrls() else clearQueueBooksUrls()
             reload = true
         } else if (Settings.Key.BROWSER_MARK_BLOCKED == key) {
             internalCustomCss = null
@@ -2141,7 +2191,14 @@ abstract class BaseBrowserActivity : BaseActivity(), CustomWebViewClient.Browser
             binding?.rangeDownloadButton?.isVisible =
                 Settings.isRangeDownloadOn(getStartSite()) && ActionMode.DOWNLOAD == actionButtonMode
         }
-        if (reload && !webClient.isLoading()) webView.reload()
+        if (reload && !webClient.isLoading()) {
+            val job = pending
+            if (null == job) webView.reload()
+            else lifecycleScope.launch {
+                job.join()
+                if (!webClient.isLoading()) webView.reload()
+            }
+        }
     }
 
     companion object {

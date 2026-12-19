@@ -5,11 +5,15 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.lifecycleScope
 import me.devsaki.hentoid.database.CollectionDAO
 import me.devsaki.hentoid.database.ObjectBoxDAO
 import me.devsaki.hentoid.database.domains.Attribute
 import me.devsaki.hentoid.databinding.DialogMetaRenameBinding
 import me.devsaki.hentoid.fragments.BaseDialogFragment
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Dialog to rename an attribute
@@ -57,15 +61,18 @@ class MetaRenameDialogFragment : BaseDialogFragment<MetaRenameDialogFragment.Par
     override fun onViewCreated(rootView: View, savedInstanceState: Bundle?) {
         super.onViewCreated(rootView, savedInstanceState)
 
-        val attr = loadAttr()
-        if (null == attr) {
-            dismissAllowingStateLoss()
-            return
-        }
+        // Hendroid : off the main thread
+        viewLifecycleOwner.lifecycleScope.launch {
+            val attr = loadAttr()
+            if (null == attr) {
+                dismissAllowingStateLoss()
+                return@launch
+            }
 
-        binding?.apply {
-            name.editText?.setText(attr.displayName)
-            actionButton.setOnClickListener { onValidate() }
+            binding?.apply {
+                name.editText?.setText(attr.displayName)
+                actionButton.setOnClickListener { onValidate() }
+            }
         }
     }
 
@@ -80,10 +87,10 @@ class MetaRenameDialogFragment : BaseDialogFragment<MetaRenameDialogFragment.Par
         dismissAllowingStateLoss()
     }
 
-    private fun loadAttr(): Attribute? {
+    private suspend fun loadAttr(): Attribute? = withContext(Dispatchers.IO) {
         val dao: CollectionDAO = ObjectBoxDAO()
         try {
-            return dao.selectAttribute(attrId)
+            dao.selectAttribute(attrId)
         } finally {
             dao.cleanup()
         }

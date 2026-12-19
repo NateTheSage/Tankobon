@@ -55,15 +55,24 @@ module is superseded by libarchive. Its audit was rewritten as
   preferences and is sent over `http://` to servers without HTTPS.
 - **#14:** done (iText 9.8.2, Bouncy Castle 1.87).
 
-### 5. Database work off the main thread
+### 5. Database work off the main thread (explicit calls done)
 
-Both Room databases are built with `allowMainThreadQueries()` (`ObjectBoxDB.kt`,
-`DuplicatesDB.kt`). That kept the migration small. On large libraries it means jank or
-ANRs.
+Every explicit DAO call that ran on the main thread now runs in a coroutine on
+`Dispatchers.IO`: dialogs, activities, the browser, the reader, the queue and the
+library, metadata and settings view models. Queue moves run one at a time, in call order.
 
-- Remove it per database.
-- Fix the call sites that StrictMode or Room then reports, moving them to coroutines
-  on `Dispatchers.IO`.
+`allowMainThreadQueries()` stays on both databases. Entities still load their relations
+lazily, as with ObjectBox (`content.imageFiles`, `attributes`, `cover`, `groupItems`,
+…), and the UI reads them while binding views. Each first read is a query on the main
+thread. Debug builds log each place that queries on the main thread, once
+(`MainThreadQueryLogger`, a warning that names the call site).
+
+Left for later:
+
+- On a device, run a debug build through the library, reader, queue and browser and
+  collect the `Database query on the main thread` warnings.
+- Load the relations the UI needs with the parent (Room `@Relation` / a join), so the
+  lazy `ToMany`/`ToOne` can go and `allowMainThreadQueries()` can be removed.
 - Rename `ObjectBoxDB` once nothing depends on the old name.
 
 ### 6. Device testing

@@ -93,14 +93,20 @@ class MetadataEditViewModel(
      * @param contentId  IDs of the Contents to load
      */
     fun loadContent(contentId: LongArray) {
-        val contents = dao.selectContent(contentId.filter { it > 0 }.toLongArray())
-        val rawAttrs = ArrayList<Attribute>()
-        contents.forEach { rawAttrs.addAll(it.attributes) }
-        val attrsCount = rawAttrs.groupingBy { it }.eachCount()
-        attrsCount.entries.forEach { it.key.count = it.value }
+        // Hendroid : off the main thread; relations are warmed here too
+        viewModelScope.launch(Dispatchers.IO) {
+            val contents = dao.selectContent(contentId.filter { it > 0 }.toLongArray())
+            val rawAttrs = ArrayList<Attribute>()
+            contents.forEach {
+                rawAttrs.addAll(it.attributes)
+                it.imageFiles.size
+            }
+            val attrsCount = rawAttrs.groupingBy { it }.eachCount()
+            attrsCount.entries.forEach { it.key.count = it.value }
 
-        contentList.postValue(contents)
-        contentAttributes.postValue(attrsCount.keys.toList())
+            contentList.postValue(contents)
+            contentAttributes.postValue(attrsCount.keys.toList())
+        }
     }
 
     fun setCover(order: Int) {
@@ -165,8 +171,11 @@ class MetadataEditViewModel(
      * @param toReplaceWith Attribute to replace with in the current book selection
      */
     fun replaceContentAttribute(idToBeReplaced: Long, toReplaceWith: Attribute) {
-        val toBeReplaced = dao.selectAttribute(idToBeReplaced)
-        if (toBeReplaced != null) setAttr(toReplaceWith, toBeReplaced, true)
+        // Hendroid : lookup off the main thread
+        viewModelScope.launch {
+            val toBeReplaced = withContext(Dispatchers.IO) { dao.selectAttribute(idToBeReplaced) }
+            if (toBeReplaced != null) setAttr(toReplaceWith, toBeReplaced, true)
+        }
     }
 
     /**
@@ -187,8 +196,9 @@ class MetadataEditViewModel(
         setAttr(null, attr)
     }
 
-    fun createAssignNewAttribute(attrName: String, type: AttributeType): Attribute {
-        val attr = addAttribute(type, attrName, dao)
+    // Hendroid : suspend; the insert runs on Dispatchers.IO
+    suspend fun createAssignNewAttribute(attrName: String, type: AttributeType): Attribute {
+        val attr = withContext(Dispatchers.IO) { addAttribute(type, attrName, dao) }
         addContentAttribute(attr)
         return attr
     }
@@ -234,7 +244,7 @@ class MetadataEditViewModel(
 
                 updatedContentAttrs.addAll(toAddNew)
                 // Add new attributes to DB for it to appear on the attribute search
-                toAddNew.forEach { dao.insertAttribute(it) }
+                withContext(Dispatchers.IO) { toAddNew.forEach { dao.insertAttribute(it) } }
             }
             if (toRemove != null) updatedContentAttrs.remove(toRemove)
 
