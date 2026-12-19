@@ -57,7 +57,7 @@ every build.
 
 | Library | Issue | Options |
 |---|---|---|
-| `com.itextpdf:itext7-core` 8.0.5 | **AGPL-3.0**: free, but makes the whole app AGPL for distribution. Also outdated (security finding 14) | Accept AGPL, or move `PdfManager.kt` to PdfBox-Android (Apache-2.0, Maven Central) |
+| `com.itextpdf:kernel`, `layout`, `io`, `bouncy-castle-adapter` 9.8.2 | **AGPL-3.0**: the distributed app is AGPL-3.0 as a whole | **Decided: accepted.** Say so in the F-Droid metadata (`License: AGPL-3.0-or-later`; iText is "version 3 or any later version") |
 | Real-CUGAN model weights | Redistributed under realcugan-ncnn-vulkan's MIT licence; the original model's licence (bilibili) is not confirmed | Confirm, or ship without them |
 
 Prebuilt native code that still comes from Maven Central, all under free licences:

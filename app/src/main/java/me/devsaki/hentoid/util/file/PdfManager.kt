@@ -8,9 +8,6 @@ import androidx.documentfile.provider.DocumentFile
 import com.itextpdf.io.image.ImageDataFactory
 import com.itextpdf.io.source.ByteArrayOutputStream
 import com.itextpdf.kernel.colors.Color
-import com.itextpdf.kernel.events.Event
-import com.itextpdf.kernel.events.IEventHandler
-import com.itextpdf.kernel.events.PdfDocumentEvent
 import com.itextpdf.kernel.exceptions.PdfException
 import com.itextpdf.kernel.geom.PageSize
 import com.itextpdf.kernel.geom.Rectangle
@@ -23,6 +20,9 @@ import com.itextpdf.kernel.pdf.canvas.parser.PdfCanvasProcessor
 import com.itextpdf.kernel.pdf.canvas.parser.data.IEventData
 import com.itextpdf.kernel.pdf.canvas.parser.data.ImageRenderInfo
 import com.itextpdf.kernel.pdf.canvas.parser.listener.IEventListener
+import com.itextpdf.kernel.pdf.event.AbstractPdfDocumentEvent
+import com.itextpdf.kernel.pdf.event.AbstractPdfDocumentEventHandler
+import com.itextpdf.kernel.pdf.event.PdfDocumentEvent
 import com.itextpdf.layout.Document
 import com.itextpdf.layout.element.Image
 import com.itextpdf.layout.properties.HorizontalAlignment
@@ -325,17 +325,18 @@ class PdfManager {
         return result
     }
 
-    private class PageBackgroundEventHandler : IEventHandler {
+    // Hendroid : iText 9 event API (was IEventHandler / handleEvent in iText 8)
+    private class PageBackgroundEventHandler : AbstractPdfDocumentEventHandler() {
         private var color: Color? = null
 
         fun setBackground(color: Color) {
             this.color = color
         }
 
-        override fun handleEvent(currentEvent: Event) {
+        override fun onAcceptedEvent(event: AbstractPdfDocumentEvent) {
             if (null == color) return
 
-            val docEvent = currentEvent as PdfDocumentEvent
+            val docEvent = event as? PdfDocumentEvent ?: return
             val page = docEvent.page
 
             val canvas = PdfCanvas(page)

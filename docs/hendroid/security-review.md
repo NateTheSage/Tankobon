@@ -57,7 +57,7 @@ suggested order. They were built and unit-tested, but **not tested on a device**
 | 11 | Fixed | Exact domain or subdomain match. |
 | 12 | Fixed | `dataExtractionRules` exclude everything from cloud backup and device transfer. |
 | 13 | Partly | `FLAG_IMMUTABLE` on every API level. Import logs and the LRR API key are unchanged. |
-| 14 | Open | iText and Bouncy Castle not updated (iText's AGPL licence is still an open question). |
+| 14 | Fixed | iText 9.8.2 (only kernel, layout, io and the Bouncy Castle adapter; Jackson excluded) and Bouncy Castle 1.87. AGPL-3.0 accepted. The adapter stays, so AES-encrypted PDFs still import (`PdfManagerTest`). |
 
 To check on a device first:
 - **HTTPS upgrade:** sites whose image CDN only serves `http://` will now fail to load or download.

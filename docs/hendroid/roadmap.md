@@ -45,7 +45,7 @@ module is superseded by libarchive. Its audit was rewritten as
 
 | Item | Options |
 |---|---|
-| iText 8 (AGPL-3.0), used only in `PdfManager.kt` to write PDFs and to extract images from imported ones | Accept AGPL for the whole app, or move to PdfBox-Android (`com.tom-roush:pdfbox-android`, Apache-2.0, on Maven Central), which can do both. Replacing it also closes security finding 14 |
+| iText (AGPL-3.0), used only in `PdfManager.kt` | **Decided: keep it, and distribute the app as AGPL-3.0.** Updated to 9.8.2. PdfBox-Android, the Apache-2.0 alternative, hasn't had a release since January 2023 |
 | Real-CUGAN model weights (AI upscaler) | Confirm the original model's licence (bilibili) before publishing, or ship the upscaler without weights |
 
 ### 4. Remaining security items
@@ -53,7 +53,7 @@ module is superseded by libarchive. Its audit was rewritten as
 - **#13:** import logs, which list titles and paths, are written to the user's storage
   folder, where other apps can read them. The LANraragi API key is stored in plain
   preferences and is sent over `http://` to servers without HTTPS.
-- **#14:** iText 8.0.5 and Bouncy Castle 1.78 (see phase 3).
+- **#14:** done (iText 9.8.2, Bouncy Castle 1.87).
 
 ### 5. Database work off the main thread
 
@@ -90,7 +90,6 @@ Nothing since the Room migration has run on a device. One pass over:
 
 ## Open questions for the maintainer
 
-- iText: accept AGPL, or switch to PdfBox-Android?
 - Real-CUGAN weights: ship them or not?
 - Where the public repository lives, and the commit identity to use for it.
 - F-Droid signing: F-Droid's own key, or reproducible builds with the developer's key?

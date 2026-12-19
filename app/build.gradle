@@ -94,6 +94,8 @@ android {
             // Added there to resolve a conflict between library dependencies
             pickFirsts.add('LICENSE-EDL-1.0.txt')
             pickFirsts.add('LICENSE-EPL-1.0.txt')
+            // Hendroid : the same MIT licence text in each Bouncy Castle 1.87 jar (bcprov, bcutil, bcpkix)
+            pickFirsts.add('META-INF/LICENSE.md')
         }
         jniLibs {
             useLegacyPackaging = true
@@ -208,9 +210,21 @@ dependencies {
     implementation('com.shakster:gifkt:0.3.3')
 
     // PDF creator/extractor
-    def iTextPdf_version = '8.0.5'
-    implementation "com.itextpdf:itext7-core:$iTextPdf_version"
-    implementation "com.itextpdf:bouncy-castle-adapter:$iTextPdf_version"
+    // Hendroid : iText 9 (AGPL-3.0-or-later, so the distributed app is AGPL-3.0-or-later; see README.md).
+    // Only the modules PdfManager uses, not the itext-core bundle (forms, signing, SVG, PDF/A...).
+    // The Bouncy Castle adapter is needed to read AES-encrypted PDFs.
+    def iTextPdf_version = '9.8.2'
+    // Jackson is only used by iText's JSON helpers (com.itextpdf.commons.json, JsonUtil), which
+    // kernel, layout and io never call
+    implementation("com.itextpdf:kernel:$iTextPdf_version") {
+        exclude group: 'com.fasterxml.jackson.core'
+    }
+    implementation("com.itextpdf:layout:$iTextPdf_version") {
+        exclude group: 'com.fasterxml.jackson.core'
+    }
+    implementation("com.itextpdf:bouncy-castle-adapter:$iTextPdf_version") {
+        exclude group: 'com.fasterxml.jackson.core'
+    }
 
     // Video support (other than broken VideoView)
     implementation("androidx.media3:media3-exoplayer:1.11.1")
