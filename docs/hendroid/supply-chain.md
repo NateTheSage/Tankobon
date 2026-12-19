@@ -35,8 +35,9 @@ published on JitPack are built from source in the repository:
 | `com.github.tozny:java-aes-crypto` (through `dev.skomlach:biometric`) | gone, with the move to `androidx.biometric` |
 
 Each module's `README.md` records the exact upstream commit and what, if anything, was changed.
-A fresh clone needs the submodules:
+A fresh clone needs the submodules (recursive, for ncnn's `glslang`; jpegli's own nested
+submodules come along but aren't used):
 
 ```bash
-git submodule update --init
+git submodule update --init --recursive
 ```

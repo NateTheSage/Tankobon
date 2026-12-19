@@ -20,31 +20,20 @@ Maven repository or Maven Central).
 
 ## Phases still needed
 
-### 1. One main line
+### 1. One main line (done)
 
-Several finished phases are still on side branches off `hendroid/phase1b-remove-updater`:
-
-| Branch | What to do |
-|---|---|
-| `hendroid/rebrand` | Merge (a dry-run merge shows no conflicts). Changes the applicationId to `org.nonononoki.hendroid` and the FileProvider authority, so recheck the share and open-with flows after merging |
-| `hendroid/ai-upscale-source` | Merge; only `.gitmodules` conflicts |
-| `hendroid/fdroid-deps` | Don't merge. Its 7-Zip-from-source module is superseded by libarchive. Bring over `docs/hendroid/fdroid-audit.md` and update it (see phase 2) |
-
-Then regenerate `gradle/verification-metadata.xml` once, on the merged tree, and name the
-result (for example `hendroid/main`).
+`hendroid/main` is `hendroid/security-fixes` with `hendroid/rebrand` and
+`hendroid/ai-upscale-source` merged in. `hendroid/fdroid-deps` was not merged: its 7-Zip
+module is superseded by libarchive. Its audit was rewritten as
+[fdroid-audit.md](fdroid-audit.md). No dependency checksums changed with the merges.
 
 ### 2. F-Droid packaging
 
-- Run `fdroid scanner` on the merged tree and APK again. Since the audit, ObjectBox,
-  7-Zip-JBinding, JitPack and the prebuilt jpegli are all gone. The scanner's
-  remaining items are known `scandelete` and `scanignore` entries: the ncnn examples,
-  libwebp's `swig/` and `build.gradle`, and the Real-CUGAN weights.
-- **Recipe changes:**
-  - `submodules: true`, which now also pulls jpegli, Highway and libjpeg-turbo
-  - `ndk: 28.2.13676358`
-  - a check that libjpeg-turbo's submodule (test images, Java wrapper) needs `scandelete`
-- **RAR:** the audit's unRAR caveat no longer applies. libarchive's RAR and RAR5 readers
-  are its own BSD-licensed code, not RARLAB's unRAR.
+- **Scanner:** done, see [fdroid-audit.md](fdroid-audit.md). The source scan passes
+  with the draft recipe there (5 `scandelete` paths in unused submodule files, and a
+  `scanignore` for the Real-CUGAN weights). The APK scan finds nothing.
+- **RAR:** the old unRAR caveat no longer applies. libarchive's RAR and RAR5 readers are
+  its own BSD-licensed code, not RARLAB's unRAR.
 - **Metadata:** fastlane metadata (summary, description, screenshots, changelogs).
 - **Versioning:** a versionCode scheme that doesn't depend on Bitrise.
 - **Builds and signing:** a reproducible-build check (build twice, compare), and a
