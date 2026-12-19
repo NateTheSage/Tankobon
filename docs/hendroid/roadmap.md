@@ -40,8 +40,10 @@ module is superseded by libarchive. Its audit was rewritten as
   (`fdroid lint` and `rewritemeta` clean); its URLs and `commit` are `REPLACE-ME`.
 - **Versioning:** done. versionCode = Hentoid versionCode × 100 + Hendroid revision
   (`97901`, `1.23.10-h1`); see [release.md](release.md).
-- **Builds and signing:** release builds are unsigned; F-Droid signs by default. Options
-  and the reproducible-build check are in [release.md](release.md).
+- **Builds and signing:** release builds are unsigned; F-Droid signs by default. Two
+  builds of the same commit in different directories give byte-identical APKs (after
+  keeping build paths out of the native libraries). Signing options are in
+  [release.md](release.md).
 - **Hosting:** still open: a public repository for F-Droid to build from (Codeberg, like
   the original Hendroid, or GitHub).
 - **README and licence:** done. New README; the app is AGPL-3.0-or-later as distributed

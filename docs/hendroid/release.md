@@ -62,4 +62,12 @@ directories, and comparing the APKs. See "Result" below.
 
 ### Result
 
-(filled in below)
+Two release builds of the same commit (`assembleRelease`, same JDK, SDK and NDK), one
+in the working tree and one in a fresh recursive clone elsewhere, give the same APK, byte
+for byte. Native libraries built from this repository use `-ffile-prefix-map` so the
+checkout, build and NDK paths don't end up in them; the AI upscaler is compiled without
+debug info (`-g0`), because clang writes OpenMP source paths whenever debug info is on.
+
+Not checked yet: a build on F-Droid's build server (different user, JDK build and
+locale). Do one with `fdroid build` before relying on reproducible builds with the
+developer's signature.
