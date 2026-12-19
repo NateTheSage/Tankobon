@@ -210,7 +210,8 @@ object AppStartup {
                 context.clearAppCache()
                 StorageCache.clearAll(context)
                 Timber.d("Process app update : Updating settings")
-                Settings.performHousekeeping(Settings.lastKnownAppVersionCode)
+                // Hendroid : upstream's migrations compare against upstream versionCodes
+                Settings.performHousekeeping(Settings.upstreamVersionCode(Settings.lastKnownAppVersionCode))
                 Settings.clearTopAlertClosed()
                 Timber.d("Process app update : Complete")
                 EventBus.getDefault().postSticky(AppUpdatedEvent())

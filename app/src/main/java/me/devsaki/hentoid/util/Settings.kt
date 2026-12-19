@@ -31,6 +31,14 @@ object Settings {
         sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
     }
 
+    /**
+     * Hendroid : versionCode is the upstream Hentoid versionCode × 100 + the Hendroid revision.
+     * Codes stored by earlier builds, and by the original Hendroid, are below 10000 and used
+     * the upstream scale; they are returned as they are.
+     */
+    fun upstreamVersionCode(versionCode: Int): Int =
+        if (versionCode >= 10_000) versionCode / 100 else versionCode
+
     fun performHousekeeping(lastKnownVersionCode: Int) {
         // PIN activation -> Lock type (v1.18.4)
         if (sharedPreferences.contains(Key.APP_LOCK)) {

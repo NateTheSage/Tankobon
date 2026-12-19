@@ -1,38 +1,54 @@
-<!--
-  Title: Hentoid
-  Description: Doujinshi Android App
--->
-___
+# Hendroid
 
-[![Download](https://img.shields.io/badge/GET-the%20APK-brightgreen.svg)](https://codeberg.org/VioletKnight/Hentoid/releases/latest)
+Hendroid downloads doujinshi and manga from supported websites, keeps them in a folder
+you choose, and reads them offline.
 
-[![Build status](https://app.bitrise.io/app/70539fbfc39cb9d8/status.svg?token=_kOMCvtscTfWpw7mdsqvJA&branch=dev)](https://app.bitrise.io/app/70539fbfc39cb9d8) 
+It is a fork of [Hentoid](https://codeberg.org/VioletKnight/Hentoid), currently based on
+Hentoid 1.23.10, and continues the original Hendroid by Nonononoki. The aims are the same:
 
-[![](https://discordapp.com/api/guilds/173995475098271746/embed.png?style=banner2)](https://discord.gg/TNCwwUw)
+- **No tracking.** No analytics, no crash reporting.
+- **No self-updating.** No update checks, no in-app updates; updates come from F-Droid.
+- **Free software only.** The database is Room (SQLite) instead of the non-free ObjectBox,
+  and every library is built from source or from free-software repositories, so F-Droid
+  can build the app.
 
-![](https://github.com/avluis/Hentoid/blob/master/wiki-img/welcome_2023.png)
+Hendroid's application ID is `org.nonononoki.hendroid`, the same as the original
+Hendroid, so its users get it as an update. On the first start, the app offers to rebuild
+the library from the storage folder (the old ObjectBox database can't be read anymore).
 
-###### [![](https://github.com/avluis/Hentoid/blob/master/wiki-img/en-flag.svg) English](https://github.com/avluis/Hentoid/tree/master/README.md) | [![](https://github.com/avluis/Hentoid/blob/master/wiki-img/ru-flag.svg) Русский](https://github.com/avluis/Hentoid/tree/master/README-ru.md) | [![](https://github.com/avluis/Hentoid/blob/master/wiki-img/uk-flag.svg) Українська](https://github.com/avluis/Hentoid/tree/master/README-uk.md)
+The supported websites host adult content.
 
+## Building
 
-##### `Hentoid` is an ad-free Doujinshi & H-Manga archiving and viewing app.
-###### `Hentoid` currently supports:
-###### [nhentai](https://nhentai.net/), [hitomi](https://hitomi.la/), [asmhentai](http://asmhentai.com/), [pururin](https://pururin.io/), [e-hentai](https://e-hentai.org/), [exHentai/sadpanda](https://exhentai.org), [8muses](https://www.8muses.com), [Doujins.com](https://doujins.com), [Luscious.net](https://www.luscious.net), [Porncomixonline](https://www.porncomixonline.net/), [Hentai2Read](https://hentai2read.com/), [HentaiFox](https://hentaifox.com), [MyReadingManga](https://myreadingmanga.info/), [Manwha Hentai](https://manhwahentai.me/), [Imhentai](https://imhentai.com), [Toonily](https://toonily.com/), [Allporncomic](https://allporncomic.com/), [Pixiv](https://www.pixiv.net/), [MultPorn](https://multporn.net/), [Simply Hentai](https://www.simply-hentai.com/), [HD Porn Comics](https://hdporncomics.com/), [DeviantArt](https://www.deviantart.com/), [Mangago](https://www.mangago.me/), [Hiperdex](https://hiperdex.com/), [Novelcrow](https://novelcrow.com/), [Kemono](https://kemono.cr/), [Pawchive](https://pawchive.pw/), [Eromanga-Sora](https://eromanga-sora.com/) and [Tailspace](https://tailspace.com/)).
+Requirements: JDK 17 or newer, the Android SDK with platform 37.2, NDK 28.2.13676358 and
+CMake 3.31.6.
 
-###### Note: `Hentoid` can still import downloads from [FAKKU](https://www.fakku.net/) and [Pururin](https://raw.githubusercontent.com/AVnetWS/Hentoid-Resources/master/repo/assets/img/pururin.jpg).
+```bash
+git clone --recurse-submodules <repository URL>
+cd hendroid
+./gradlew :app:assembleRelease
+```
 
-##### For the latest release, click [here](https://codeberg.org/VioletKnight/Hentoid/releases/latest).
+In a clone made without `--recurse-submodules`, run
+`git submodule update --init --recursive` first. Dependencies are checked against
+`gradle/verification-metadata.xml`; see [docs/hendroid/supply-chain.md](docs/hendroid/supply-chain.md).
 
-> [!TIP]
-> Check out the [Hentoid wiki](https://codeberg.org/VioletKnight/Hentoid/wiki) if you need assistance installing or using `Hentoid` on your device.
-> 
-> Don't forget to check the [FAQ](https://codeberg.org/VioletKnight/Hentoid/wiki/FAQ) if you have any issue
+Release builds are unsigned; see [docs/hendroid/release.md](docs/hendroid/release.md).
 
-##### Visit our [Discord Server](https://discord.gg/QEZ3qk9) to chat with other users, read the latest announcements, get dev updates, app support or hang out with the development team.
-___
-###### [Help us](https://github.com/AVnetWS/Hentoid/wiki/Contributing) shape `Hentoid` into the best H-Manga App for you.
+## Documentation
 
-[![](https://github.com/avluis/Hentoid/blob/master/wiki-img/CherryBanner.png)](https://github.com/RobbWatershed/GalleryCherry)
-___
+- [Roadmap](docs/hendroid/roadmap.md): what is done and what is left
+- [Room migration](docs/hendroid/room-migration.md)
+- [F-Droid audit](docs/hendroid/fdroid-audit.md) and [release notes for maintainers](docs/hendroid/release.md)
+- [Security review](docs/hendroid/security-review.md)
+- Hentoid's own README: [docs/upstream/README-hentoid.md](docs/upstream/README-hentoid.md)
 
-<meta name='keywords' content='doujin, doujinshi, download doujinshi, android app, doujin android app, doujinshi android app, doujin android download, doujinshi android download'>
+## Licence
+
+- Hendroid's source code, like Hentoid's, is under the Apache License 2.0
+  ([LICENSE](LICENSE)).
+- The app includes [iText](https://itextpdf.com/) (PDF import and export), which is under the
+  GNU Affero General Public License 3.0 or later. **The app as built and distributed is
+  therefore under the AGPL-3.0-or-later** ([LICENSE-AGPL-3.0](LICENSE-AGPL-3.0)): whoever
+  distributes it must offer its complete source code under that licence.
+- The licences of every included library are listed in the app (About → Licenses).

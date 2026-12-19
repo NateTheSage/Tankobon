@@ -74,9 +74,9 @@ F-Droid has generally accepted Maven Central binaries.
 
 ```yaml
 Builds:
-  - versionName: ...
-    versionCode: ...
-    commit: ...
+  - versionName: 1.23.10-h1
+    versionCode: 97901
+    commit: v1.23.10-h1
     subdir: app
     submodules: true
     gradle:
@@ -98,6 +98,7 @@ Builds:
   is built for all four ABIs.
 - `compileSdk` is 37.2 (libarchive-android needs it). The build server needs that
   platform installed.
-- `versionCode` is fixed in `app/build.gradle` (979, the Hentoid release this is based
-  on). F-Droid needs it to grow with every release, so pick a scheme before the first
-  submission. It must stay above 202, the original Hendroid's last versionCode.
+- `versionCode` follows Hentoid's versionCode × 100 + a Hendroid revision (`97901` for
+  1.23.10-h1), see [release.md](release.md). It stays above 202, the original Hendroid's
+  last versionCode.
+- The full draft metadata is in [fdroid/org.nonononoki.hendroid.yml](fdroid/org.nonononoki.hendroid.yml).

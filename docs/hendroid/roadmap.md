@@ -34,12 +34,18 @@ module is superseded by libarchive. Its audit was rewritten as
   `scanignore` for the Real-CUGAN weights). The APK scan finds nothing.
 - **RAR:** the old unRAR caveat no longer applies. libarchive's RAR and RAR5 readers are
   its own BSD-licensed code, not RARLAB's unRAR.
-- **Metadata:** fastlane metadata (summary, description, screenshots, changelogs).
-- **Versioning:** a versionCode scheme that doesn't depend on Bitrise.
-- **Builds and signing:** a reproducible-build check (build twice, compare), and a
-  release signing key, if F-Droid should publish the developer's signature.
-- **Hosting:** a public repository for F-Droid to build from (Codeberg, like the
-  original Hendroid, or GitHub).
+- **Metadata:** done. `fastlane/metadata/android/en-US/` holds the title, summary,
+  description and the first changelog; screenshots are still to be taken on a device.
+  The draft fdroiddata file is [fdroid/org.nonononoki.hendroid.yml](fdroid/org.nonononoki.hendroid.yml)
+  (`fdroid lint` and `rewritemeta` clean); its URLs and `commit` are `REPLACE-ME`.
+- **Versioning:** done. versionCode = Hentoid versionCode × 100 + Hendroid revision
+  (`97901`, `1.23.10-h1`); see [release.md](release.md).
+- **Builds and signing:** release builds are unsigned; F-Droid signs by default. Options
+  and the reproducible-build check are in [release.md](release.md).
+- **Hosting:** still open: a public repository for F-Droid to build from (Codeberg, like
+  the original Hendroid, or GitHub).
+- **README and licence:** done. New README; the app is AGPL-3.0-or-later as distributed
+  (`LICENSE-AGPL-3.0`), Hendroid's code stays Apache-2.0.
 
 ### 3. Licence decisions
 

@@ -1,0 +1,24 @@
+<p>Hendroid downloads doujinshi and manga from supported websites, keeps them in a folder you choose, and reads them offline. It is a fork of Hentoid with the tracking and the self-updater removed, so it can be built and distributed by F-Droid.</p>
+
+<p><b>Adult content:</b> the supported websites host adult material.</p>
+
+<p><b>Features</b></p>
+<ul>
+<li>Built-in browser for the supported websites, with download, queue, pause and resume</li>
+<li>Library with search by title, artist, tag, series and more; groups and custom groups</li>
+<li>Reader with several page layouts, reading directions and zoom modes</li>
+<li>Import of existing folders and of ZIP, CBZ, 7z, RAR/CBR and PDF archives</li>
+<li>Export to archives and PDF; metadata editing; duplicate detection</li>
+<li>Image transforms (resize, re-encode), including an on-device AI upscaler (arm64 only)</li>
+<li>App lock with a PIN or the device's biometrics</li>
+</ul>
+
+<p><b>What Hendroid changes compared to Hentoid</b></p>
+<ul>
+<li>No analytics, crash reporting or other tracking</li>
+<li>No update checks or in-app updates: updates come from F-Droid</li>
+<li>The database uses Room (SQLite) instead of the non-free ObjectBox</li>
+<li>Every dependency is built from source or from free-software repositories</li>
+</ul>
+
+<p><b>Licence:</b> Hendroid's own code is Apache-2.0. The app includes iText, which is AGPL-3.0, so the app as distributed is AGPL-3.0-or-later.</p>

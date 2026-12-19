@@ -34,11 +34,16 @@ android {
         applicationId "org.nonononoki.hendroid" // Hendroid : same ID as the original Hendroid, so F-Droid users get the update
         minSdkVersion 26
         targetSdkVersion 37
-        // Hendroid : use the versionCode of the Hentoid release this is based on (979 = v1.23.10),
-        // so upstream's version-based migrations (Settings.performHousekeeping) keep working.
-        // Must stay above 202, the last versionCode of the original Hendroid (1.16.9).
-        versionCode 979
-        versionName '1.23.10'
+        // Hendroid : versionCode = versionCode of the Hentoid release this is based on × 100
+        //   + Hendroid revision (1-99). 97901 = Hentoid v1.23.10 (979), Hendroid revision 1.
+        //   versionName = Hentoid version + "-h" + revision.
+        // - Settings.upstreamVersionCode() divides by 100 again, so upstream's version-based
+        //   migrations (Settings.performHousekeeping) keep working
+        // - always grows: a new upstream base restarts the revision at 1
+        // - stays above 202, the last versionCode of the original Hendroid (1.16.9)
+        // Keep both values literal: F-Droid's update check reads them from this file.
+        versionCode 97901
+        versionName '1.23.10-h1'
 
         def includeLeakCanary = System.getenv("INCLUDE_LEAK_CANARY") ?: "false"
 
