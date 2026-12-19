@@ -119,7 +119,7 @@ dependencies {
     implementation project(path: ':app:gles-renderer')
     implementation project(path: ':app:customssiv')
     implementation project(path: ':app:webp-encoder')
-    implementation files('../ai-upscale/ai-upscale.aar')
+    implementation project(path: ':app:ai-upscale')
 
     def includeLeakCanary = System.getenv("INCLUDE_LEAK_CANARY") ?: "false"
 
