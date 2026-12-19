@@ -67,3 +67,4 @@ signing.gradle
 .cxx
 /.kotlin/sessions/kotlin-compiler-*.salive
 /app/src/main/resources/libraries.json
+/test-builds/
