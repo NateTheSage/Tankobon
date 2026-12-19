@@ -73,6 +73,11 @@ lazily, as with ObjectBox (`content.imageFiles`, `attributes`, `cover`, `groupIt
 thread. Debug builds log each place that queries on the main thread, once
 (`MainThreadQueryLogger`, a warning that names the call site).
 
+The screen tests ([testing.md](testing.md)) fail on any main-thread query. They found the
+library, queue, error and reader lists loading relations while drawing; those are now loaded
+with the list, off the main thread (`Content.loadListRelations()`, `QueryLiveData`'s
+`prepare` step, `mapByPage` for paged lists).
+
 Left for later:
 
 - On a device, run a debug build through the library, reader, queue and browser and

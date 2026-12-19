@@ -4,6 +4,12 @@ Nothing since the Room migration has run on a device: the open-source database, 
 background database work, the rebuilt native libraries (libarchive, jpegli, the AI upscaler),
 the security fixes and the rebrand. This is the checklist for the first pass.
 
+The JVM screen tests ([testing.md](testing.md)) already open every screen with a small
+library, check the library, queue and reader lists, and cover opening a book, the app lock,
+the rebuild prompt, Share logs and the LANraragi key. They can't cover what needs a real
+device: sites and the WebView, real rendering and decoders, the system file picker,
+biometrics, the AI upscaler and R8 release builds. Those are the core of this pass.
+
 Mark each item ✅ / ❌ / ➖ (not tested) and note the device. For ❌, add what happened and the
 logs (see "Collecting logs").
 
