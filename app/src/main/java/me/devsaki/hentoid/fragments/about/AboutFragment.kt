@@ -72,10 +72,13 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
             tvVersionName.text = getString(
                 R.string.hendroid_about_app_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE
             )
-            tvChromeVersionName.text = if (WebkitPackageHelper.getWebViewAvailable()) getString(
-                R.string.about_chrome_version, getChromeVersion()
-            )
-            else getString(R.string.about_chrome_unavailable)
+            // Hendroid : some WebViews' user agent has no Chrome version
+            val chromeVersion =
+                if (WebkitPackageHelper.getWebViewAvailable()) runCatching { getChromeVersion() }.getOrNull()
+                else null
+            tvChromeVersionName.text =
+                if (chromeVersion != null) getString(R.string.about_chrome_version, chromeVersion)
+                else getString(R.string.about_chrome_unavailable)
             tvAndroidApi.text = getString(
                 R.string.about_api, Build.VERSION.SDK_INT
             )

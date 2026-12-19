@@ -20,7 +20,6 @@ import androidx.preference.CheckBoxPreference
 import androidx.preference.EditTextPreference
 import androidx.preference.ListPreference
 import androidx.preference.Preference
-import androidx.preference.PreferenceDataStore
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceGroup
 import androidx.preference.PreferenceScreen
@@ -182,13 +181,14 @@ class SettingsFragment : PreferenceFragmentCompat(),
             editText.inputType = InputType.TYPE_CLASS_NUMBER
         }
 
-        // Hendroid : the LRR API key is stored encrypted, typed hidden and never shown
+        // Hendroid : the LRR API key is stored encrypted, typed hidden and never shown.
+        // The preference doesn't persist itself (it would read and write the encrypted value):
+        // it gets the decrypted key, and saves through Settings, which encrypts it.
         preferenceManager.findPreference<EditTextPreference>(Settings.Key.LRR_API_KEY)?.apply {
-            preferenceDataStore = object : PreferenceDataStore() {
-                override fun getString(key: String?, defValue: String?) = Settings.lrrApiKey
-                override fun putString(key: String?, value: String?) {
-                    Settings.lrrApiKey = value ?: ""
-                }
+            text = Settings.lrrApiKey
+            setOnPreferenceChangeListener { _, newValue ->
+                Settings.lrrApiKey = newValue as? String ?: ""
+                true
             }
             setOnBindEditTextListener { editText ->
                 editText.inputType =

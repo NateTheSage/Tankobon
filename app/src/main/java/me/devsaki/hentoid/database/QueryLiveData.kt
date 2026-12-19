@@ -12,7 +12,10 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 class QueryLiveData<T : Any>(
     private val query: Query<T>,
-    private val database: RoomDatabase = ObjectBoxDB.db
+    private val database: RoomDatabase = ObjectBoxDB.db,
+    // Hendroid : runs on the query executor after each query, e.g. to load the relations the
+    // screen will show, so they aren't loaded on the main thread
+    private val prepare: ((List<T>) -> Unit)? = null
 ) : LiveData<List<T>>() {
     private val invalid = AtomicBoolean(true)
     private val computing = AtomicBoolean(false)
@@ -37,6 +40,7 @@ class QueryLiveData<T : Any>(
                     while (invalid.compareAndSet(true, false)) {
                         computed = true
                         value = query.find()
+                        prepare?.invoke(value)
                     }
                     if (computed) postValue(value)
                 } finally {

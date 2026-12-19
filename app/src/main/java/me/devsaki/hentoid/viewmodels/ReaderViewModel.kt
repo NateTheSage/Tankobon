@@ -1123,8 +1123,11 @@ class ReaderViewModel(
         c.isFirst = 0 == currentContentIndex
         c.isLast = currentContentIndex >= listSize - 1
         withContext(Dispatchers.IO) {
-            if (null == getDocumentFromTreeUriString(getApplication(), c.storageUri))
-                c.folderExists = false
+            // Hendroid : a stored URI that isn't a folder URI means the folder is gone too
+            val folder = runCatching {
+                getDocumentFromTreeUriString(getApplication(), c.storageUri)
+            }.getOrNull()
+            if (null == folder) c.folderExists = false
         }
         content.postValue(c)
         loadDatabaseImages(c, pageNumber)

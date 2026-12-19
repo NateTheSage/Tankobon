@@ -15,6 +15,7 @@ import com.mikepenz.fastadapter.adapters.ItemAdapter
 import com.mikepenz.fastadapter.diff.DiffCallback
 import com.mikepenz.fastadapter.diff.FastAdapterDiffUtil
 import com.mikepenz.fastadapter.select.SelectExtension
+import com.mikepenz.fastadapter.select.getSelectExtension
 import me.devsaki.hentoid.R
 import me.devsaki.hentoid.activities.bundles.RenamingRuleBundle
 import me.devsaki.hentoid.core.URL_WIKI_EDIT_METADATA
@@ -175,7 +176,9 @@ class RenamingRulesActivity : BaseActivity(), MetaEditRuleDialogFragment.Parent 
             }
 
         }
-        selectExtension = fastAdapter.requireOrCreateExtension()
+        // Hendroid : getSelectExtension doesn't rely on a library screen having registered the
+        // extension's factory first (this screen can be the first one after a restart)
+        selectExtension = fastAdapter.getSelectExtension()
         selectExtension.let { se ->
             se.isSelectable = true
             se.multiSelect = true

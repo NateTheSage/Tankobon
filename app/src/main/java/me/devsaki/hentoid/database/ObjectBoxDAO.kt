@@ -164,7 +164,7 @@ class ObjectBoxDAO : CollectionDAO {
     }
 
     override fun selectErrorContentLive(): LiveData<List<Content>> {
-        return QueryLiveData(ObjectBoxDB.selectErrorContentQ())
+        return QueryLiveData(ObjectBoxDB.selectErrorContentQ(), prepare = ::loadContentListRelations)
     }
 
     override fun selectErrorContentLive(query: String?, source: Site?): LiveData<List<Content>> {
@@ -179,7 +179,8 @@ class ObjectBoxDAO : CollectionDAO {
                 bundle,
                 LongArray(0),
                 intArrayOf(StatusContent.ERROR.code)
-            )
+            ),
+            prepare = ::loadContentListRelations
         )
     }
 
@@ -255,7 +256,43 @@ class ObjectBoxDAO : CollectionDAO {
         }
         val cfg = PagedList.Config.Builder().setEnablePlaceholders(!searchBundle.loadAll)
             .setInitialLoadSizeHint(initialLoad).setPageSize(nbPages).build()
-        return LivePagedListBuilder(contentRetrieval.second, cfg).build()
+        // Hendroid : load what the list items show while loading the page, off the main thread
+        val factory = contentRetrieval.second.mapByPage { page ->
+            page.onEach { it.loadListRelations() }
+        }
+        return LivePagedListBuilder(factory, cfg).build()
+    }
+
+    // Hendroid : see Content.loadListRelations
+    private fun loadContentListRelations(contents: List<Content>) =
+        contents.forEach { it.loadListRelations() }
+
+    private fun loadQueueRelations(records: List<QueueRecord>) =
+        records.forEach { it.linkedContent?.loadListRelations() }
+
+    /**
+     * Hendroid : load each page's book and chapter, which the reader shows; each book is loaded
+     * once, and its chapters with it
+     */
+    private fun loadImageRelations(images: List<ImageFile>) {
+        val contents = HashMap<Long, Content>()
+        val chapters = HashMap<Long, Chapter>()
+        images.forEach { img ->
+            val contentId = img.content.targetId
+            if (contentId > 0) {
+                val known = contents[contentId]
+                if (known != null) img.content.target = known
+                else img.linkedContent?.let { c ->
+                    contents[contentId] = c
+                    c.chaptersList.forEach { ch -> chapters[ch.id] = ch }
+                }
+            }
+            val chapterId = img.chapter.targetId
+            if (chapterId > 0) {
+                val ch = chapters[chapterId]
+                if (ch != null) img.chapter.target = ch else img.linkedChapter
+            }
+        }
     }
 
     private fun getPagedContentByQuery(searchBundle: ContentSearchBundle): Pair<Long, DataSource.Factory<Int, Content>> {
@@ -1208,7 +1245,9 @@ class ObjectBoxDAO : CollectionDAO {
         id: Long,
         downloadedOnly: Boolean
     ): LiveData<List<ImageFile>> {
-        return QueryLiveData(ObjectBoxDB.selectImagesFromContentQ(id, downloadedOnly))
+        return QueryLiveData(
+            ObjectBoxDB.selectImagesFromContentQ(id, downloadedOnly), prepare = ::loadImageRelations
+        )
     }
 
     override fun selectImagesFromContent(id: Long, downloadedOnly: Boolean): List<ImageFile> {
@@ -1216,7 +1255,7 @@ class ObjectBoxDAO : CollectionDAO {
     }
 
     override fun selectAllFavouritePagesLive(): LiveData<List<ImageFile>> {
-        return QueryLiveData(ObjectBoxDB.selectAllFavouritePagesQ())
+        return QueryLiveData(ObjectBoxDB.selectAllFavouritePagesQ(), prepare = ::loadImageRelations)
     }
 
     override fun countAllFavouritePagesLive(): LiveData<Int> {
@@ -1419,11 +1458,13 @@ class ObjectBoxDAO : CollectionDAO {
     }
 
     override fun selectQueueLive(): LiveData<List<QueueRecord>> {
-        return QueryLiveData(ObjectBoxDB.selectQueueRecordsQ())
+        return QueryLiveData(ObjectBoxDB.selectQueueRecordsQ(), prepare = ::loadQueueRelations)
     }
 
     override fun selectQueueLive(query: String?, source: Site?): LiveData<List<QueueRecord>> {
-        return QueryLiveData(ObjectBoxDB.selectQueueRecordsQ(query, source))
+        return QueryLiveData(
+            ObjectBoxDB.selectQueueRecordsQ(query, source), prepare = ::loadQueueRelations
+        )
     }
 
     override fun selectQueue(): List<QueueRecord> {
