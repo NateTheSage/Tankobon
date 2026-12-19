@@ -83,14 +83,8 @@ Left for later:
 
 ### 6. Device testing
 
-Nothing since the Room migration has run on a device. One pass over:
-
-- [security-review.md](security-review.md)'s "check on a device" list
-- migration and re-import from a real Hentoid install
-- archive import (ZIP, 7z, RAR, RAR5, encrypted, Shift-JIS names)
-- the intro slides, settings search, drawer badges, and JPEGLI in the transform screen
-- the AI upscaler
-- the rebrand's share and open-with flows
+Nothing since the Room migration has run on a device. The checklist, the builds to use and
+how to collect logs are in [device-testing.md](device-testing.md).
 
 ### 7. Housekeeping
 

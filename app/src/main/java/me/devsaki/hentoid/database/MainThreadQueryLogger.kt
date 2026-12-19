@@ -3,8 +3,13 @@ package me.devsaki.hentoid.database
 import android.os.Looper
 import androidx.room.RoomDatabase
 import me.devsaki.hentoid.BuildConfig
+import me.devsaki.hentoid.core.HentoidApp
+import me.devsaki.hentoid.util.LogEntry
+import me.devsaki.hentoid.util.LogInfo
+import me.devsaki.hentoid.util.writeLog
 import timber.log.Timber
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 
 /**
  * Hendroid : debug builds log the places that query the database on the main thread.
@@ -13,7 +18,8 @@ import java.util.concurrent.ConcurrentHashMap
  * ([me.devsaki.hentoid.database.relation.ToMany], [me.devsaki.hentoid.database.relation.ToOne]),
  * as they did with ObjectBox, and the UI reads those relations while it binds views.
  * Explicit DAO calls have been moved off the main thread; this logger shows what remains, once
- * per call site, so the slow ones can be found on a device.
+ * per call site, so the slow ones can be found on a device: in logcat, and in the
+ * "main-thread-queries" log that About → Share logs sends, for testers without adb.
  */
 object MainThreadQueryLogger : RoomDatabase.QueryCallback {
     private val seen: MutableSet<String> = ConcurrentHashMap.newKeySet()
@@ -40,6 +46,22 @@ object MainThreadQueryLogger : RoomDatabase.QueryCallback {
         if (seen.add(site)) {
             reported[site] = sqlQuery
             Timber.w(Throwable("Main-thread query: $sqlQuery"), "Database query on the main thread from %s", site)
+            writer.execute(::writeReport)
+        }
+    }
+
+    private val writer = Executors.newSingleThreadExecutor()
+
+    private fun writeReport() {
+        try {
+            val log = LogInfo("main-thread-queries")
+            log.setHeaderName("Database queries on the main thread (debug build)")
+            log.setEntries(reported.entries.sortedBy { it.key }.map {
+                LogEntry("${it.key}\n    ${it.value.take(300)}")
+            })
+            HentoidApp.getInstance().writeLog(log)
+        } catch (e: Exception) {
+            Timber.w(e)
         }
     }
 }
