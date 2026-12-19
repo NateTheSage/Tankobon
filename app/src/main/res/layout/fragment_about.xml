@@ -166,6 +166,18 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/personalDataStatement3" />
 
+        <!-- Hendroid : logs are kept in the app's private storage; this shares them -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/logsButton"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="16dp"
+            android:text="@string/hendroid_share_logs"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/licensesButton" />
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/achievementsButton"
             style="@style/Widget.Material3.Button.TonalButton"

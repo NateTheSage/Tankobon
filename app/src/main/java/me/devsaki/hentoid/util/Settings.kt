@@ -39,6 +39,12 @@ object Settings {
     fun upstreamVersionCode(versionCode: Int): Int =
         if (versionCode >= 10_000) versionCode / 100 else versionCode
 
+    /** Hendroid : encrypt an LRR API key stored in plain by an earlier version */
+    internal fun migrateLrrApiKey() {
+        val stored = sharedPreferences.getString(Key.LRR_API_KEY, "") ?: ""
+        if (stored.isNotEmpty() && !SecretStore.isEncrypted(stored)) lrrApiKey = stored
+    }
+
     fun performHousekeeping(lastKnownVersionCode: Int) {
         // PIN activation -> Lock type (v1.18.4)
         if (sharedPreferences.contains(Key.APP_LOCK)) {
@@ -46,6 +52,8 @@ object Settings {
         }
         // Hendroid : PIN stored as a hash
         PinHelper.migrateLegacyPin()
+        // Hendroid : LRR API key stored encrypted
+        migrateLrrApiKey()
         // Auto rotate switch -> Auto rotate direction (v1.20.6)
         if (sharedPreferences.contains(Key.VIEWER_AUTO_ROTATE_OLD)) {
             val autoRotate = sharedPreferences.getBoolean(Key.VIEWER_AUTO_ROTATE_OLD, false)
@@ -118,7 +126,9 @@ object Settings {
         Key.PRIMARY_STORAGE_URI_2,
         Key.EXTERNAL_LIBRARY_URI,
         Key.LEGACY_DB_CHECKED,
-        Key.LEGACY_DB_PENDING
+        Key.LEGACY_DB_PENDING,
+        // Encrypted with a key that stays on this device; never written to an export file
+        Key.LRR_API_KEY
     )
 
     fun importInformation(settings: Map<String, Any?>) {
@@ -223,7 +233,13 @@ object Settings {
     var libraryFoldersRoots: List<String> by ListStringSetting("library_folders_roots")
     var libraryFoldersRoot: String by StringSetting("library_folders_current_root", "")
     var lrrEndpoint: String by StringSetting(Key.LRR_ENDPOINT, "")
-    val lrrApiKey: String by StringSetting(Key.LRR_API_KEY, "")
+
+    /** Hendroid : stored encrypted with a Keystore key (see [SecretStore]) */
+    var lrrApiKey: String
+        get() = SecretStore.decrypt(sharedPreferences.getString(Key.LRR_API_KEY, "") ?: "")
+        set(value) = sharedPreferences.edit {
+            putString(Key.LRR_API_KEY, SecretStore.encrypt(value.trim()))
+        }
 
     // Yes, the LRR favorites category does have unicode emoji in its name in Atomica
     val lrrFavCat: String by StringSetting(Key.LRR_FAV_CAT, "\uD83D\uDD16 Favorites")

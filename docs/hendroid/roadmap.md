@@ -56,12 +56,10 @@ module is superseded by libarchive. Its audit was rewritten as
 | iText (AGPL-3.0), used only in `PdfManager.kt` | **Decided: keep it, and distribute the app as AGPL-3.0.** Updated to 9.8.2. PdfBox-Android, the Apache-2.0 alternative, hasn't had a release since January 2023 |
 | Real-CUGAN model weights (AI upscaler) | Confirm the original model's licence (bilibili) before publishing, or ship the upscaler without weights |
 
-### 4. Remaining security items
+### 4. Security items (done)
 
-- **#13:** import logs, which list titles and paths, are written to the user's storage
-  folder, where other apps can read them. The LANraragi API key is stored in plain
-  preferences and is sent over `http://` to servers without HTTPS.
-- **#14:** done (iText 9.8.2, Bouncy Castle 1.87).
+All 14 findings of [security-review.md](security-review.md) are fixed. Encrypting the library
+at rest is left out on purpose (see there). What remains is its "check on a device" list.
 
 ### 5. Database work off the main thread (explicit calls done)
 

@@ -1,11 +1,13 @@
 package me.devsaki.hentoid.fragments.about
 
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
 import me.devsaki.hentoid.BuildConfig
 import me.devsaki.hentoid.R
@@ -16,8 +18,11 @@ import me.devsaki.hentoid.core.URL_DISCORD
 import me.devsaki.hentoid.core.startBrowserActivity
 import me.devsaki.hentoid.databinding.FragmentAboutBinding
 import me.devsaki.hentoid.events.AppRepoInfoEvent
+import me.devsaki.hentoid.util.file.AUTHORITY
+import me.devsaki.hentoid.util.listLogs
 import me.devsaki.hentoid.util.network.WebkitPackageHelper
 import me.devsaki.hentoid.util.network.getChromeVersion
+import me.devsaki.hentoid.util.toast
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
@@ -78,7 +83,26 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
             changelogButton.visibility = View.GONE // Hendroid : changelog was fetched online
             licensesButton.setOnClickListener { activity.get()?.showLicences() }
             achievementsButton.setOnClickListener { activity.get()?.showAchievements() }
+            logsButton.setOnClickListener { shareLogs() }
         }
+    }
+
+    // Hendroid : logs are in the app's private storage; share them all at once
+    private fun shareLogs() {
+        val context = requireContext()
+        val logs = context.listLogs()
+        if (logs.isEmpty()) {
+            context.toast(R.string.hendroid_no_logs)
+            return
+        }
+        val uris = ArrayList(logs.map { FileProvider.getUriForFile(context, AUTHORITY, it) })
+        val intent = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, getString(R.string.hendroid_logs_subject))
+            putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        startActivity(Intent.createChooser(intent, getString(R.string.send_to)))
     }
 
     @Suppress("unused")

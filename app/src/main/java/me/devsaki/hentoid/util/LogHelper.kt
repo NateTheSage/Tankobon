@@ -3,16 +3,12 @@ package me.devsaki.hentoid.util
 import android.content.Context
 import android.os.Build
 import android.util.Log
+import androidx.core.content.FileProvider
 import androidx.documentfile.provider.DocumentFile
 import me.devsaki.hentoid.BuildConfig
-import me.devsaki.hentoid.enums.StorageLocation
-import me.devsaki.hentoid.util.file.findOrCreateDocumentFile
-import me.devsaki.hentoid.util.file.getDocumentFromTreeUriString
-import me.devsaki.hentoid.util.file.getOutputStream
-import me.devsaki.hentoid.util.file.createNewDownloadFile
-import me.devsaki.hentoid.util.file.saveBinary
+import me.devsaki.hentoid.util.file.AUTHORITY
 import timber.log.Timber
-import java.io.ByteArrayInputStream
+import java.io.File
 import java.time.Instant
 
 private val LINE_SEPARATOR = System.lineSeparator()
@@ -224,50 +220,46 @@ fun trace(
     memoryLog?.add(LogEntry(s, chapter, isError))
 }
 
+// Hendroid : logs list titles, paths and errors. They used to go to the storage folder (or
+// Downloads), where any app with storage access can read them; they now stay in the app's
+// private storage and are handed out through the FileProvider when the user opens or shares one.
+private const val LOG_FOLDER = "logs"
+internal const val MAX_LOG_FILES = 30
+
+/** Folder holding the app's logs, in its private storage */
+fun Context.logFolder(): File = File(filesDir, LOG_FOLDER).apply { mkdirs() }
+
+/** The app's logs, newest first */
+fun Context.listLogs(): List<File> =
+    logFolder().listFiles { f -> f.isFile && f.name.endsWith(".txt") }
+        ?.sortedByDescending { it.lastModified() } ?: emptyList()
+
 /**
- * Write the given log to the app's default storage location
+ * Write the given log to the app's private storage
  *
  * @param logInfo Log to write
- * @return DocumentFile of the created log file; null if it couldn't be created
+ * @return DocumentFile of the created log file, readable through the app's FileProvider
+ * (so it can be opened or shared); null if it couldn't be created
  */
 fun Context.writeLog(logInfo: LogInfo): DocumentFile? {
     try {
-        // Create the log
         var logFileName = logInfo.getFileName()
         if (!logFileName.endsWith("_log")) logFileName += "_log"
-        logFileName += ".txt"
-        val log = logInfo.build()
+        // The name comes from the log title: no path separators nor control characters
+        logFileName = logFileName.replace(Regex("[\\\\/:*?\"<>|\\x00-\\x1F]"), "_") + ".txt"
 
-        // Save the log; use primary folder by default
-        val folder = getDocumentFromTreeUriString(
-            this, Settings.getStorageUri(StorageLocation.PRIMARY_1)
+        val logFile = File(logFolder(), logFileName)
+        logFile.writeBytes(logInfo.build().toByteArray())
+        pruneLogs()
+        return DocumentFile.fromSingleUri(
+            this, FileProvider.getUriForFile(this, AUTHORITY, logFile)
         )
-        if (folder != null) {
-            val logDocumentFile = findOrCreateDocumentFile(
-                this, folder, "text/plain", logFileName
-            )
-            if (logDocumentFile != null) saveBinary(
-                this,
-                logDocumentFile.uri,
-                log.toByteArray()
-            )
-            return logDocumentFile
-        } else { // If it fails, use device's "download" folder (panic mode)
-            getOutputStream(
-                this,
-                createNewDownloadFile(
-                    this,
-                    logFileName,
-                    "text/plain"
-                )
-            )?.use { newDownload ->
-                ByteArrayInputStream(log.toByteArray()).use { input ->
-                    copy(input, newDownload)
-                }
-            }
-        }
     } catch (e: Exception) {
         Timber.e(e)
     }
     return null
+}
+
+private fun Context.pruneLogs() {
+    listLogs().drop(MAX_LOG_FILES).forEach { it.delete() }
 }

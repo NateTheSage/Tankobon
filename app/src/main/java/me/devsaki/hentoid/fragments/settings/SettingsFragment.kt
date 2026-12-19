@@ -20,6 +20,7 @@ import androidx.preference.CheckBoxPreference
 import androidx.preference.EditTextPreference
 import androidx.preference.ListPreference
 import androidx.preference.Preference
+import androidx.preference.PreferenceDataStore
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceGroup
 import androidx.preference.PreferenceScreen
@@ -30,9 +31,6 @@ import com.bytehamster.lib.preferencesearch.SearchPreference
 import com.google.android.material.snackbar.BaseTransientBottomBar
 import com.google.android.material.snackbar.Snackbar
 import com.skydoves.colorpickerpreference.ColorPickerPreference
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import me.devsaki.hentoid.R
 import me.devsaki.hentoid.activities.bundles.SettingsSourceSpecificsBundle
 import me.devsaki.hentoid.activities.settings.SettingsKeybindActivity
@@ -59,11 +57,16 @@ import me.devsaki.hentoid.util.applyTheme
 import me.devsaki.hentoid.util.download.DownloadSpeedLimiter
 import me.devsaki.hentoid.util.file.checkLocalNetworkPermission
 import me.devsaki.hentoid.util.file.getFullPathFromUri
+import me.devsaki.hentoid.util.network.CleartextPolicy
 import me.devsaki.hentoid.util.network.OkHttpClientManager
 import me.devsaki.hentoid.viewmodels.SettingsViewModel
 import me.devsaki.hentoid.viewmodels.ViewModelFactory
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.greenrobot.eventbus.EventBus
 import timber.log.Timber
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 
 // Value of key elements on the preferences tree
@@ -178,6 +181,20 @@ class SettingsFragment : PreferenceFragmentCompat(),
         editTextPreference?.setOnBindEditTextListener { editText ->
             editText.inputType = InputType.TYPE_CLASS_NUMBER
         }
+
+        // Hendroid : the LRR API key is stored encrypted, typed hidden and never shown
+        preferenceManager.findPreference<EditTextPreference>(Settings.Key.LRR_API_KEY)?.apply {
+            preferenceDataStore = object : PreferenceDataStore() {
+                override fun getString(key: String?, defValue: String?) = Settings.lrrApiKey
+                override fun putString(key: String?, value: String?) {
+                    Settings.lrrApiKey = value ?: ""
+                }
+            }
+            setOnBindEditTextListener { editText ->
+                editText.inputType =
+                    InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            }
+        }
     }
 
     override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) {
@@ -203,6 +220,12 @@ class SettingsFragment : PreferenceFragmentCompat(),
     private fun updatePreferenceSummary(preference: Preference, key: String?) {
         if (null == key) return
         if (Settings.Key.APP_LOCK == key) return // Don't display that ^^"
+        if (Settings.Key.LRR_API_KEY == key) { // Hendroid : never display the key
+            preference.setSummary(
+                if (Settings.lrrApiKey.isBlank()) "" else getString(R.string.hendroid_secret_set)
+            )
+            return
+        }
         if (preference is CheckBoxPreference) return
         if (preference is ListPreference) return
         if (preference is ColorPickerPreference) return
@@ -276,6 +299,9 @@ class SettingsFragment : PreferenceFragmentCompat(),
                         if (res.endsWith('/')) res = res.substringBeforeLast('/')
                         if (res.lastIndexOf(':') < 7) res += ":3000" // Default port for LRR
                         Settings.lrrEndpoint = res
+                        // Hendroid : the API key would travel unencrypted over the internet
+                        if (isLrrCleartextOverInternet(res))
+                            showSnackbar(R.string.hendroid_lrr_cleartext_warning)
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN && !requireContext().checkLocalNetworkPermission()) {
                             showSnackbar(R.string.lrr_localnetwork_warning)
                             requestPermissionLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
@@ -354,6 +380,11 @@ class SettingsFragment : PreferenceFragmentCompat(),
         PawServer.init()
         HiperdexServer.init()
         LrrServer.init()
+    }
+
+    private fun isLrrCleartextOverInternet(endpoint: String): Boolean {
+        val url = endpoint.toHttpUrlOrNull() ?: return false
+        return !url.isHttps && !CleartextPolicy.isLocalHost(url.host)
     }
 
     private fun onLrrChanged() {

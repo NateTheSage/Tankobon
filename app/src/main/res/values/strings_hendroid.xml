@@ -32,4 +32,9 @@ Your downloaded books stay in your folders: you can still import them later with
     <string name="hendroid_confirm_archive_download">This page wants to download an archive from %1$s. Download it?</string>
     <!-- App lock -->
     <string name="hendroid_pin_locked_out">Too many wrong PINs. Try again in %1$d s.</string>
+    <string name="hendroid_share_logs">Share logs</string>
+    <string name="hendroid_no_logs">No logs yet</string>
+    <string name="hendroid_logs_subject">Hendroid logs</string>
+    <string name="hendroid_secret_set">Set (hidden)</string>
+    <string name="hendroid_lrr_cleartext_warning">This server is reached over HTTP outside your local network: the API key and your archives travel unencrypted. Use an https:// address if the server supports it.</string>
 </resources>

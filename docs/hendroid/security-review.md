@@ -37,10 +37,11 @@ asset is **privacy**: what is in the user's library and what they browse.
 | 13 | Low | Import logs and the LRR API key handling leak information | Low |
 | 14 | Low | Other dependency updates (iText, Bouncy Castle) | Low |
 
-## Status on `hendroid/security-fixes`
+## Status
 
-The fixes below are on the `hendroid/security-fixes` branch, one commit per step of the
-suggested order. They were built and unit-tested, but **not tested on a device**.
+The fixes below are on `hendroid/main` (most were made on `hendroid/security-fixes`, one commit
+per step of the suggested order, then merged). They were built and unit-tested, but **not
+tested on a device**.
 
 | # | Status | What was done |
 |---|---|---|
@@ -56,8 +57,11 @@ suggested order. They were built and unit-tested, but **not tested on a device**
 | 10 | Fixed | `JSONObject.quote(url)`. |
 | 11 | Fixed | Exact domain or subdomain match. |
 | 12 | Fixed | `dataExtractionRules` exclude everything from cloud backup and device transfer. |
-| 13 | Partly | `FLAG_IMMUTABLE` on every API level. Import logs and the LRR API key are unchanged. |
+| 13 | Fixed | `FLAG_IMMUTABLE` on every API level. Logs go to the app's private storage (`files/logs`, newest 30 kept), are opened and shared through the FileProvider, and About → Share logs sends them all. The LRR API key is encrypted with an Android Keystore key (AES-GCM, `SecretStore`), typed hidden, no longer shown as the setting's summary, and left out of settings export and import. Saving an `http://` LRR address outside the local network shows a warning. Logs that earlier versions wrote to the storage folder are left there. |
 | 14 | Fixed | iText 9.8.2 (only kernel, layout, io and the Bouncy Castle adapter; Jackson excluded) and Bouncy Castle 1.87. AGPL-3.0 accepted. The adapter stays, so AES-encrypted PDFs still import (`PdfManagerTest`). |
+
+Not done, by choice: encrypting the library at rest (#5). The books themselves are plain files
+in the folder the user picked, so encrypting only the database would protect little.
 
 To check on a device first:
 - **HTTPS upgrade:** sites whose image CDN only serves `http://` will now fail to load or download.
@@ -66,6 +70,9 @@ To check on a device first:
   subclass's `onCreate` has started. Check screens that do heavy work there.
 - **Archives:** large solid RAR/7z files (start-up time), and documents from providers that can't
   seek.
+- **Logs and LRR key:** open and share an import log from the completion snackbar, share logs
+  from About, and set, edit and use an LRR API key (also after updating from a build that stored
+  it in plain).
 - **Bridges:** nhentai and Pixiv book marking, Pixiv's custom CSS, Luscious, Manhwa18 and
   DeviantArt pages, browsing through a proxy or DNS over HTTPS, and Hentai2Read and Mangago
   downloads (the background parser).

@@ -979,6 +979,8 @@ fun shareFile(context: Context, fileUri: Uri, title: String) {
 fun shareFile(context: Context, fileUri: Uri, title: String, type: String) {
     val sharingIntent = Intent(Intent.ACTION_SEND)
     sharingIntent.setType(type)
+    // Hendroid : needed for files shared through the app's FileProvider (e.g. logs)
+    sharingIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     if (title.isNotEmpty()) sharingIntent.putExtra(Intent.EXTRA_SUBJECT, title)
     legacyFileFromUri(fileUri)?.let {
         sharingIntent.putExtra(Intent.EXTRA_STREAM, getFileUriCompat(context, it))
