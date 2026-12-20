@@ -27,7 +27,11 @@ two queued books, a custom group.
   in `robolectric.properties`); `ScreensSmokeTestNewestSdk` runs the same on Android 16.
 - `FlowsTest`: opening a book from the library, the app lock sending every screen through the
   PIN screen, the rebuild prompt for libraries from the ObjectBox version, About → Share logs,
-  and the LANraragi key never being shown.
+  the App Lock settings screen, and the LANraragi key never being shown.
+- `ScreenshotTest`: off by default. With `-Phendroid.screenshots=true` it draws chosen screens
+  on a large phone (448×997 dp, Android 16) to PNG files in `app/build/screenshots`, to check
+  a layout without a device. Robolectric draws no status or navigation bar, so check
+  edge-to-edge spacing on a device.
 
 Every screen test fails if:
 

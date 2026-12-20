@@ -221,7 +221,10 @@
         <activity
             android:name=".activities.UnlockActivity"
             android:noHistory="true" />
-        <activity android:name=".activities.settings.SettingsPinActivity" />
+        <activity
+            android:name=".activities.settings.SettingsPinActivity"
+            android:label="@string/title_activity_app_lock"
+            android:theme="@style/Theme.Light.Prefs" />
         <activity
             android:name=".activities.MetadataEditActivity"
             android:label="@string/title_activity_meta_edit"

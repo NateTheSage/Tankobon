@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hendroid : App Lock screen, built from preferences so it looks like the rest of the settings.
+     Nothing is persisted by the preference framework: LockSettingsFragment reads and writes Settings. -->
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <PreferenceCategory
+        android:title="@string/title_activity_app_lock"
+        app:iconSpaceReserved="false">
+        <ListPreference
+            android:entries="@array/lock_type_entries"
+            android:entryValues="@array/int_three"
+            android:key="app_lock_type"
+            android:persistent="false"
+            android:title="@string/lock_type"
+            app:iconSpaceReserved="false"
+            app:useSimpleSummaryProvider="true" />
+        <CheckBoxPreference
+            android:key="app_lock_on_restore"
+            android:persistent="false"
+            app:iconSpaceReserved="false" />
+        <ListPreference
+            android:entries="@array/pref_lock_timer_entries"
+            android:entryValues="@array/hendroid_int_five"
+            android:key="app_lock_timer"
+            android:persistent="false"
+            android:title="@string/hendroid_lock_delay"
+            app:iconSpaceReserved="false"
+            app:useSimpleSummaryProvider="true" />
+        <Preference
+            android:key="app_lock_reset_pin"
+            android:persistent="false"
+            android:title="@string/pin_reset"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+    <Preference
+        android:icon="@drawable/ic_info"
+        android:key="app_lock_info"
+        android:persistent="false"
+        android:selectable="false"
+        android:summary="@string/pin_explanation" />
+</PreferenceScreen>

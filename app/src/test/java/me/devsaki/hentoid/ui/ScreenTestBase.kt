@@ -145,7 +145,8 @@ abstract class ScreenTestBase : AbstractObjectBoxTest() {
                         scenario.onActivity { result = ready(it) }
                         result
                     }
-                    settle(5000, isReady)
+                    // Generous: the wait ends as soon as the screen is ready, and a busy machine is slow
+                    settle(15000, isReady)
                     assertTrue("$name not ready once $step", isReady())
                 }
             }

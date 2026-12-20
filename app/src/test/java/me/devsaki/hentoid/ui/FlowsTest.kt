@@ -3,7 +3,10 @@ package me.devsaki.hentoid.ui
 import android.content.Intent
 import android.net.Uri
 import androidx.appcompat.app.AlertDialog
+import androidx.preference.CheckBoxPreference
 import androidx.preference.EditTextPreference
+import androidx.preference.ListPreference
+import androidx.preference.Preference
 import androidx.recyclerview.widget.RecyclerView
 import me.devsaki.hentoid.R
 import me.devsaki.hentoid.activities.AboutActivity
@@ -12,6 +15,9 @@ import me.devsaki.hentoid.activities.ReaderActivity
 import me.devsaki.hentoid.activities.UnlockActivity
 import me.devsaki.hentoid.activities.bundles.ReaderActivityBundle
 import me.devsaki.hentoid.activities.settings.SettingsActivity
+import me.devsaki.hentoid.activities.settings.SettingsPinActivity
+import me.devsaki.hentoid.fragments.pin.DeactivatePinDialogFragment
+import me.devsaki.hentoid.fragments.pin.LockSettingsFragment
 import me.devsaki.hentoid.core.HentoidApp
 import me.devsaki.hentoid.enums.StorageLocation
 import me.devsaki.hentoid.fragments.settings.SettingsFragment
@@ -61,6 +67,46 @@ class FlowsTest : ScreenTestBase() {
             }
         }
         assertNoMainThreadQueries()
+    }
+
+    @Test
+    fun `the app lock screen is a settings screen`() {
+        PinHelper.setPin("1234")
+        Settings.lockType = 1
+        Settings.lockOnAppRestore = true
+        Settings.lockTimer = Settings.Value.LOCK_TIMER_30S
+        HentoidApp.setUnlocked(true)
+        launch<SettingsPinActivity>().use { scenario ->
+            scenario.onActivity { activity ->
+                // Same frame as the other settings screens
+                assertEquals(context.getString(R.string.title_activity_app_lock), activity.supportActionBar?.title)
+                val fragment = activity.supportFragmentManager.fragments
+                    .filterIsInstance<LockSettingsFragment>().single()
+                val type = fragment.findPreference<ListPreference>("app_lock_type")!!
+                val onRestore = fragment.findPreference<CheckBoxPreference>("app_lock_on_restore")!!
+                val timer = fragment.findPreference<ListPreference>("app_lock_timer")!!
+                val reset = fragment.findPreference<Preference>("app_lock_reset_pin")!!
+                assertEquals(context.getString(R.string.lock_type_pin), type.summary.toString())
+                assertTrue(onRestore.isVisible && onRestore.isChecked)
+                assertFalse(onRestore.title.toString().contains('\n'))
+                assertTrue(timer.isVisible && reset.isVisible)
+                assertEquals(context.getString(R.string.pref_lock_timer_entries_3), timer.summary.toString())
+
+                // Changing the timer and the restore lock goes to Settings
+                if (timer.callChangeListener("3")) timer.value = "3"
+                assertEquals(Settings.Value.LOCK_TIMER_1M, Settings.lockTimer)
+                if (onRestore.callChangeListener(false)) onRestore.isChecked = false
+                assertFalse(Settings.lockOnAppRestore)
+                assertFalse(timer.isVisible)
+
+                // Turning the lock off asks for the PIN first and keeps it on until then
+                assertFalse(type.callChangeListener("0"))
+                fragment.childFragmentManager.executePendingTransactions()
+                assertTrue(fragment.childFragmentManager.fragments.any { it is DeactivatePinDialogFragment })
+                assertEquals("1", type.value)
+                assertEquals(1, Settings.lockType)
+            }
+        }
     }
 
     @Test

@@ -37,4 +37,12 @@ Your downloaded books stay in your folders: you can still import them later with
     <string name="hendroid_logs_subject">Hendroid logs</string>
     <string name="hendroid_secret_set">Set (hidden)</string>
     <string name="hendroid_lrr_cleartext_warning">This server is reached over HTTP outside your local network: the API key and your archives travel unencrypted. Use an https:// address if the server supports it.</string>
+    <string name="hendroid_lock_delay">Lock delay</string>
+    <string-array name="hendroid_int_five" translatable="false">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+    </string-array>
 </resources>

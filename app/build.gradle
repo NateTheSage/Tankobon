@@ -118,6 +118,8 @@ android {
             // Robolectric itself at test time
             dependsOn 'copyRobolectricImages'
             systemProperty "robolectric.offline", "true"
+            // Hendroid : -Phendroid.screenshots=true renders the screens of ScreenshotTest to build/screenshots
+            systemProperty "hendroid.screenshots", project.findProperty("hendroid.screenshots") ?: "false"
             systemProperty "robolectric.dependency.dir",
                     project.layout.buildDirectory.dir("robolectric-images").get().asFile.absolutePath
         }
