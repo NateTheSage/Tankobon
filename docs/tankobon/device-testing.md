@@ -17,8 +17,8 @@ logs (see "Collecting logs").
 
 | APK | Package | Use it for |
 |---|---|---|
-| Debug | `org.nonononoki.hendroid.debug` | Everything. Installs next to the release build, Hentoid and Hendroid. Logs database queries on the main thread. Allows `adb shell run-as`. |
-| Release, test-signed | `org.nonononoki.hendroid` | A shorter second pass: release builds are shrunk by R8, which can break code that only runs on a device (reflection, JSON, WebView bridges). |
+| Debug | `io.github.natethesage.tankobon.debug` | Everything. Installs next to the release build, Hentoid and Hendroid. Logs database queries on the main thread. Allows `adb shell run-as`. |
+| Release, test-signed | `io.github.natethesage.tankobon` | A shorter second pass: release builds are shrunk by R8, which can break code that only runs on a device (reflection, JSON, WebView bridges). |
 
 The test-signed release uses a throwaway key, so a later build signed with another key
 (F-Droid's, or your release key) won't install over it: uninstall it first. Uninstalling
@@ -72,11 +72,11 @@ the library. To
 fake an old database on the debug build, after setting up a storage folder:
 
 ```bash
-adb shell am force-stop org.nonononoki.hendroid.debug
+adb shell am force-stop io.github.natethesage.tankobon.debug
 ```
 
 ```bash
-adb shell run-as org.nonononoki.hendroid.debug sh -c 'mkdir -p files/objectbox/objectbox && touch files/objectbox/objectbox/data.mdb && sed -i "/tankobon_legacy_db_checked/d" shared_prefs/org.nonononoki.hendroid.debug_preferences.xml'
+adb shell run-as io.github.natethesage.tankobon.debug sh -c 'mkdir -p files/objectbox/objectbox && touch files/objectbox/objectbox/data.mdb && sed -i "/tankobon_legacy_db_checked/d" shared_prefs/io.github.natethesage.tankobon.debug_preferences.xml'
 ```
 
 - [ ] On the next start the rebuild prompt shows; "Later" dismisses it, and it comes back

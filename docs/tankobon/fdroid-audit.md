@@ -100,4 +100,4 @@ Builds:
   platform installed.
 - `versionCode` follows Hentoid's versionCode × 100 + a Tankobon revision (`97901` for
   1.23.10-t1), see [release.md](release.md).
-- The full draft metadata is in [fdroid/org.nonononoki.hendroid.yml](fdroid/org.nonononoki.hendroid.yml).
+- The full draft metadata is in [fdroid/io.github.natethesage.tankobon.yml](fdroid/io.github.natethesage.tankobon.yml).

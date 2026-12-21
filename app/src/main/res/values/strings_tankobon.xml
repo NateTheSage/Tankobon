@@ -5,6 +5,7 @@
     <string name="tankobon_about_app_version" tools:ignore="MissingTranslation">Tankobon v<x:g example="1.23.10" id="ver_name">%1$s</x:g> (<x:g example="979" id="ver_code">%2$d</x:g>)</string>
     <string name="tankobon_slide_01_header">Welcome to Tankobon!</string>
     <string name="tankobon_slide_01_text">Every page, bound and kept.\nA Doujinshi &amp; H-Manga archiving app.</string>
+    <string name="tankobon_about_repo">Tankobon</string>
     <string name="tankobon_about_upstream">Hentoid (upstream)</string>
     <string name="tankobon_personal_data_statement1">Tankobon is free and open-source software, made by volunteers.</string>
     <string name="tankobon_personal_data_statement2">This build contains no analytics, crash reporting or other tracking libraries. No usage data or crash reports are collected or sent to anyone.</string>

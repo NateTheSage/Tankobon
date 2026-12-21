@@ -48,11 +48,11 @@ Android renders them, to `app/build/screenshots/icons.png`.
 
 ## Package ID
 
-TODO: `applicationId` in `app/build.gradle` is still the original Hendroid's
-(`org.nonononoki.hendroid`) until Tankobon's own is chosen. It's the only place that
-names the package (the FileProvider authorities derive from it), but the docs and the
-F-Droid metadata file name (`fdroid/<package ID>.yml`) follow it too. It can't change
-after the first public release.
+`io.github.natethesage.tankobon` (`.debug` for debug builds), in `app/build.gradle`. It's the only place that
+names the package: the FileProvider authorities derive from it. F-Droid accepts an
+`io.github.<user>` ID while the code is hosted at github.com/<user>. It can't change after
+the first public release. Earlier builds used the original Hendroid's
+`org.nonononoki.hendroid`; those test installs are a different app to Android.
 
 ## Credits
 

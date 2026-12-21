@@ -7,14 +7,14 @@ Categories:
   - Reading
 License: AGPL-3.0-or-later
 AuthorName: Tankobon contributors
-SourceCode: https://REPLACE-ME/tankobon
-IssueTracker: https://REPLACE-ME/tankobon/issues
-Changelog: https://REPLACE-ME/tankobon/releases
+SourceCode: https://github.com/NateTheSage/tankobon
+IssueTracker: https://github.com/NateTheSage/tankobon/issues
+Changelog: https://github.com/NateTheSage/tankobon/releases
 
 AutoName: Tankobon
 
 RepoType: git
-Repo: https://REPLACE-ME/tankobon.git
+Repo: https://github.com/NateTheSage/tankobon.git
 
 Builds:
   - versionName: 1.23.10-t1

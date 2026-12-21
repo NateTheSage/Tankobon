@@ -36,16 +36,16 @@ module is superseded by libarchive. Its audit was rewritten as
   its own BSD-licensed code, not RARLAB's unRAR.
 - **Metadata:** done. `fastlane/metadata/android/en-US/` holds the title, summary,
   description and the first changelog; screenshots are still to be taken on a device.
-  The draft fdroiddata file is [fdroid/org.nonononoki.hendroid.yml](fdroid/org.nonononoki.hendroid.yml)
-  (`fdroid lint` and `rewritemeta` clean); its URLs and `commit` are `REPLACE-ME`.
+  The draft fdroiddata file is [fdroid/io.github.natethesage.tankobon.yml](fdroid/io.github.natethesage.tankobon.yml)
+  (`fdroid lint` and `rewritemeta` clean); its `commit` is filled in when a release is tagged.
 - **Versioning:** done. versionCode = Hentoid versionCode × 100 + Tankobon revision
   (`97901`, `1.23.10-t1`); see [release.md](release.md).
 - **Builds and signing:** release builds are unsigned; F-Droid signs by default. Two
   builds of the same commit in different directories give byte-identical APKs (after
   keeping build paths out of the native libraries). Signing options are in
   [release.md](release.md).
-- **Hosting:** still open: a public repository for F-Droid to build from (Codeberg, like
-  the original Hendroid, or GitHub).
+- **Hosting:** https://github.com/NateTheSage/tankobon (a GitHub fork of the original Hendroid; the
+  Tankobon line is the `main` branch).
 - **README and licence:** done. New README; the app is AGPL-3.0-or-later as distributed
   (`LICENSE-AGPL-3.0`), Tankobon's code stays Apache-2.0.
 
@@ -102,16 +102,15 @@ how to collect logs are in [device-testing.md](device-testing.md).
 - **Upstream sync:** decide how to follow Hentoid releases. Site parsers change
   often; regular merges of upstream tags are cheaper than rare large ones.
 
-### 8. Rebrand as Tankobon (done, except the package ID)
+### 8. Rebrand as Tankobon (done)
 
 The fork was first rebranded as Hendroid, with the original Hendroid's package ID so its
 F-Droid users would get it as an update. Hendroid isn't maintained, so the fork became a
 separate app, Tankobon: new name, icon and store text ([branding.md](branding.md)), and a
-library comes over through the folder import. Left: choose the package ID.
+library comes over through the folder import. Package ID: `io.github.natethesage.tankobon`.
 
 ## Open questions for the maintainer
 
-- Tankobon's package ID (see [branding.md](branding.md#package-id)).
 
 - Real-CUGAN weights: ship them or not?
 - Where the public repository lives, and the commit identity to use for it.

@@ -32,9 +32,8 @@ android {
     }
     defaultConfig {
         // Tankobon : the package ID; everything else that names the package derives from it.
-        // TODO(rebrand): still the original Hendroid's ID until Tankobon's own is chosen.
-        //  It can't change after the first public release.
-        applicationId "org.nonononoki.hendroid"
+        // It can't change after the first public release.
+        applicationId "io.github.natethesage.tankobon"
         minSdkVersion 26
         targetSdkVersion 37
         // Tankobon : versionCode = versionCode of the Hentoid release this is based on × 100

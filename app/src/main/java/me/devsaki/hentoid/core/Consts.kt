@@ -61,6 +61,7 @@ const val CLOUDFLARE_COOKIE = "cf_clearance"
 
 
 const val URL_BERG = "https://codeberg.org/VioletKnight/Hentoid"
+const val URL_TANKOBON = "https://github.com/NateTheSage/tankobon" // Tankobon
 const val URL_BERG_WIKI = "https://codeberg.org/VioletKnight/Hentoid/wiki"
 
 const val URL_WIKI_TRANSFER =

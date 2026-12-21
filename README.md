@@ -20,6 +20,8 @@ either of them. To bring a library over, pick its existing storage folder when T
 asks for one: the books are imported with their metadata, and the groups, queue,
 bookmarks and renaming rules come back from the backup files in that folder.
 
+Issues and pull requests: https://github.com/NateTheSage/tankobon.
+
 The supported websites host adult content.
 
 ## Building
@@ -28,7 +30,7 @@ Requirements: JDK 17 or newer, the Android SDK with platform 37.2, NDK 28.2.1367
 CMake 3.31.6.
 
 ```bash
-git clone --recurse-submodules <repository URL>
+git clone --recurse-submodules https://github.com/NateTheSage/tankobon.git
 cd tankobon
 ./gradlew :app:assembleRelease
 ```

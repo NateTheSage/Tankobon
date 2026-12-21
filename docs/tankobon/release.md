@@ -1,7 +1,7 @@
 # Releasing Tankobon
 
 Notes for whoever publishes Tankobon. The F-Droid side is drafted in
-[fdroid/org.nonononoki.hendroid.yml](fdroid/org.nonononoki.hendroid.yml); the store text is in
+[fdroid/io.github.natethesage.tankobon.yml](fdroid/io.github.natethesage.tankobon.yml); the store text is in
 `fastlane/metadata/android/en-US/`.
 
 ## Version numbers
@@ -32,7 +32,7 @@ Notes for whoever publishes Tankobon. The F-Droid side is drafted in
 4. Commit and tag `v<versionName>`; push the tag.
 5. F-Droid's update check picks up the tag. The first submission is a merge request to
    [fdroiddata](https://gitlab.com/fdroid/fdroiddata) with the draft metadata file, after
-   filling in the `REPLACE-ME` URLs and the `commit`.
+   filling in the `commit` (`REPLACE-ME`).
 
 ## Signing
 

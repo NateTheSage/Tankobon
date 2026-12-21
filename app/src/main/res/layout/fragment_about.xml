@@ -78,16 +78,40 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/appLogo" />
 
+        <!-- Tankobon : where to report Tankobon issues, then the upstream project -->
+        <ImageView
+            android:id="@+id/tankobonIcon"
+            android:layout_width="@dimen/about_ic_icons_width"
+            android:layout_height="@dimen/about_ic_icons_height"
+            android:padding="4dp"
+            android:cropToPadding="true"
+            android:layout_marginTop="8dp"
+            android:src="@drawable/ic_social_github"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/aboutText1"
+            tools:ignore="ContentDescription" />
+
+        <TextView
+            android:id="@+id/tankobonText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="5dp"
+            android:text="@string/tankobon_about_repo"
+            android:textSize="16sp"
+            app:layout_constraintBottom_toBottomOf="@id/tankobonIcon"
+            app:layout_constraintStart_toEndOf="@id/tankobonIcon"
+            app:layout_constraintTop_toTopOf="@id/tankobonIcon" />
+
         <ImageView
             android:id="@+id/bergIcon"
             android:layout_width="@dimen/about_ic_icons_width"
             android:layout_height="@dimen/about_ic_icons_height"
             android:padding="4dp"
             android:cropToPadding="true"
-            android:layout_marginTop="8dp"
+            android:layout_marginStart="16dp"
             android:src="@drawable/ic_codeberg"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/aboutText1"
+            app:layout_constraintStart_toEndOf="@id/tankobonText"
+            app:layout_constraintTop_toTopOf="@id/tankobonIcon"
             tools:ignore="ContentDescription" />
 
         <TextView
@@ -112,7 +136,7 @@
             android:textSize="16sp"
             app:layout_constraintEnd_toEndOf="@id/aboutText1"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/bergIcon" />
+            app:layout_constraintTop_toBottomOf="@id/tankobonIcon" />
 
         <TextView
             android:id="@+id/personalDataStatement2"

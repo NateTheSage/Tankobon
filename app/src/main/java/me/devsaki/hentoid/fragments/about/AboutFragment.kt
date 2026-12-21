@@ -13,6 +13,7 @@ import me.devsaki.hentoid.BuildConfig
 import me.devsaki.hentoid.R
 import me.devsaki.hentoid.activities.AboutActivity
 import me.devsaki.hentoid.core.URL_BERG
+import me.devsaki.hentoid.core.URL_TANKOBON
 import me.devsaki.hentoid.core.URL_BERG_WIKI
 import me.devsaki.hentoid.core.startBrowserActivity
 import me.devsaki.hentoid.databinding.FragmentAboutBinding
@@ -65,6 +66,7 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         binding?.apply {
             appLogo.setOnClickListener { requireContext().startBrowserActivity(URL_BERG_WIKI) }
+            tankobonText.setOnClickListener { requireContext().startBrowserActivity(URL_TANKOBON) }
             bergText.setOnClickListener { requireContext().startBrowserActivity(URL_BERG) }
 
             tvVersionName.text = getString(
