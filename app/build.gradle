@@ -119,6 +119,9 @@ android {
             // Robolectric itself at test time
             dependsOn 'copyRobolectricImages'
             systemProperty "robolectric.offline", "true"
+            // Tankobon : the JDK's own TLS and crypto instead of Conscrypt, whose native library
+            // doesn't load on every test machine; no test needs it
+            systemProperty "robolectric.conscryptMode", "OFF"
             // Tankobon : -Ptankobon.screenshots=true renders the screens of ScreenshotTest to build/screenshots
             systemProperty "tankobon.screenshots", project.findProperty("tankobon.screenshots") ?: "false"
             systemProperty "robolectric.dependency.dir",

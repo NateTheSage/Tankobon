@@ -44,6 +44,9 @@ Every screen test fails if:
 - **a thread dies with an uncaught exception.** The app's own handler would restart the app
   and exit the process, which hides the failure in a JVM test, so the tests replace it.
 
+Robolectric runs with Conscrypt off (`robolectric.conscryptMode`), on the JDK's own crypto:
+Conscrypt's native library doesn't load on every machine, and no test needs it.
+
 Background work is enqueued but never run (WorkManager gets an executor that drops jobs), and
 nothing leaves the machine: the test library's image URLs point at a closed local port.
 
