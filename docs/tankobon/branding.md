@@ -11,29 +11,40 @@ most): "Every page, bound and kept: a private, offline manga and doujinshi libra
 
 ## Icon
 
-Three book spines on a shelf, the right one leaning on the middle one.
+Four book spines whose backs form a heart, in the style of the original Hendroid icon:
+flat white on Hendroid's purple, with a long diagonal shadow. Each spine has thin double
+rules near its top and bottom.
 
 | | Colour |
 |---|---|
-| Background (ink) | `#1F2A44` (`@color/app_launcher_background`) |
-| Books (paper) | `#F3E9D2` |
+| Background | `#470047` (`@color/app_launcher_background`, Hendroid's purple) |
+| Long shadow | `#2B002B` |
+| Spines | `#FFFFFF` |
+| Rules on the spines | `#743474` (the accent of Hendroid's heart) |
 
-All icon files come from one drawing in [branding/gen.py](branding/gen.py) (a 24 × 24 grid):
+The drawing is [branding/heart.py](branding/heart.py) (a 24 × 24 grid: heart size, tilt,
+number of spines, gap, shadow length); [branding/emit.py](branding/emit.py) writes every
+icon file from it:
 
 | File | What |
 |---|---|
-| `res/drawable/app_launcher_foreground.xml` | Adaptive launcher icon, foreground and monochrome layer (inside the 66 dp safe zone) |
+| `res/drawable/app_launcher_foreground.xml` | Adaptive launcher icon foreground, with the shadow (inside the 66 dp safe zone) |
+| `res/drawable/app_launcher_monochrome.xml` | Themed-icon layer (Android 13+): the spines only, rules cut out |
 | `res/mipmap-*/app_launcher*.png` | Square and round PNGs for launchers and stores that don't read adaptive icons |
 | `res/drawable/ic_logo.xml` | In-app logo (splash, About, intro) |
 | `res/drawable/ic_app.xml` | White silhouette: notifications and small in-app icons |
+| `res/values/ic_launcher_background.xml` | The background colour |
 | `fastlane/metadata/android/en-US/images/icon.png` | 512 px store icon |
 
-To change the icon, edit `gen.py`, then regenerate everything from the repository root
+To change the icon, edit `heart.py`, then regenerate everything from the repository root
 (needs Python 3 with Pillow):
 
 ```bash
 python3 -I docs/tankobon/branding/emit.py app/src/main/res fastlane/metadata/android/en-US/images
 ```
+
+With `-Ptankobon.screenshots=true`, `ScreenshotTest.icons` draws the generated drawables as
+Android renders them, to `app/build/screenshots/icons.png`.
 
 ## Package ID
 

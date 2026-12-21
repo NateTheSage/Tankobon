@@ -58,6 +58,26 @@ class ScreenshotTest : ScreenTestBase() {
     }
 
     @Test
+    fun icons() {
+        // The icon drawables as Android draws them: launcher (masked), monochrome, logo, notification
+        val size = 432
+        val bitmap = Bitmap.createBitmap(size * 4, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.drawColor(android.graphics.Color.DKGRAY)
+        val launcher = context.getDrawable(me.devsaki.hentoid.R.mipmap.app_launcher_round)!!
+        launcher.setBounds(0, 0, size, size); launcher.draw(canvas)
+        val mono = context.getDrawable(me.devsaki.hentoid.R.drawable.app_launcher_monochrome)!!
+        mono.setBounds(size, 0, size * 2, size); mono.draw(canvas)
+        val logo = context.getDrawable(me.devsaki.hentoid.R.drawable.ic_logo)!!
+        logo.setBounds(size * 2, 0, size * 3, size); logo.draw(canvas)
+        val small = context.getDrawable(me.devsaki.hentoid.R.drawable.ic_app)!!
+        small.setBounds(size * 3 + 168, 168, size * 3 + 264, 264); small.draw(canvas)
+        val folder = File("build/screenshots").apply { mkdirs() }
+        File(folder, "icons.png").outputStream()
+            .use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test
     fun about() {
         launch<me.devsaki.hentoid.activities.AboutActivity>().use { scenario ->
             scenario.onActivity { shot("about", it) }
