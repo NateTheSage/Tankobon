@@ -7,8 +7,8 @@ allprojects {
     repositories {
         google()
         mavenCentral()
-        // Hendroid : no JitPack. Everything comes from Google's Maven repository or Maven Central;
+        // Tankobon : no JitPack. Everything comes from Google's Maven repository or Maven Central;
         // the few libraries only published on JitPack are built from source (app/appintro,
-        // app/searchpreference, app/jpegli-coder). See docs/hendroid/supply-chain.md
+        // app/searchpreference, app/jpegli-coder). See docs/tankobon/supply-chain.md
     }
 }

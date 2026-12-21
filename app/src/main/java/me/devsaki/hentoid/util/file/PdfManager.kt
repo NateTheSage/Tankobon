@@ -325,7 +325,7 @@ class PdfManager {
         return result
     }
 
-    // Hendroid : iText 9 event API (was IEventHandler / handleEvent in iText 8)
+    // Tankobon : iText 9 event API (was IEventHandler / handleEvent in iText 8)
     private class PageBackgroundEventHandler : AbstractPdfDocumentEventHandler() {
         private var color: Color? = null
 

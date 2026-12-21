@@ -220,7 +220,7 @@ fun trace(
     memoryLog?.add(LogEntry(s, chapter, isError))
 }
 
-// Hendroid : logs list titles, paths and errors. They used to go to the storage folder (or
+// Tankobon : logs list titles, paths and errors. They used to go to the storage folder (or
 // Downloads), where any app with storage access can read them; they now stay in the app's
 // private storage and are handed out through the FileProvider when the user opens or shares one.
 private const val LOG_FOLDER = "logs"

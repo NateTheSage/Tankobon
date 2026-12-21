@@ -230,7 +230,7 @@ class LibRefreshDialogFragment : BaseDialogFragment<LibRefreshDialogFragment.Par
                 renumberPages,
                 cleanAbsent,
                 cleanNoImages,
-                rebuild // Hendroid : rebuilding an empty library => also restore groups
+                rebuild // Tankobon : rebuilding an empty library => also restore groups
             )
             val uriStr = Settings.getStorageUri(location)
             if (uriStr.isEmpty()) {

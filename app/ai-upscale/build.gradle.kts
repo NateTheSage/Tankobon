@@ -1,4 +1,4 @@
-// Hendroid : AI upscaler built from source, replacing the prebuilt ai-upscale.aar.
+// Tankobon : AI upscaler built from source, replacing the prebuilt ai-upscale.aar.
 // Sources come from https://github.com/RobbWatershed/ai_upscale (see README.md)
 plugins {
     id("com.android.library")

@@ -15,7 +15,7 @@ import timber.log.Timber
 import java.io.File
 
 /**
- * Hendroid : logs stay in the app's private storage (security review #13)
+ * Tankobon : logs stay in the app's private storage (security review #13)
  */
 @RunWith(RobolectricTestRunner::class)
 class LogHelperTest {

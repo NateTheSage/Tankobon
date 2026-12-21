@@ -1,4 +1,4 @@
-# Hendroid roadmap
+# Tankobon roadmap
 
 Where the fork stands against Hendroid's original goals, and what is left before a first
 release. Written after the security fixes and the JitPack removal (December 2026).
@@ -7,9 +7,9 @@ release. Written after the security fixes and the JitPack removal (December 2026
 
 | Goal | Status |
 |---|---|
-| No tracking | Done (`hendroid/phase1-remove-tracking`): no Firebase, Crashlytics or analytics; ObjectBox's build statistics are gone with ObjectBox |
-| No updating | Done (`hendroid/phase1b-remove-updater`): no update checks, no in-app APK download or install |
-| Open-source database | Done (`hendroid/room-migration`): Room, with a one-time re-import of an existing Hentoid library (`hendroid/reimport-prompt`) |
+| No tracking | Done (`tankobon/phase1-remove-tracking`): no Firebase, Crashlytics or analytics; ObjectBox's build statistics are gone with ObjectBox |
+| No updating | Done (`tankobon/phase1b-remove-updater`): no update checks, no in-app APK download or install |
+| Open-source database | Done (`tankobon/room-migration`): Room, with a one-time re-import of an existing Hentoid library (`tankobon/reimport-prompt`) |
 | Modern Android | Done: targetSdk 37, AGP 9, Kotlin 2.3, coroutines (no RxJava), Coil 3 |
 | F-Droid | Not yet: see phases 1–3 below |
 
@@ -22,8 +22,8 @@ Maven repository or Maven Central).
 
 ### 1. One main line (done)
 
-`hendroid/main` is `hendroid/security-fixes` with `hendroid/rebrand` and
-`hendroid/ai-upscale-source` merged in. `hendroid/fdroid-deps` was not merged: its 7-Zip
+`tankobon/main` is `tankobon/security-fixes` with `tankobon/rebrand` and
+`tankobon/ai-upscale-source` merged in. `tankobon/fdroid-deps` was not merged: its 7-Zip
 module is superseded by libarchive. Its audit was rewritten as
 [fdroid-audit.md](fdroid-audit.md). No dependency checksums changed with the merges.
 
@@ -38,8 +38,8 @@ module is superseded by libarchive. Its audit was rewritten as
   description and the first changelog; screenshots are still to be taken on a device.
   The draft fdroiddata file is [fdroid/org.nonononoki.hendroid.yml](fdroid/org.nonononoki.hendroid.yml)
   (`fdroid lint` and `rewritemeta` clean); its URLs and `commit` are `REPLACE-ME`.
-- **Versioning:** done. versionCode = Hentoid versionCode × 100 + Hendroid revision
-  (`97901`, `1.23.10-h1`); see [release.md](release.md).
+- **Versioning:** done. versionCode = Hentoid versionCode × 100 + Tankobon revision
+  (`97901`, `1.23.10-t1`); see [release.md](release.md).
 - **Builds and signing:** release builds are unsigned; F-Droid signs by default. Two
   builds of the same commit in different directories give byte-identical APKs (after
   keeping build paths out of the native libraries). Signing options are in
@@ -47,7 +47,7 @@ module is superseded by libarchive. Its audit was rewritten as
 - **Hosting:** still open: a public repository for F-Droid to build from (Codeberg, like
   the original Hendroid, or GitHub).
 - **README and licence:** done. New README; the app is AGPL-3.0-or-later as distributed
-  (`LICENSE-AGPL-3.0`), Hendroid's code stays Apache-2.0.
+  (`LICENSE-AGPL-3.0`), Tankobon's code stays Apache-2.0.
 
 ### 3. Licence decisions
 
@@ -93,7 +93,7 @@ how to collect logs are in [device-testing.md](device-testing.md).
 
 ### 7. Housekeeping
 
-- Translate the new strings (`strings_hendroid.xml` and the security dialogs) for the
+- Translate the new strings (`strings_tankobon.xml` and the security dialogs) for the
   9 translated locales, or mark them untranslatable for now.
 - `TextDupeDetectorTest` fails because its asset `test_titles.txt` was never in the
   repository. Add a small asset or drop the test.
@@ -102,7 +102,16 @@ how to collect logs are in [device-testing.md](device-testing.md).
 - **Upstream sync:** decide how to follow Hentoid releases. Site parsers change
   often; regular merges of upstream tags are cheaper than rare large ones.
 
+### 8. Rebrand as Tankobon (done, except the package ID)
+
+The fork was first rebranded as Hendroid, with the original Hendroid's package ID so its
+F-Droid users would get it as an update. Hendroid isn't maintained, so the fork became a
+separate app, Tankobon: new name, icon and store text ([branding.md](branding.md)), and a
+library comes over through the folder import. Left: choose the package ID.
+
 ## Open questions for the maintainer
+
+- Tankobon's package ID (see [branding.md](branding.md#package-id)).
 
 - Real-CUGAN weights: ship them or not?
 - Where the public repository lives, and the commit identity to use for it.

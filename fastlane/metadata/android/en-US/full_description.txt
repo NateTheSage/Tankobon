@@ -1,4 +1,8 @@
-<p>Hendroid downloads doujinshi and manga from supported websites, keeps them in a folder you choose, and reads them offline. It is a fork of Hentoid with the tracking and the self-updater removed, so it can be built and distributed by F-Droid.</p>
+<p><i>Every page, bound and kept.</i></p>
+
+<p>Tankobon downloads doujinshi and manga from supported websites, keeps them in a folder you choose, and reads them offline. A <i>tankōbon</i> is a collected volume: loose chapters bound into one book, which is what Tankobon does with your collection.</p>
+
+<p>It is a fork of Hentoid that carries on the aims of Hendroid: the tracking and the self-updater are removed, and every part is free software, so it can be built and distributed by F-Droid. It installs next to Hentoid or Hendroid, and imports an existing library from its storage folder.</p>
 
 <p><b>Adult content:</b> the supported websites host adult material.</p>
 
@@ -13,7 +17,7 @@
 <li>App lock with a PIN or the device's biometrics</li>
 </ul>
 
-<p><b>What Hendroid changes compared to Hentoid</b></p>
+<p><b>What Tankobon changes compared to Hentoid</b></p>
 <ul>
 <li>No analytics, crash reporting or other tracking</li>
 <li>No update checks or in-app updates: updates come from F-Droid</li>
@@ -21,4 +25,4 @@
 <li>Every dependency is built from source or from free-software repositories</li>
 </ul>
 
-<p><b>Licence:</b> Hendroid's own code is Apache-2.0. The app includes iText, which is AGPL-3.0, so the app as distributed is AGPL-3.0-or-later.</p>
+<p><b>Licence:</b> Tankobon's own code is Apache-2.0. The app includes iText, which is AGPL-3.0, so the app as distributed is AGPL-3.0-or-later.</p>

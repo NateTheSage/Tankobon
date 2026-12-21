@@ -9,7 +9,7 @@ kotlin {
 }
 
 android {
-    // Hendroid : 37.2 is required by libarchive-android 1.1.7 (compile API only; targetSdk is unchanged)
+    // Tankobon : 37.2 is required by libarchive-android 1.1.7 (compile API only; targetSdk is unchanged)
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }

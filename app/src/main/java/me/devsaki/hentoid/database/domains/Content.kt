@@ -683,7 +683,7 @@ data class Content(
         get() = attributes.safeReach(this)
 
     /**
-     * Hendroid : load the relations that list items show (cover, artist and tags, chapters), so
+     * Tankobon : load the relations that list items show (cover, artist and tags, chapters), so
      * that drawing the item doesn't query the database on the main thread. Call it where the
      * list is loaded, off the main thread.
      */

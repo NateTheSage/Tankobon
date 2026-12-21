@@ -10,7 +10,7 @@ import androidx.annotation.ColorInt
 import kotlin.math.roundToInt
 
 /**
- * Hendroid : text drawn inside a rounded "pill", in the middle of a line of text
+ * Tankobon : text drawn inside a rounded "pill", in the middle of a line of text
  * Replaces the cn.nekocode.badge library (JitPack only), which did the same with a drawable
  *
  * @param paddingH Horizontal padding, in pixels

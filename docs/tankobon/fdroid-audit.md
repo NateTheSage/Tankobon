@@ -1,10 +1,10 @@
 # F-Droid audit
 
-What stands between Hendroid and an F-Droid build, checked on `hendroid/main`. That branch
+What stands between Tankobon and an F-Droid build, checked on `tankobon/main`. That branch
 combines tracking and updater removal, Room, androidx.biometric, libarchive, the security
 fixes, no JitPack, the rebrand and the AI upscaler built from source.
 
-This replaces the audit on `hendroid/fdroid-deps`, which predates Room and libarchive.
+This replaces the audit on `tankobon/fdroid-deps`, which predates Room and libarchive.
 
 ## How it was checked
 
@@ -74,9 +74,9 @@ F-Droid has generally accepted Maven Central binaries.
 
 ```yaml
 Builds:
-  - versionName: 1.23.10-h1
+  - versionName: 1.23.10-t1
     versionCode: 97901
-    commit: v1.23.10-h1
+    commit: v1.23.10-t1
     subdir: app
     submodules: true
     gradle:
@@ -98,7 +98,6 @@ Builds:
   is built for all four ABIs.
 - `compileSdk` is 37.2 (libarchive-android needs it). The build server needs that
   platform installed.
-- `versionCode` follows Hentoid's versionCode × 100 + a Hendroid revision (`97901` for
-  1.23.10-h1), see [release.md](release.md). It stays above 202, the original Hendroid's
-  last versionCode.
+- `versionCode` follows Hentoid's versionCode × 100 + a Tankobon revision (`97901` for
+  1.23.10-t1), see [release.md](release.md).
 - The full draft metadata is in [fdroid/org.nonononoki.hendroid.yml](fdroid/org.nonononoki.hendroid.yml).

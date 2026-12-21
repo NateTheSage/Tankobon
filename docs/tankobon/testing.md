@@ -10,7 +10,7 @@ ordinary Gradle dependencies (`robolectricImage_*` in `app/build.gradle`), check
 them. A test that needs another Android version needs its image added there.
 
 `ArchiveHelperTest` also needs a host build of libarchive-jni:
-`-Phendroid.libarchiveHostDir=<dir>` (see [archive-backend.md](archive-backend.md)); without
+`-Ptankobon.libarchiveHostDir=<dir>` (see [archive-backend.md](archive-backend.md)); without
 it, that test is skipped.
 
 Known failure: `TextDupeDetectorTest.displayDistances` (a test asset upstream never
@@ -28,7 +28,7 @@ two queued books, a custom group.
 - `FlowsTest`: opening a book from the library, the app lock sending every screen through the
   PIN screen, the rebuild prompt for libraries from the ObjectBox version, About → Share logs,
   the App Lock settings screen, and the LANraragi key never being shown.
-- `ScreenshotTest`: off by default. With `-Phendroid.screenshots=true` it draws chosen screens
+- `ScreenshotTest`: off by default. With `-Ptankobon.screenshots=true` it draws chosen screens
   on a large phone (448×997 dp, Android 16) to PNG files in `app/build/screenshots`, to check
   a layout without a device. Robolectric draws no status or navigation bar, so check
   edge-to-edge spacing on a device.

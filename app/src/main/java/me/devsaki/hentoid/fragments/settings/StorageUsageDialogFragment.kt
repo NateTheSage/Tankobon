@@ -51,7 +51,7 @@ class StorageUsageDialogFragment : BaseDialogFragment<Nothing>() {
 
         rowPadding = resources.getDimension(R.dimen.mem_row_padding).toInt()
 
-        // Hendroid : storage figures and database queries off the main thread
+        // Tankobon : storage figures and database queries off the main thread
         val context = requireContext().applicationContext
         viewLifecycleOwner.lifecycleScope.launch {
             val figures = withContext(Dispatchers.IO) { computeFigures(context) }

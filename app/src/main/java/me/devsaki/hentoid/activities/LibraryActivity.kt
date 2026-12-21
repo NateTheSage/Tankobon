@@ -360,7 +360,7 @@ class LibraryActivity : BaseActivity(), LibraryExportDialogFragment.Parent {
     @Subscribe(sticky = true, threadMode = ThreadMode.MAIN)
     fun onAppUpdated(event: AppUpdatedEvent) {
         EventBus.getDefault().removeStickyEvent(event)
-        // Hendroid : no "update success" dialog; it fetched release notes online
+        // Tankobon : no "update success" dialog; it fetched release notes online
     }
 
     override fun onDestroy() {
@@ -445,7 +445,7 @@ class LibraryActivity : BaseActivity(), LibraryExportDialogFragment.Parent {
         considerLegacyRebuild()
     }
 
-    // Hendroid : the library has to be rebuilt once after the switch from ObjectBox to Room
+    // Tankobon : the library has to be rebuilt once after the switch from ObjectBox to Room
     private var isLegacyRebuildPostponed = false
 
     private fun considerLegacyRebuild() {
@@ -458,10 +458,10 @@ class LibraryActivity : BaseActivity(), LibraryExportDialogFragment.Parent {
         val folders = pending.joinToString(", ") { getString(rebuildLocationName(it)) }
         val oldSize = formatHumanReadableSize(LegacyDatabase.legacySizeBytes(this), resources)
         MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.hendroid_rebuild_title)
-            .setMessage(getString(R.string.hendroid_rebuild_message, folders, oldSize))
+            .setTitle(R.string.tankobon_rebuild_title)
+            .setMessage(getString(R.string.tankobon_rebuild_message, folders, oldSize))
             .setCancelable(false)
-            .setPositiveButton(R.string.hendroid_rebuild_now) { _, _ ->
+            .setPositiveButton(R.string.tankobon_rebuild_now) { _, _ ->
                 LibRefreshDialogFragment.invoke(
                     supportFragmentManager,
                     showOptions = false,
@@ -470,20 +470,20 @@ class LibraryActivity : BaseActivity(), LibraryExportDialogFragment.Parent {
                     rebuild = true
                 )
             }
-            .setNegativeButton(R.string.hendroid_rebuild_later) { _, _ ->
+            .setNegativeButton(R.string.tankobon_rebuild_later) { _, _ ->
                 isLegacyRebuildPostponed = true
                 updateTopAlert()
             }
-            .setNeutralButton(R.string.hendroid_rebuild_skip) { _, _ -> confirmSkipLegacyRebuild() }
+            .setNeutralButton(R.string.tankobon_rebuild_skip) { _, _ -> confirmSkipLegacyRebuild() }
             .show()
     }
 
     private fun confirmSkipLegacyRebuild() {
         MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.hendroid_rebuild_title)
-            .setMessage(R.string.hendroid_rebuild_skip_confirm)
+            .setTitle(R.string.tankobon_rebuild_title)
+            .setMessage(R.string.tankobon_rebuild_skip_confirm)
             .setCancelable(false)
-            .setPositiveButton(R.string.hendroid_rebuild_skip_confirm_ok) { _, _ ->
+            .setPositiveButton(R.string.tankobon_rebuild_skip_confirm_ok) { _, _ ->
                 LegacyDatabase.abandonRebuild(this)
                 updateTopAlert()
             }
@@ -492,9 +492,9 @@ class LibraryActivity : BaseActivity(), LibraryExportDialogFragment.Parent {
     }
 
     private fun rebuildLocationName(location: StorageLocation): Int = when (location) {
-        StorageLocation.PRIMARY_2 -> R.string.hendroid_rebuild_location_primary_2
-        StorageLocation.EXTERNAL -> R.string.hendroid_rebuild_location_external
-        else -> R.string.hendroid_rebuild_location_primary_1
+        StorageLocation.PRIMARY_2 -> R.string.tankobon_rebuild_location_primary_2
+        StorageLocation.EXTERNAL -> R.string.tankobon_rebuild_location_external
+        else -> R.string.tankobon_rebuild_location_primary_1
     }
 
     private fun onImportComplete(event: ProcessEvent) {
@@ -523,7 +523,7 @@ class LibraryActivity : BaseActivity(), LibraryExportDialogFragment.Parent {
                     Timber.i(
                         "Reopening book $previouslyViewedContent"
                     )
-                    // Hendroid : off the main thread
+                    // Tankobon : off the main thread
                     lifecycleScope.launch {
                         val content = withContext(Dispatchers.IO) {
                             val dao: CollectionDAO = ObjectBoxDAO()
@@ -547,7 +547,7 @@ class LibraryActivity : BaseActivity(), LibraryExportDialogFragment.Parent {
 
     private fun considerRefreshExtLib() {
         if (Settings.externalLibraryUri.isEmpty() || !Settings.isAutoImportExternal) return
-        // Hendroid : a full import is needed first
+        // Tankobon : a full import is needed first
         if (LegacyDatabase.pendingLocations(this).contains(StorageLocation.EXTERNAL)) return
 
         // Wait at least X minutes between auto-refreshes to limit resource consumption
@@ -558,7 +558,7 @@ class LibraryActivity : BaseActivity(), LibraryExportDialogFragment.Parent {
         }
         Settings.latestBeholderTimestamp = now
 
-        // Hendroid : off the main thread
+        // Tankobon : off the main thread
         lifecycleScope.launch {
             val nbBooks = withContext(Dispatchers.IO) {
                 val dao: CollectionDAO = ObjectBoxDAO()
@@ -649,9 +649,9 @@ class LibraryActivity : BaseActivity(), LibraryExportDialogFragment.Parent {
     private fun updateTopAlert() {
         if (hasClosedTopAlert) return
 
-        // Hendroid : remind user that the library has to be rebuilt
+        // Tankobon : remind user that the library has to be rebuilt
         if (isLegacyRebuildPostponed && LegacyDatabase.isRebuildPending(this))
-            doUpdateTopAlert(R.string.hendroid_rebuild_alert) {
+            doUpdateTopAlert(R.string.tankobon_rebuild_alert) {
                 isLegacyRebuildPostponed = false
                 considerLegacyRebuild()
             }

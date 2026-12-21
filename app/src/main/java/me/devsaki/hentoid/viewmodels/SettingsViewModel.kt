@@ -33,7 +33,7 @@ class SettingsViewModel(application: Application, val dao: CollectionDAO) :
         dao.cleanup()
     }
 
-    // Hendroid : suspend, runs on Dispatchers.IO
+    // Tankobon : suspend, runs on Dispatchers.IO
     suspend fun detach(location: StorageLocation) = withContext(Dispatchers.IO) {
         when (location) {
             StorageLocation.PRIMARY_1,

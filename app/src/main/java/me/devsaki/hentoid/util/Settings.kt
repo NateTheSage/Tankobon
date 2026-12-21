@@ -32,14 +32,14 @@ object Settings {
     }
 
     /**
-     * Hendroid : versionCode is the upstream Hentoid versionCode × 100 + the Hendroid revision.
+     * Tankobon : versionCode is the upstream Hentoid versionCode × 100 + the Tankobon revision.
      * Codes stored by earlier builds, and by the original Hendroid, are below 10000 and used
      * the upstream scale; they are returned as they are.
      */
     fun upstreamVersionCode(versionCode: Int): Int =
         if (versionCode >= 10_000) versionCode / 100 else versionCode
 
-    /** Hendroid : encrypt an LRR API key stored in plain by an earlier version */
+    /** Tankobon : encrypt an LRR API key stored in plain by an earlier version */
     internal fun migrateLrrApiKey() {
         val stored = sharedPreferences.getString(Key.LRR_API_KEY, "") ?: ""
         if (stored.isNotEmpty() && !SecretStore.isEncrypted(stored)) lrrApiKey = stored
@@ -50,9 +50,9 @@ object Settings {
         if (sharedPreferences.contains(Key.APP_LOCK)) {
             if (!appLockPin.isEmpty()) lockType = 1
         }
-        // Hendroid : PIN stored as a hash
+        // Tankobon : PIN stored as a hash
         PinHelper.migrateLegacyPin()
-        // Hendroid : LRR API key stored encrypted
+        // Tankobon : LRR API key stored encrypted
         migrateLrrApiKey()
         // Auto rotate switch -> Auto rotate direction (v1.20.6)
         if (sharedPreferences.contains(Key.VIEWER_AUTO_ROTATE_OLD)) {
@@ -110,13 +110,13 @@ object Settings {
         result.remove(Key.ACHIEVEMENTS)
         result.remove(Key.ACHIEVEMENTS_NB_AI_RESCALE)
         result.remove(Key.BEHOLDER_TIMESTAMP)
-        // Hendroid : never export the app lock nor device-specific state
+        // Tankobon : never export the app lock nor device-specific state
         NON_PORTABLE_KEYS.forEach { result.remove(it) }
 
         return result.filterValues { it != null }.mapValues { it.value as Any }
     }
 
-    // Hendroid : settings that must neither be exported nor imported
+    // Tankobon : settings that must neither be exported nor imported
     private val NON_PORTABLE_KEYS = setOf(
         Key.APP_LOCK,
         Key.LOCK_TYPE,
@@ -234,7 +234,7 @@ object Settings {
     var libraryFoldersRoot: String by StringSetting("library_folders_current_root", "")
     var lrrEndpoint: String by StringSetting(Key.LRR_ENDPOINT, "")
 
-    /** Hendroid : stored encrypted with a Keystore key (see [SecretStore]) */
+    /** Tankobon : stored encrypted with a Keystore key (see [SecretStore]) */
     var lrrApiKey: String
         get() = SecretStore.decrypt(sharedPreferences.getString(Key.LRR_API_KEY, "") ?: "")
         set(value) = sharedPreferences.edit {
@@ -267,7 +267,7 @@ object Settings {
 
     // LOCK
     var lockType: Int by IntSettingStr(Key.LOCK_TYPE, 0)
-    var appLockPin: String by StringSetting(Key.APP_LOCK, "") // Hendroid : hashed, see PinHelper
+    var appLockPin: String by StringSetting(Key.APP_LOCK, "") // Tankobon : hashed, see PinHelper
     var pinFailedAttempts: Int by IntSetting(Key.PIN_FAILED_ATTEMPTS, 0)
     var pinLastFailure: Long by LongSetting(Key.PIN_LAST_FAILURE, 0)
     var lockOnAppRestore: Boolean by BoolSetting("pref_lock_on_app_restore", false)
@@ -739,7 +739,7 @@ object Settings {
     val recentVisibility: Boolean by BoolSetting(Key.APP_PREVIEW, BuildConfig.DEBUG)
     val maxDbSizeKb: Long by LongSetting("db_max_size", 4L * 1024 * 1024) // 4GB
 
-    // Hendroid : rebuild of the library after the switch from ObjectBox to Room (see LegacyDatabase)
+    // Tankobon : rebuild of the library after the switch from ObjectBox to Room (see LegacyDatabase)
     var legacyDbChecked: Boolean by BoolSetting(Key.LEGACY_DB_CHECKED, false)
     var legacyDbPendingLocations: String by StringSetting(Key.LEGACY_DB_PENDING, "")
     var colorTheme: Int by IntSettingStr(Key.COLOR_THEME, Value.COLOR_THEME_LIGHT, true)
@@ -923,10 +923,10 @@ object Settings {
 
         const val TEXT_SELECT_MENU = "TEXT_SELECT_MENU"
         const val APP_LOCK = "pref_app_lock"
-        const val PIN_FAILED_ATTEMPTS = "hendroid_pin_failed_attempts"
-        const val PIN_LAST_FAILURE = "hendroid_pin_last_failure"
-        const val LEGACY_DB_CHECKED = "hendroid_legacy_db_checked"
-        const val LEGACY_DB_PENDING = "hendroid_legacy_db_pending"
+        const val PIN_FAILED_ATTEMPTS = "tankobon_pin_failed_attempts"
+        const val PIN_LAST_FAILURE = "tankobon_pin_last_failure"
+        const val LEGACY_DB_CHECKED = "tankobon_legacy_db_checked"
+        const val LEGACY_DB_PENDING = "tankobon_legacy_db_pending"
         const val ENDLESS_SCROLL = "pref_endless_scroll"
         const val TOP_FAB = "pref_top_fab"
         const val GROUPING_DISPLAY = "grouping_display"

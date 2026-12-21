@@ -8,7 +8,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * Hendroid : versionCode = upstream Hentoid versionCode × 100 + Hendroid revision
+ * Tankobon : versionCode = upstream Hentoid versionCode × 100 + Tankobon revision
  */
 @RunWith(RobolectricTestRunner::class)
 class UpstreamVersionCodeTest {
@@ -32,6 +32,6 @@ class UpstreamVersionCodeTest {
         val upstream = Settings.upstreamVersionCode(BuildConfig.VERSION_CODE)
         assertTrue(upstream >= 979)
         assertTrue(BuildConfig.VERSION_CODE % 100 in 1..99)
-        assertTrue(BuildConfig.VERSION_NAME.contains("-h${BuildConfig.VERSION_CODE % 100}"))
+        assertTrue(BuildConfig.VERSION_NAME.contains("-t${BuildConfig.VERSION_CODE % 100}"))
     }
 }

@@ -56,7 +56,7 @@ class WysiwygBackgroundWebView(
         if (BuildConfig.DEBUG) setWebContentsDebuggingEnabled(true)
         webViewClient = client
 
-        // Hendroid : bridges only the site's own pages can reach (see JsBridge)
+        // Tankobon : bridges only the site's own pages can reach (see JsBridge)
         val origins = client.bridgeOrigins
         val contentInterface = JsContentInterface { result = WysiwigResult(it) }
         JsBridge.add(this, interfaceName, origins) { method, args ->

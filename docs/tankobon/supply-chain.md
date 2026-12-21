@@ -22,7 +22,7 @@ little over pinned checksums for a project of this size.
 ## No JitPack
 
 JitPack builds artifacts from GitHub on request, so a moved tag or a compromised build can change
-what a version contains. Hendroid doesn't use it: every dependency comes from Google's Maven
+what a version contains. Tankobon doesn't use it: every dependency comes from Google's Maven
 repository or Maven Central, both covered by the checksums above. The libraries that were only
 published on JitPack are built from source in the repository:
 

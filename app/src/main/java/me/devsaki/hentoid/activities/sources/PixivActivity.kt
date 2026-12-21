@@ -52,7 +52,7 @@ class PixivActivity : BaseBrowserActivity() {
         client.adBlocker.addToUrlBlacklist(*BLOCKED_CONTENT)
         client.adBlocker.addToJsUrlWhitelist(*JS_WHITELIST)
         client.setJsStartupScripts("pixiv.js")
-        // Hendroid : only reachable from the site's own pages
+        // Tankobon : only reachable from the site's own pages
         JsBridge.add(webView, "pixivJsInterface", client.bridgeOrigins) { method, args ->
             when (method) {
                 "isMarkable" -> isMarkable(args.str(0))

@@ -98,7 +98,7 @@ class MetaEditRuleDialogFragment : BaseDialogFragment<MetaEditRuleDialogFragment
                 it.index = attributeTypes.indexOf(attrType)
             }
 
-            // Hendroid : the rule is loaded off the main thread
+            // Tankobon : the rule is loaded off the main thread
             if (!isCreateMode) viewLifecycleOwner.lifecycleScope.launch {
                 val rule = loadRule() ?: return@launch
                 sourceName.editText?.setText(rule.sourceName)

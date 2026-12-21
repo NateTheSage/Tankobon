@@ -1,4 +1,4 @@
-// Hendroid : jpegli-coder 1.0.2 (github.com/awxkee/jpegli-coder, Apache-2.0 / BSD-3-Clause,
+// Tankobon : jpegli-coder 1.0.2 (github.com/awxkee/jpegli-coder, Apache-2.0 / BSD-3-Clause,
 // tag 1.0.2 = 2ad97f45cc4349c576a0f384d29788813c39ec76), built from source. Upstream is only on
 // JitPack, and links prebuilt libjpegli-static.a files; here jpegli, Highway and libjpeg-turbo's
 // headers come from pinned git submodules. See README.md in this folder.

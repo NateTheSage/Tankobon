@@ -17,20 +17,19 @@ logs (see "Collecting logs").
 
 | APK | Package | Use it for |
 |---|---|---|
-| Debug | `org.nonononoki.hendroid.debug` | Everything. Installs next to any other Hendroid or Hentoid. Logs database queries on the main thread. Allows `adb shell run-as`. |
+| Debug | `org.nonononoki.hendroid.debug` | Everything. Installs next to the release build, Hentoid and Hendroid. Logs database queries on the main thread. Allows `adb shell run-as`. |
 | Release, test-signed | `org.nonononoki.hendroid` | A shorter second pass: release builds are shrunk by R8, which can break code that only runs on a device (reflection, JSON, WebView bridges). |
 
-The test-signed release uses a throwaway key. Android won't install it over a Hendroid from
-F-Droid (different signature): uninstall that first, or use another device or user profile.
-Uninstalling keeps the books, which are in the storage folder. Updating in place from
-F-Droid's Hendroid can only be tested once F-Droid builds the new version.
+The test-signed release uses a throwaway key, so a later build signed with another key
+(F-Droid's, or your release key) won't install over it: uninstall it first. Uninstalling
+keeps the books, which are in the storage folder.
 
 ```bash
-adb install -r hendroid-debug.apk
+adb install -r tankobon-debug.apk
 ```
 
 ```bash
-adb install -r hendroid-release-testsigned.apk
+adb install -r tankobon-release-testsigned.apk
 ```
 
 To make them (`<build-tools>` is the newest folder in `$ANDROID_HOME/build-tools`; the
@@ -41,7 +40,7 @@ keystore is any throwaway key, never the release key):
 ```
 
 ```bash
-<build-tools>/apksigner sign --ks test.jks --out hendroid-release-testsigned.apk app/build/outputs/apk/release/app-release-unsigned.apk
+<build-tools>/apksigner sign --ks test.jks --out tankobon-release-testsigned.apk app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 
 Devices, as available: an arm64 phone (the AI upscaler is arm64 only), one on Android 8 or 9
@@ -54,7 +53,7 @@ upscaler.
 
 - [ ] Intro slides show and can be completed; the theme and storage-folder steps work
 - [ ] Picking a new, empty storage folder works
-- [ ] About shows "Hendroid", version `1.23.10-h1-DEBUG (97901)` (debug) or `1.23.10-h1 (97901)`
+- [ ] About shows "Tankobon", version `1.23.10-t1-DEBUG (97901)` (debug) or `1.23.10-t1 (97901)`
 - [ ] About: personal-data text says there's no tracking; no changelog button
 
 ### Library from an existing folder
@@ -68,7 +67,8 @@ upscaler.
 
 ### Library rebuild prompt (simulated, debug build)
 
-Hendroid users updating from the ObjectBox version get a prompt to rebuild the library. To
+Installs that still have an ObjectBox database from an earlier build get a prompt to rebuild
+the library. To
 fake an old database on the debug build, after setting up a storage folder:
 
 ```bash
@@ -76,7 +76,7 @@ adb shell am force-stop org.nonononoki.hendroid.debug
 ```
 
 ```bash
-adb shell run-as org.nonononoki.hendroid.debug sh -c 'mkdir -p files/objectbox/objectbox && touch files/objectbox/objectbox/data.mdb && sed -i "/hendroid_legacy_db_checked/d" shared_prefs/org.nonononoki.hendroid.debug_preferences.xml'
+adb shell run-as org.nonononoki.hendroid.debug sh -c 'mkdir -p files/objectbox/objectbox && touch files/objectbox/objectbox/data.mdb && sed -i "/tankobon_legacy_db_checked/d" shared_prefs/org.nonononoki.hendroid.debug_preferences.xml'
 ```
 
 - [ ] On the next start the rebuild prompt shows; "Later" dismisses it, and it comes back
@@ -136,7 +136,7 @@ adb shell run-as org.nonononoki.hendroid.debug sh -c 'mkdir -p files/objectbox/o
 - [ ] LANraragi: set the address and the API key; the key is typed hidden and shows as
       "Set (hidden)"; browsing and downloading from LRR work. An `http://` address on the
       internet (not the local network) shows a warning.
-- [ ] Share a book, open a file with Hendroid ("open with"), share an image from the reader
+- [ ] Share a book, open a file with Tankobon ("open with"), share an image from the reader
 - [ ] Notifications: download progress, cancel; import progress
 
 ### Logs

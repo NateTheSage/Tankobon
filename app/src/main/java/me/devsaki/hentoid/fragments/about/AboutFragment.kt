@@ -14,7 +14,6 @@ import me.devsaki.hentoid.R
 import me.devsaki.hentoid.activities.AboutActivity
 import me.devsaki.hentoid.core.URL_BERG
 import me.devsaki.hentoid.core.URL_BERG_WIKI
-import me.devsaki.hentoid.core.URL_DISCORD
 import me.devsaki.hentoid.core.startBrowserActivity
 import me.devsaki.hentoid.databinding.FragmentAboutBinding
 import me.devsaki.hentoid.events.AppRepoInfoEvent
@@ -67,12 +66,11 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
         binding?.apply {
             appLogo.setOnClickListener { requireContext().startBrowserActivity(URL_BERG_WIKI) }
             bergText.setOnClickListener { requireContext().startBrowserActivity(URL_BERG) }
-            discordText.setOnClickListener { requireContext().startBrowserActivity(URL_DISCORD) }
 
             tvVersionName.text = getString(
-                R.string.hendroid_about_app_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE
+                R.string.tankobon_about_app_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE
             )
-            // Hendroid : some WebViews' user agent has no Chrome version
+            // Tankobon : some WebViews' user agent has no Chrome version
             val chromeVersion =
                 if (WebkitPackageHelper.getWebViewAvailable()) runCatching { getChromeVersion() }.getOrNull()
                 else null
@@ -83,25 +81,25 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
                 R.string.about_api, Build.VERSION.SDK_INT
             )
 
-            changelogButton.visibility = View.GONE // Hendroid : changelog was fetched online
+            changelogButton.visibility = View.GONE // Tankobon : changelog was fetched online
             licensesButton.setOnClickListener { activity.get()?.showLicences() }
             achievementsButton.setOnClickListener { activity.get()?.showAchievements() }
             logsButton.setOnClickListener { shareLogs() }
         }
     }
 
-    // Hendroid : logs are in the app's private storage; share them all at once
+    // Tankobon : logs are in the app's private storage; share them all at once
     private fun shareLogs() {
         val context = requireContext()
         val logs = context.listLogs()
         if (logs.isEmpty()) {
-            context.toast(R.string.hendroid_no_logs)
+            context.toast(R.string.tankobon_no_logs)
             return
         }
         val uris = ArrayList(logs.map { FileProvider.getUriForFile(context, AUTHORITY, it) })
         val intent = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, getString(R.string.hendroid_logs_subject))
+            putExtra(Intent.EXTRA_SUBJECT, getString(R.string.tankobon_logs_subject))
             putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }

@@ -1,4 +1,4 @@
-/* Hendroid : the app's bridges are message channels (JsBridge), only present on the site's own pages */
+/* Tankobon : the app's bridges are message channels (JsBridge), only present on the site's own pages */
 if (typeof origFetch === 'undefined') {
     const bridgeAsk = (bridge, method, args) => new Promise((resolve) => {
         const id = Math.random().toString(36).slice(2);

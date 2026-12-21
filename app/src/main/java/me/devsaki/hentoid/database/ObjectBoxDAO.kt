@@ -256,14 +256,14 @@ class ObjectBoxDAO : CollectionDAO {
         }
         val cfg = PagedList.Config.Builder().setEnablePlaceholders(!searchBundle.loadAll)
             .setInitialLoadSizeHint(initialLoad).setPageSize(nbPages).build()
-        // Hendroid : load what the list items show while loading the page, off the main thread
+        // Tankobon : load what the list items show while loading the page, off the main thread
         val factory = contentRetrieval.second.mapByPage { page ->
             page.onEach { it.loadListRelations() }
         }
         return LivePagedListBuilder(factory, cfg).build()
     }
 
-    // Hendroid : see Content.loadListRelations
+    // Tankobon : see Content.loadListRelations
     private fun loadContentListRelations(contents: List<Content>) =
         contents.forEach { it.loadListRelations() }
 
@@ -271,7 +271,7 @@ class ObjectBoxDAO : CollectionDAO {
         records.forEach { it.linkedContent?.loadListRelations() }
 
     /**
-     * Hendroid : load each page's book and chapter, which the reader shows; each book is loaded
+     * Tankobon : load each page's book and chapter, which the reader shows; each book is loaded
      * once, and its chapters with it
      */
     private fun loadImageRelations(images: List<ImageFile>) {

@@ -394,7 +394,7 @@ class SettingsStorageActivity : BaseActivity(), DownloadStrategyDialogFragment.P
             .setMessage(R.string.storage_remove_ask)
             .setPositiveButton(R.string.yes) { dialog1: DialogInterface, _: Int ->
                 dialog1.dismiss()
-                // Hendroid : detach off the main thread
+                // Tankobon : detach off the main thread
                 lifecycleScope.launch {
                     viewModel.detach(location)
                     refreshDisplay()
@@ -407,7 +407,7 @@ class SettingsStorageActivity : BaseActivity(), DownloadStrategyDialogFragment.P
     }
 
     // Check if merging is possible
-    // Hendroid : the figures are computed off the main thread
+    // Tankobon : the figures are computed off the main thread
     private fun onMergeToPrimaryOne() = lifecycleScope.launch {
         val context = this@SettingsStorageActivity
         val (location2Usage, nbBooks, location1free) = withContext(Dispatchers.IO) {

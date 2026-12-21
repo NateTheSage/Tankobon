@@ -1,0 +1,49 @@
+# Branding
+
+**Name:** Tankobon, from *tankōbon* (単行本), a collected volume: loose chapters bound into
+one book, which is what the app does with a collection. It's also a name that doesn't say
+what the app holds, on a home screen or in the app switcher.
+
+**Slogan:** *Every page, bound and kept.*
+
+**Store summary** (`fastlane/metadata/android/en-US/short_description.txt`, 80 characters at
+most): "Every page, bound and kept: a private, offline manga and doujinshi library".
+
+## Icon
+
+Three book spines on a shelf, the right one leaning on the middle one.
+
+| | Colour |
+|---|---|
+| Background (ink) | `#1F2A44` (`@color/app_launcher_background`) |
+| Books (paper) | `#F3E9D2` |
+
+All icon files come from one drawing in [branding/gen.py](branding/gen.py) (a 24 × 24 grid):
+
+| File | What |
+|---|---|
+| `res/drawable/app_launcher_foreground.xml` | Adaptive launcher icon, foreground and monochrome layer (inside the 66 dp safe zone) |
+| `res/mipmap-*/app_launcher*.png` | Square and round PNGs for launchers and stores that don't read adaptive icons |
+| `res/drawable/ic_logo.xml` | In-app logo (splash, About, intro) |
+| `res/drawable/ic_app.xml` | White silhouette: notifications and small in-app icons |
+| `fastlane/metadata/android/en-US/images/icon.png` | 512 px store icon |
+
+To change the icon, edit `gen.py`, then regenerate everything from the repository root
+(needs Python 3 with Pillow):
+
+```bash
+python3 -I docs/tankobon/branding/emit.py app/src/main/res fastlane/metadata/android/en-US/images
+```
+
+## Package ID
+
+TODO: `applicationId` in `app/build.gradle` is still the original Hendroid's
+(`org.nonononoki.hendroid`) until Tankobon's own is chosen. It's the only place that
+names the package (the FileProvider authorities derive from it), but the docs and the
+F-Droid metadata file name (`fdroid/<package ID>.yml`) follow it too. It can't change
+after the first public release.
+
+## Credits
+
+The About screen and the README credit Hentoid (Cesar Arasaki and its maintainers) and
+Hendroid (Nonononoki). Issues go to Tankobon, not to either project.

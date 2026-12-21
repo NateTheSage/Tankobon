@@ -6,7 +6,7 @@ Upstream Hentoid opens 7z and RAR archives, and extracts from ZIP archives, thro
 PPMd code it ships, and every archive the app opens comes from the internet (security
 review, finding #1). The binding is also built from JitPack, with no pinned checksum.
 
-Hendroid uses **libarchive** instead:
+Tankobon uses **libarchive** instead:
 [`me.zhanghai.android.libarchive:library:1.1.7`](https://github.com/zhanghai/libarchive-android),
 from Maven Central. The binding is Apache-2.0, libarchive itself is BSD-2-Clause, and Material
 Files uses the same binding. It bundles libarchive 3.8.8 (2025) with liblzma and libzstd.
@@ -73,11 +73,11 @@ libarchive is native code, and the Android `.so` files can't load on the JVM tha
 tests. The tests are **skipped** unless a host build of `libarchive-jni` is supplied:
 
 ```bash
-JAVA_HOME=/path/to/jdk docs/hendroid/build-host-libarchive.sh /tmp/libarchive-host
+JAVA_HOME=/path/to/jdk docs/tankobon/build-host-libarchive.sh /tmp/libarchive-host
 ```
 
 ```bash
-./gradlew :app:testDebugUnitTest --tests '*ArchiveHelperTest*' -Phendroid.libarchiveHostDir=/tmp/libarchive-host/hostlib
+./gradlew :app:testDebugUnitTest --tests '*ArchiveHelperTest*' -Ptankobon.libarchiveHostDir=/tmp/libarchive-host/hostlib
 ```
 
 The script builds the same libarchive commit, with the same patch, that libarchive-android

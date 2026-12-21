@@ -58,7 +58,7 @@ class ChangeStorageDialogFragment : BaseDialogFragment<ChangeStorageDialogFragme
         contentIds = requireArguments().getLongArray(BOOK_IDS)!!
 
         // Get existing storage methods
-        // Hendroid : off the main thread
+        // Tankobon : off the main thread
         viewLifecycleOwner.lifecycleScope.launch {
             val contents = withContext(Dispatchers.IO) {
                 val dao: CollectionDAO = ObjectBoxDAO()

@@ -11,7 +11,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
- * Hendroid : encrypts small secrets (the LANraragi API key) before they go into the preferences.
+ * Tankobon : encrypts small secrets (the LANraragi API key) before they go into the preferences.
  *
  * AES-256-GCM with a key held by the Android Keystore, which never leaves it. Stored values are
  * "ks1:" + Base64(IV + ciphertext). A value without the prefix is a plain value written by an
@@ -23,7 +23,7 @@ import javax.crypto.spec.GCMParameterSpec
  */
 object SecretStore {
     private const val PREFIX = "ks1:"
-    private const val KEY_ALIAS = "hendroid_secrets"
+    private const val KEY_ALIAS = "tankobon_secrets"
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
     private const val IV_LENGTH = 12
     private const val TAG_BITS = 128

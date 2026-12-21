@@ -131,7 +131,7 @@ class SplitDialogFragment : BaseDialogFragment<SplitDialogFragment.Parent>() {
 
     override fun onResume() {
         super.onResume()
-        // Hendroid : off the main thread
+        // Tankobon : off the main thread
         viewLifecycleOwner.lifecycleScope.launch {
             val chapterList = loadChapterList()
             itemAdapter.set(chapterList.map { c -> ContentItem(c) })

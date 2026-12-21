@@ -1,4 +1,4 @@
-/* Hendroid : the app's bridges are message channels (JsBridge), only present on the site's own pages */
+/* Tankobon : the app's bridges are message channels (JsBridge), only present on the site's own pages */
 (() => {
     let oldPushState = history.pushState;
     history.pushState = function pushState() {

@@ -181,7 +181,7 @@ class SettingsFragment : PreferenceFragmentCompat(),
             editText.inputType = InputType.TYPE_CLASS_NUMBER
         }
 
-        // Hendroid : the LRR API key is stored encrypted, typed hidden and never shown.
+        // Tankobon : the LRR API key is stored encrypted, typed hidden and never shown.
         // The preference doesn't persist itself (it would read and write the encrypted value):
         // it gets the decrypted key, and saves through Settings, which encrypts it.
         preferenceManager.findPreference<EditTextPreference>(Settings.Key.LRR_API_KEY)?.apply {
@@ -220,9 +220,9 @@ class SettingsFragment : PreferenceFragmentCompat(),
     private fun updatePreferenceSummary(preference: Preference, key: String?) {
         if (null == key) return
         if (Settings.Key.APP_LOCK == key) return // Don't display that ^^"
-        if (Settings.Key.LRR_API_KEY == key) { // Hendroid : never display the key
+        if (Settings.Key.LRR_API_KEY == key) { // Tankobon : never display the key
             preference.setSummary(
-                if (Settings.lrrApiKey.isBlank()) "" else getString(R.string.hendroid_secret_set)
+                if (Settings.lrrApiKey.isBlank()) "" else getString(R.string.tankobon_secret_set)
             )
             return
         }
@@ -299,9 +299,9 @@ class SettingsFragment : PreferenceFragmentCompat(),
                         if (res.endsWith('/')) res = res.substringBeforeLast('/')
                         if (res.lastIndexOf(':') < 7) res += ":3000" // Default port for LRR
                         Settings.lrrEndpoint = res
-                        // Hendroid : the API key would travel unencrypted over the internet
+                        // Tankobon : the API key would travel unencrypted over the internet
                         if (isLrrCleartextOverInternet(res))
-                            showSnackbar(R.string.hendroid_lrr_cleartext_warning)
+                            showSnackbar(R.string.tankobon_lrr_cleartext_warning)
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN && !requireContext().checkLocalNetworkPermission()) {
                             showSnackbar(R.string.lrr_localnetwork_warning)
                             requestPermissionLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)

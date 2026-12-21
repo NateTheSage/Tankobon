@@ -1,6 +1,5 @@
-First Hendroid release based on Hentoid 1.23.10.
+First Tankobon release, based on Hentoid 1.23.10.
 - No tracking, no update checks
-- Database moved from ObjectBox to Room; on first start the app offers to rebuild the library from the storage folder
+- Room database instead of ObjectBox; import an existing Hentoid or Hendroid library by picking its storage folder
 - Targets Android 17; needs Android 8.0 or newer
 - iText 9 and Bouncy Castle 1.87 for PDF; the app is AGPL-3.0-or-later
-- Database work moved off the main thread

@@ -22,7 +22,7 @@ kotlin {
 }
 
 android {
-    // Hendroid : 37.2 is required by libarchive-android 1.1.7 (compile API only; targetSdk is unchanged)
+    // Tankobon : 37.2 is required by libarchive-android 1.1.7 (compile API only; targetSdk is unchanged)
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }
@@ -31,19 +31,21 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
     }
     defaultConfig {
-        applicationId "org.nonononoki.hendroid" // Hendroid : same ID as the original Hendroid, so F-Droid users get the update
+        // Tankobon : the package ID; everything else that names the package derives from it.
+        // TODO(rebrand): still the original Hendroid's ID until Tankobon's own is chosen.
+        //  It can't change after the first public release.
+        applicationId "org.nonononoki.hendroid"
         minSdkVersion 26
         targetSdkVersion 37
-        // Hendroid : versionCode = versionCode of the Hentoid release this is based on × 100
-        //   + Hendroid revision (1-99). 97901 = Hentoid v1.23.10 (979), Hendroid revision 1.
-        //   versionName = Hentoid version + "-h" + revision.
+        // Tankobon : versionCode = versionCode of the Hentoid release this is based on × 100
+        //   + Tankobon revision (1-99). 97901 = Hentoid v1.23.10 (979), Tankobon revision 1.
+        //   versionName = Hentoid version + "-t" + revision.
         // - Settings.upstreamVersionCode() divides by 100 again, so upstream's version-based
         //   migrations (Settings.performHousekeeping) keep working
         // - always grows: a new upstream base restarts the revision at 1
-        // - stays above 202, the last versionCode of the original Hendroid (1.16.9)
         // Keep both values literal: F-Droid's update check reads them from this file.
         versionCode 97901
-        versionName '1.23.10-h1'
+        versionName '1.23.10-t1'
 
         def includeLeakCanary = System.getenv("INCLUDE_LEAK_CANARY") ?: "false"
 
@@ -62,7 +64,7 @@ android {
             applicationIdSuffix ".debug"
             versionNameSuffix "-DEBUG"
 
-            def fileChunkAuthority = "org.nonononoki.hendroid.chunk-DEBUG"
+            def fileChunkAuthority = defaultConfig.applicationId + ".chunk-DEBUG"
 
             buildConfigField "String", "FILECHUNK_AUTHORITY", '"'+fileChunkAuthority+'"'
 
@@ -79,7 +81,7 @@ android {
             debuggable false
             minifyEnabled true
 
-            def fileChunkAuthority = "org.nonononoki.hendroid.chunk"
+            def fileChunkAuthority = defaultConfig.applicationId + ".chunk"
 
             buildConfigField "String", "FILECHUNK_AUTHORITY", '"'+fileChunkAuthority+'"'
 
@@ -99,7 +101,7 @@ android {
             // Added there to resolve a conflict between library dependencies
             pickFirsts.add('LICENSE-EDL-1.0.txt')
             pickFirsts.add('LICENSE-EPL-1.0.txt')
-            // Hendroid : the same MIT licence text in each Bouncy Castle 1.87 jar (bcprov, bcutil, bcpkix)
+            // Tankobon : the same MIT licence text in each Bouncy Castle 1.87 jar (bcprov, bcutil, bcpkix)
             pickFirsts.add('META-INF/LICENSE.md')
         }
         jniLibs {
@@ -108,18 +110,18 @@ android {
     }
     testOptions {
         unitTests.includeAndroidResources = true
-        // Hendroid : ArchiveHelperTest runs against a host build of libarchive-jni when
-        // -Phendroid.libarchiveHostDir=<dir> is given (see docs/hendroid/archive-backend.md)
+        // Tankobon : ArchiveHelperTest runs against a host build of libarchive-jni when
+        // -Ptankobon.libarchiveHostDir=<dir> is given (see docs/tankobon/archive-backend.md)
         unitTests.all {
-            def libarchiveHostDir = project.findProperty("hendroid.libarchiveHostDir")
+            def libarchiveHostDir = project.findProperty("tankobon.libarchiveHostDir")
             if (libarchiveHostDir) systemProperty "java.library.path", libarchiveHostDir
-            // Hendroid : Robolectric's Android images come through Gradle like every other
+            // Tankobon : Robolectric's Android images come through Gradle like every other
             // dependency (checked against verification-metadata.xml), not downloaded by
             // Robolectric itself at test time
             dependsOn 'copyRobolectricImages'
             systemProperty "robolectric.offline", "true"
-            // Hendroid : -Phendroid.screenshots=true renders the screens of ScreenshotTest to build/screenshots
-            systemProperty "hendroid.screenshots", project.findProperty("hendroid.screenshots") ?: "false"
+            // Tankobon : -Ptankobon.screenshots=true renders the screens of ScreenshotTest to build/screenshots
+            systemProperty "tankobon.screenshots", project.findProperty("tankobon.screenshots") ?: "false"
             systemProperty "robolectric.dependency.dir",
                     project.layout.buildDirectory.dir("robolectric-images").get().asFile.absolutePath
         }
@@ -202,11 +204,11 @@ dependencies {
     implementation 'io.github.awxkee:jxl-coder-coil:2.6.1'
 
     // Coil support for AVIF
-    // Hendroid : 2.2.1 from Maven Central (newer libavif; 3.x requires Kotlin 2.4 and Coil 3.6)
+    // Tankobon : 2.2.1 from Maven Central (newer libavif; 3.x requires Kotlin 2.4 and Coil 3.6)
     implementation 'io.github.awxkee:avif-coder-coil:2.2.1'
 
     // JPEGLI encoder
-    // Hendroid : built from source in app/jpegli-coder (upstream is only on JitPack, with prebuilt jpegli)
+    // Tankobon : built from source in app/jpegli-coder (upstream is only on JitPack, with prebuilt jpegli)
     implementation project(path: ':app:jpegli-coder')
 
     // Animated pics that Coil doesn't support (APNG, animated AVIF) -> https://github.com/penfeizhou/APNG4Android
@@ -215,7 +217,7 @@ dependencies {
     implementation "com.github.penfeizhou.android.animation:gif:$APNG4Android_version"
     implementation "com.github.penfeizhou.android.animation:apng:$APNG4Android_version"
     implementation "com.github.penfeizhou.android.animation:avif:$APNG4Android_version"
-    // Hendroid : libavif 1.3.0 instead of the 1.1.1 APNG4Android depends on (integer overflow fixes,
+    // Tankobon : libavif 1.3.0 instead of the 1.1.1 APNG4Android depends on (integer overflow fixes,
     // CVE-2025-48174 / CVE-2025-48175); same Java API
     implementation "org.aomedia.avif.android:avif:1.3.0.841110fd"
     implementation "com.github.penfeizhou.android.animation:awebp:$APNG4Android_version"
@@ -224,7 +226,7 @@ dependencies {
     implementation('com.shakster:gifkt:0.3.3')
 
     // PDF creator/extractor
-    // Hendroid : iText 9 (AGPL-3.0-or-later, so the distributed app is AGPL-3.0-or-later; see README.md).
+    // Tankobon : iText 9 (AGPL-3.0-or-later, so the distributed app is AGPL-3.0-or-later; see README.md).
     // Only the modules PdfManager uses, not the itext-core bundle (forms, signing, SVG, PDF/A...).
     // The Bouncy Castle adapter is needed to read AES-encrypted PDFs.
     def iTextPdf_version = '9.8.2'
@@ -263,7 +265,7 @@ dependencies {
     implementation "com.mikepenz:fastadapter-extensions-utils:$fastadapter_version"
 
     // Intro screens or slides: github.com/apl-devs/AppIntro
-    // Hendroid : vendored in app/appintro (upstream is only on JitPack)
+    // Tankobon : vendored in app/appintro (upstream is only on JitPack)
     implementation project(path: ':app:appintro')
 
     // Tooltips
@@ -325,7 +327,7 @@ dependencies {
      * UTILS
      */
 
-    // Room (SQLite) : open-source replacement for ObjectBox (Hendroid)
+    // Room (SQLite) : open-source replacement for ObjectBox (Tankobon)
     def room_version = "2.8.5"
     implementation "androidx.room:room-runtime:$room_version"
     ksp "androidx.room:room-compiler:$room_version"
@@ -345,7 +347,7 @@ dependencies {
     implementation 'org.apache.commons:commons-text:1.15.0'
 
     // Archive management
-    // Hendroid : libarchive (3.8.x) instead of 7-Zip-JBinding (7-Zip 16.02); github.com/zhanghai/libarchive-android
+    // Tankobon : libarchive (3.8.x) instead of 7-Zip-JBinding (7-Zip 16.02); github.com/zhanghai/libarchive-android
     implementation 'me.zhanghai.android.libarchive:library:1.1.7'
 
     // Natural strings comparator
@@ -361,7 +363,7 @@ dependencies {
     implementation 'androidx.biometric:biometric:1.4.0'
 
     // Searchable prefs
-    // Hendroid : vendored in app/searchpreference (upstream is only on JitPack)
+    // Tankobon : vendored in app/searchpreference (upstream is only on JitPack)
     implementation project(path: ':app:searchpreference')
 
     // Automated generation of the Licenses screen
@@ -431,7 +433,7 @@ ksp {
     arg("room.generateKotlin", "true")
 }
 
-// Hendroid : Android images for Robolectric (unit tests); one per SDK the tests use
+// Tankobon : Android images for Robolectric (unit tests); one per SDK the tests use
 // (the default in src/test/resources/robolectric.properties, and @Config(sdk = ...) overrides).
 // One configuration each: they are versions of the same module, which Gradle would otherwise
 // resolve to the newest only.

@@ -234,7 +234,7 @@ class LibraryViewModel(application: Application, val dao: CollectionDAO) :
                 buildSearchUri(criteria, query),
                 criteria.toString(getApplication())
             )
-            // Hendroid : off the main thread
+            // Tankobon : off the main thread
             viewModelScope.launch(Dispatchers.IO) { dao.insertSearchRecord(record, 10) }
         }
         viewModelScope.launch { doSearchContent() }
@@ -286,7 +286,7 @@ class LibraryViewModel(application: Application, val dao: CollectionDAO) :
     }
 
     fun refreshAvailableGroupings() {
-        // Hendroid : off the main thread (also called from init)
+        // Tankobon : off the main thread (also called from init)
         viewModelScope.launch(Dispatchers.IO) {
             isCustomGroupingAvailable.postValue(dao.countGroupsFor(Grouping.CUSTOM) > 0)
             isDynamicGroupingAvailable.postValue(dao.countGroupsFor(Grouping.DYNAMIC) > 0)
@@ -454,7 +454,7 @@ class LibraryViewModel(application: Application, val dao: CollectionDAO) :
     fun setGroupQuery(value: String, recordHistory: Boolean) {
         if (value.isNotEmpty() && recordHistory) {
             val searchUri = buildSearchUri(null, query = value)
-            // Hendroid : off the main thread
+            // Tankobon : off the main thread
             viewModelScope.launch(Dispatchers.IO) {
                 dao.insertSearchRecord(SearchRecord.groupSearch(searchUri), 10)
             }
@@ -701,7 +701,7 @@ class LibraryViewModel(application: Application, val dao: CollectionDAO) :
                 buildSearchUri(SearchCriteria(query = value), value),
                 value
             )
-            // Hendroid : off the main thread
+            // Tankobon : off the main thread
             viewModelScope.launch(Dispatchers.IO) { dao.insertSearchRecord(record, 10) }
         }
         viewModelScope.launch { doSearchLrr() }
@@ -938,7 +938,7 @@ class LibraryViewModel(application: Application, val dao: CollectionDAO) :
             try {
                 withContext(Dispatchers.IO) {
                     // Flag contents as "being processed" (trigger blink animation)
-                    // Hendroid : moved here, off the main thread
+                    // Tankobon : moved here, off the main thread
                     dao.updateContentsProcessedFlag(contentList, true)
                     contentList.forEach { c ->
                         var res: Content? = c
@@ -1183,7 +1183,7 @@ class LibraryViewModel(application: Application, val dao: CollectionDAO) :
     }
 
     fun setGroupCoverContent(group: Group, coverContent: Content) {
-        // Hendroid : off the main thread
+        // Tankobon : off the main thread
         viewModelScope.launch(Dispatchers.IO) {
             // Check if given group still exists in DB
             var theGroup = dao.selectGroup(group.id)
@@ -1260,7 +1260,7 @@ class LibraryViewModel(application: Application, val dao: CollectionDAO) :
         dao.cleanup()
     }
 
-    // Hendroid : suspend, reads on Dispatchers.IO
+    // Tankobon : suspend, reads on Dispatchers.IO
     suspend fun getGroupContents(group: Group): List<Content> = withContext(Dispatchers.IO) {
         dao.selectContent(group.contentIds.toLongArray())
     }
@@ -1271,7 +1271,7 @@ class LibraryViewModel(application: Application, val dao: CollectionDAO) :
         searchUri: String?,
         onNameExists: Runnable
     ) {
-        // Hendroid : off the main thread
+        // Tankobon : off the main thread
         viewModelScope.launch {
             // Check if the group already exists
             val nameExists = withContext(Dispatchers.IO) {
@@ -1451,7 +1451,7 @@ class LibraryViewModel(application: Application, val dao: CollectionDAO) :
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    // Hendroid : moved here, off the main thread
+                    // Tankobon : moved here, off the main thread
                     var targetGroup: Group? = null
                     if (groupName != null) {
                         val name = groupName.trim()
@@ -1488,7 +1488,7 @@ class LibraryViewModel(application: Application, val dao: CollectionDAO) :
 
     /**
      * Shuffle the library, then search it again
-     * Hendroid : off the main thread (rewrites the shuffle table); runs the search itself once done
+     * Tankobon : off the main thread (rewrites the shuffle table); runs the search itself once done
      */
     fun shuffleContent() {
         RandomSeed.renewSeed(SEED_CONTENT)
@@ -1547,7 +1547,7 @@ class LibraryViewModel(application: Application, val dao: CollectionDAO) :
         val type = if (isGroup) SearchRecord.EntityType.GROUP
         else if (isLrr) SearchRecord.EntityType.LRR
         else SearchRecord.EntityType.CONTENT
-        // Hendroid : off the main thread
+        // Tankobon : off the main thread
         viewModelScope.launch(Dispatchers.IO) { dao.deleteAllSearchRecords(type) }
     }
 
@@ -1596,7 +1596,7 @@ class LibraryViewModel(application: Application, val dao: CollectionDAO) :
     fun unarchive(contentList: List<Content>, onError: Consumer<Throwable>) {
         viewModelScope.launch {
             // Flag contents as "being processed" (trigger blink animation)
-            // Hendroid : database updates off the main thread
+            // Tankobon : database updates off the main thread
             withContext(Dispatchers.IO) { dao.updateContentsProcessedFlag(contentList, true) }
             contentList.forEach { c ->
                 try {

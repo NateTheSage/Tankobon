@@ -19,7 +19,7 @@ import me.devsaki.hentoid.util.QueuePosition
 import java.io.File
 
 /**
- * Hendroid : a small library for the screen tests: downloaded books whose pages are real
+ * Tankobon : a small library for the screen tests: downloaded books whose pages are real
  * (tiny) JPEG files in the app's private storage, a custom group, and a download queue
  */
 class TestLibrary(private val context: Context) {
@@ -119,7 +119,7 @@ class TestLibrary(private val context: Context) {
         const val IMAGE_HOST = "http://127.0.0.1:9"
 
         fun treeUri(folder: String): String =
-            "content://com.android.externalstorage.documents/tree/primary%3AHendroidTest/document/primary%3AHendroidTest%2F$folder"
+            "content://com.android.externalstorage.documents/tree/primary%3ATankobonTest/document/primary%3ATankobonTest%2F$folder"
 
         /** A valid 1×1 JPEG */
         val JPEG: ByteArray = Base64.decode(

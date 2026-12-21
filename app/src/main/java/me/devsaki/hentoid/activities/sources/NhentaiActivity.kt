@@ -59,7 +59,7 @@ class NhentaiActivity : BaseBrowserActivity() {
         fetchResponseHandler = { url, body -> client.onData(url, body) }
 
         client.setJsStartupScripts("nhentai.js")
-        // Hendroid : only reachable from the site's own pages
+        // Tankobon : only reachable from the site's own pages
         JsBridge.add(webView, "nhJsInterface", client.bridgeOrigins) { method, args ->
             if ("isMarkable" == method) isMarkable(args.str(0)) else null
         }

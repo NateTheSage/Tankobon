@@ -25,7 +25,7 @@ import org.robolectric.Shadows.shadowOf
 import java.util.Collections
 
 /**
- * Hendroid : base for the screen tests, which start the app's real activities on the JVM
+ * Tankobon : base for the screen tests, which start the app's real activities on the JVM
  * (Robolectric) against an in-memory database.
  *
  * Each test fails if

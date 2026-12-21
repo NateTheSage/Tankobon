@@ -118,7 +118,7 @@ class QueueViewModel(
     // =========================
     // ========= CONTENT ACTIONS
     // =========================
-    // Hendroid : queue edits run off the main thread, one at a time and in call order
+    // Tankobon : queue edits run off the main thread, one at a time and in call order
     @OptIn(ExperimentalCoroutinesApi::class)
     private val queueDispatcher = Dispatchers.IO.limitedParallelism(1)
 

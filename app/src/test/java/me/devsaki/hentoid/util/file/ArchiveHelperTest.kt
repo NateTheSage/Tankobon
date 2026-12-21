@@ -18,11 +18,11 @@ import org.robolectric.RobolectricTestRunner
 import java.io.File
 
 /**
- * Hendroid : checks the libarchive backend of ArchiveHelper against small archives of each format
+ * Tankobon : checks the libarchive backend of ArchiveHelper against small archives of each format
  *
  * libarchive is native code; the Android build of it can't load on the JVM running unit tests.
  * These tests run only when a host build of libarchive-jni is supplied with
- * -Phendroid.libarchiveHostDir=<dir> (see docs/hendroid/archive-backend.md), and are skipped otherwise.
+ * -Ptankobon.libarchiveHostDir=<dir> (see docs/tankobon/archive-backend.md), and are skipped otherwise.
  *
  * The RAR samples come from libarchive's own test suite (BSD-2-Clause).
  */

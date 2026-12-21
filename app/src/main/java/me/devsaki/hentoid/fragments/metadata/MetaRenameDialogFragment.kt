@@ -61,7 +61,7 @@ class MetaRenameDialogFragment : BaseDialogFragment<MetaRenameDialogFragment.Par
     override fun onViewCreated(rootView: View, savedInstanceState: Bundle?) {
         super.onViewCreated(rootView, savedInstanceState)
 
-        // Hendroid : off the main thread
+        // Tankobon : off the main thread
         viewLifecycleOwner.lifecycleScope.launch {
             val attr = loadAttr()
             if (null == attr) {

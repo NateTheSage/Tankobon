@@ -94,7 +94,7 @@ class MergeDialogFragment : BaseDialogFragment<MergeDialogFragment.Parent>(), It
     override fun onViewCreated(rootView: View, savedInstanceState: Bundle?) {
         super.onViewCreated(rootView, savedInstanceState)
 
-        // Hendroid : the books are loaded off the main thread
+        // Tankobon : the books are loaded off the main thread
         viewLifecycleOwner.lifecycleScope.launch {
             val contentList = load()
             if (contentList.isEmpty()) return@launch

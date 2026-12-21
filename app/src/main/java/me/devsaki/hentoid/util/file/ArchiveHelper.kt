@@ -31,7 +31,7 @@ import me.zhanghai.android.libarchive.ArchiveEntry as LaEntry
 /**
  * Archive / unarchive helper
  *
- * Hendroid : the archive backend is libarchive (through me.zhanghai.android.libarchive)
+ * Tankobon : the archive backend is libarchive (through me.zhanghai.android.libarchive)
  * instead of 7-Zip-JBinding, whose native code was 7-Zip 16.02 (2016) and carried
  * several known memory-safety bugs in its RAR and 7z decoders.
  * Only the formats the app actually opens (ZIP, 7z, RAR 4, RAR 5) are enabled,

@@ -957,7 +957,7 @@ class QueueFragment : Fragment(R.layout.fragment_queue), ItemTouchCallback,
             // Retrieve the latest version of the content if storage URI is unknown
             // (may happen when the item is fetched before it is processed by the downloader)
             if (c.storageUri.isEmpty()) {
-                // Hendroid : off the main thread
+                // Tankobon : off the main thread
                 val id = c.id
                 lifecycleScope.launch {
                     val latest = withContext(Dispatchers.IO) { ObjectBoxDAO().selectContent(id) }

@@ -1,6 +1,6 @@
 # AI upscaler (built from source)
 
-Hendroid builds the AI upscaler used by the Transform screen from source,
+Tankobon builds the AI upscaler used by the Transform screen from source,
 in place of the prebuilt `ai-upscale/ai-upscale.aar` that upstream Hentoid ships.
 
 It upscales a picture 2x with the [Real-CUGAN](https://github.com/nihui/realcugan-ncnn-vulkan)

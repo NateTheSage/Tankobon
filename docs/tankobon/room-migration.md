@@ -1,6 +1,6 @@
 # ObjectBox → Room migration
 
-Hendroid stores its collection in SQLite through [Room](https://developer.android.com/training/data-storage/room)
+Tankobon stores its collection in SQLite through [Room](https://developer.android.com/training/data-storage/room)
 (Apache-2.0) instead of ObjectBox, whose native library is closed-source and can't ship on F-Droid.
 
 ## Design: keep upstream's shape
@@ -8,7 +8,7 @@ Hendroid stores its collection in SQLite through [Room](https://developer.androi
 Upstream Hentoid keeps evolving on ObjectBox. To keep its changes easy to merge, the migration
 keeps the existing API and changes what's under it:
 
-| Upstream (ObjectBox) | Hendroid (Room) |
+| Upstream (ObjectBox) | Tankobon (Room) |
 |---|---|
 | `ObjectBoxDB` / `ObjectBoxDAO` | Same names and function signatures, SQL inside |
 | `io.objectbox.relation.ToOne` / `ToMany` | `database/relation/ToOne.java` / `ToMany.java`: same API subset, loaded lazily |
@@ -18,7 +18,7 @@ keeps the existing API and changes what's under it:
 | `@Entity`, `@Id`, `@Index`, `@Transient` | Room `@Entity`, `@PrimaryKey`, `@ColumnInfo(index)`, `@Ignore` |
 | `PropertyConverter` | `converters/PropertyConverter.java` (same contract) + `RoomConverters` |
 
-Database classes are in `database/room/HentoidDatabase.kt`: `HentoidDatabase` (`hendroid.db`) and
+Database classes are in `database/room/HentoidDatabase.kt`: `HentoidDatabase` (`tankobon.db`) and
 `DuplicatesDatabase` (`duplicates.db`). The schemas are exported to `app/schemas/`. **Commit
 them, and write a Room `Migration` whenever an entity changes**: unlike ObjectBox, Room doesn't
 migrate schemas by itself.
@@ -53,7 +53,8 @@ migrate schemas by itself.
   call sites (`MainThreadQueryLogger`). See roadmap phase 5.
 - **No data migration from ObjectBox.** The ObjectBox files can't be read anymore. Hentoid users
   get a new, empty database (new application ID) and bring their library in with the folder import.
-  Users of the original Hendroid share the application ID: see "Library rebuild" below.
+  Users of Hendroid do the same (Tankobon has its own application ID). The rebuild prompt
+  below only concerns installs of Tankobon's own early ObjectBox builds.
 - The DB-size warning (`Settings.maxDbSizeKb`, 4 GB) was an ObjectBox store limit. It still
   works as a size warning, but SQLite has no such hard limit.
 - `MaintenanceDAO`'s "null field" queries filled properties added to old ObjectBox stores.

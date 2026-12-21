@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Hendroid : App Lock screen, built from preferences so it looks like the rest of the settings.
+<!-- Tankobon : App Lock screen, built from preferences so it looks like the rest of the settings.
      Nothing is persisted by the preference framework: LockSettingsFragment reads and writes Settings. -->
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
@@ -20,10 +20,10 @@
             app:iconSpaceReserved="false" />
         <ListPreference
             android:entries="@array/pref_lock_timer_entries"
-            android:entryValues="@array/hendroid_int_five"
+            android:entryValues="@array/tankobon_int_five"
             android:key="app_lock_timer"
             android:persistent="false"
-            android:title="@string/hendroid_lock_delay"
+            android:title="@string/tankobon_lock_delay"
             app:iconSpaceReserved="false"
             app:useSimpleSummaryProvider="true" />
         <Preference

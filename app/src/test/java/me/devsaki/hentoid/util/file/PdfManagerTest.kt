@@ -25,7 +25,7 @@ import java.io.File
 import javax.imageio.ImageIO
 
 /**
- * Hendroid : reading PDFs with iText 9, including an AES-256 encrypted one
+ * Tankobon : reading PDFs with iText 9, including an AES-256 encrypted one
  * (which goes through the Bouncy Castle adapter)
  */
 @RunWith(RobolectricTestRunner::class)

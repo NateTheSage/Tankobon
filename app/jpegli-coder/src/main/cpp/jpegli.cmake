@@ -1,4 +1,4 @@
-# Hendroid : builds the jpegli encoder (libjpegli-static) from source.
+# Tankobon : builds the jpegli encoder (libjpegli-static) from source.
 # Upstream jpegli-coder linked prebuilt static libraries instead (lib/<abi>/libjpegli-static.a).
 #
 # Mirrors the jpegli-static target of third_party/jpegli/lib/jpegli.cmake, using jpegli's own

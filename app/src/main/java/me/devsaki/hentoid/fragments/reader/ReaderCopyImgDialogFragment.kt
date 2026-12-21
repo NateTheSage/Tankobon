@@ -171,7 +171,7 @@ class ReaderCopyImgDialogFragment : BaseDialogFragment<ReaderCopyImgDialogFragme
         }
     }
 
-    // Hendroid : the image and its book are read off the main thread
+    // Tankobon : the image and its book are read off the main thread
     private fun onActionClick() = lifecycleScope.launch {
         val (img, prefix) = withContext(Dispatchers.IO) {
             val dao: CollectionDAO = ObjectBoxDAO()

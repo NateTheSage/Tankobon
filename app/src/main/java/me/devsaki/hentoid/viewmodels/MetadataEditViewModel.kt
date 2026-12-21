@@ -93,7 +93,7 @@ class MetadataEditViewModel(
      * @param contentId  IDs of the Contents to load
      */
     fun loadContent(contentId: LongArray) {
-        // Hendroid : off the main thread; relations are warmed here too
+        // Tankobon : off the main thread; relations are warmed here too
         viewModelScope.launch(Dispatchers.IO) {
             val contents = dao.selectContent(contentId.filter { it > 0 }.toLongArray())
             val rawAttrs = ArrayList<Attribute>()
@@ -171,7 +171,7 @@ class MetadataEditViewModel(
      * @param toReplaceWith Attribute to replace with in the current book selection
      */
     fun replaceContentAttribute(idToBeReplaced: Long, toReplaceWith: Attribute) {
-        // Hendroid : lookup off the main thread
+        // Tankobon : lookup off the main thread
         viewModelScope.launch {
             val toBeReplaced = withContext(Dispatchers.IO) { dao.selectAttribute(idToBeReplaced) }
             if (toBeReplaced != null) setAttr(toReplaceWith, toBeReplaced, true)
@@ -196,7 +196,7 @@ class MetadataEditViewModel(
         setAttr(null, attr)
     }
 
-    // Hendroid : suspend; the insert runs on Dispatchers.IO
+    // Tankobon : suspend; the insert runs on Dispatchers.IO
     suspend fun createAssignNewAttribute(attrName: String, type: AttributeType): Attribute {
         val attr = withContext(Dispatchers.IO) { addAttribute(type, attrName, dao) }
         addContentAttribute(attr)

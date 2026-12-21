@@ -1,14 +1,14 @@
 # Security review
 
-Static review of the Hendroid code base (upstream Hentoid 1.23.10 plus the Hendroid branches up to
-`hendroid/reimport-prompt`). It covers the manifest, entry points, WebView, network, file and
+Static review of the Tankobon code base (upstream Hentoid 1.23.10 plus the Tankobon branches up to
+`tankobon/reimport-prompt`). It covers the manifest, entry points, WebView, network, file and
 archive handling, app lock, the new SQL layer and the dependencies, including the native
 libraries actually packaged in the APK.
 
 **Not done:** no dynamic testing, fuzzing or on-device checks. Findings marked *verify* need a
 device to confirm.
 
-All findings below come from upstream Hentoid; none were introduced by the Hendroid changes.
+All findings below come from upstream Hentoid; none were introduced by the Tankobon changes.
 
 ## Threat model in one paragraph
 
@@ -39,7 +39,7 @@ asset is **privacy**: what is in the user's library and what they browse.
 
 ## Status
 
-The fixes below are on `hendroid/main` (most were made on `hendroid/security-fixes`, one commit
+The fixes below are on `tankobon/main` (most were made on `tankobon/security-fixes`, one commit
 per step of the suggested order, then merged). They were built and unit-tested, but **not
 tested on a device**.
 
@@ -183,7 +183,7 @@ galleries the user looks at or downloads, readable by anyone on the network path
   nothing is pinned: 7-Zip-JBinding, avif-coder, jpegli-coder, APNG4Android, AppIntro, the skydoves
   libraries, SearchPreference, and others.
 - On this branch, `dev.skomlach:biometric` still pulls `com.github.tozny:java-aes-crypto` from
-  JitPack. The `hendroid/biometric-androidx` branch removes both.
+  JitPack. The `tankobon/biometric-androidx` branch removes both.
 - There is no `gradle/verification-metadata.xml`.
 
 **Fix:** turn on Gradle dependency verification (checksums), which F-Droid builds also benefit
@@ -249,7 +249,7 @@ the shared preferences.
   PDFs don't have to be supported.
 - OkHttp 5.5, jsoup 1.22, Conscrypt 2.7 and commons-text 1.15 are current.
 
-## Already better than upstream (Hendroid branches)
+## Already better than upstream (Tankobon branches)
 
 - No Firebase Analytics or Crashlytics, and no self-updater: no APK downloads or installs, and no
   `REQUEST_INSTALL_PACKAGES`.

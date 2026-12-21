@@ -12,7 +12,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
 /**
- * Hendroid : debug builds log the places that query the database on the main thread.
+ * Tankobon : debug builds log the places that query the database on the main thread.
  *
  * The databases still allow main-thread queries: entities load their relations lazily
  * ([me.devsaki.hentoid.database.relation.ToMany], [me.devsaki.hentoid.database.relation.ToOne]),

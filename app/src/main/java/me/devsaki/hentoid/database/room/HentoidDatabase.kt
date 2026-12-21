@@ -54,7 +54,7 @@ abstract class HentoidDatabase : RoomDatabase() {
     abstract fun write(): WriteDao
 
     companion object {
-        const val NAME = "hendroid.db"
+        const val NAME = "tankobon.db"
     }
 }
 

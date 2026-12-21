@@ -41,7 +41,7 @@ import java.io.File
 import javax.crypto.KeyGenerator
 
 /**
- * Hendroid : user flows through the real screens (Robolectric)
+ * Tankobon : user flows through the real screens (Robolectric)
  */
 @RunWith(RobolectricTestRunner::class)
 class FlowsTest : ScreenTestBase() {
@@ -145,7 +145,7 @@ class FlowsTest : ScreenTestBase() {
             assertNotNull("no rebuild prompt", dialog)
             assertTrue(dialog!!.isShowing)
             assertEquals(
-                context.getString(R.string.hendroid_rebuild_title),
+                context.getString(R.string.tankobon_rebuild_title),
                 shadowOf(dialog).title.toString()
             )
             // Later: the prompt goes away for now
@@ -161,7 +161,7 @@ class FlowsTest : ScreenTestBase() {
             scenario.onActivity { activity ->
                 // No logs yet
                 activity.findViewById<android.view.View>(R.id.logsButton).performClick()
-                assertEquals(context.getString(R.string.hendroid_no_logs), ShadowToast.getTextOfLatestToast())
+                assertEquals(context.getString(R.string.tankobon_no_logs), ShadowToast.getTextOfLatestToast())
                 assertEquals(null, shadowOf(activity).nextStartedActivity)
 
                 context.writeLog(LogInfo("import").apply { addEntry("A book") })
@@ -195,7 +195,7 @@ class FlowsTest : ScreenTestBase() {
                 fm.executePendingTransactions()
                 settle()
                 val pref = screen.findPreference<EditTextPreference>(Settings.Key.LRR_API_KEY)!!
-                assertEquals(context.getString(R.string.hendroid_secret_set), pref.summary.toString())
+                assertEquals(context.getString(R.string.tankobon_secret_set), pref.summary.toString())
                 // The edit field gets the key from the encrypted store
                 assertEquals("super-secret-key", pref.text)
                 // What the edit dialog does on OK

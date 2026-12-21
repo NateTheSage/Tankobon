@@ -20,8 +20,8 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * Hendroid : renders screens to PNG files on a large phone, to check layouts without a device.
- * Off by default; run with -Phendroid.screenshots=true, the pictures go to app/build/screenshots.
+ * Tankobon : renders screens to PNG files on a large phone, to check layouts without a device.
+ * Off by default; run with -Ptankobon.screenshots=true, the pictures go to app/build/screenshots.
  * Robolectric draws no status or navigation bar, so these show the layout only.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -31,7 +31,7 @@ class ScreenshotTest : ScreenTestBase() {
 
     @Before
     fun onlyWhenAsked() {
-        assumeTrue(System.getProperty("hendroid.screenshots") == "true")
+        assumeTrue(System.getProperty("tankobon.screenshots") == "true")
     }
 
     private fun shot(name: String, activity: Activity) {
@@ -54,6 +54,13 @@ class ScreenshotTest : ScreenTestBase() {
                 fm.executePendingTransactions()
                 shot("settings_privacy", activity)
             }
+        }
+    }
+
+    @Test
+    fun about() {
+        launch<me.devsaki.hentoid.activities.AboutActivity>().use { scenario ->
+            scenario.onActivity { shot("about", it) }
         }
     }
 

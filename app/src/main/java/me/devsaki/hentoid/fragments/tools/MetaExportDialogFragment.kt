@@ -67,7 +67,7 @@ class MetaExportDialogFragment : BaseDialogFragment<Nothing>() {
     override fun onViewCreated(rootView: View, savedInstanceState: Bundle?) {
         super.onViewCreated(rootView, savedInstanceState)
         dao = ObjectBoxDAO()
-        // Hendroid : the counts are made off the main thread
+        // Tankobon : the counts are made off the main thread
         viewLifecycleOwner.lifecycleScope.launch {
             val (nbLibraryBooks, nbExternalBooks, nbQueueBooks, nbBookmarks) =
                 withContext(Dispatchers.IO) {
@@ -124,7 +124,7 @@ class MetaExportDialogFragment : BaseDialogFragment<Nothing>() {
                     exportGroupNo.addView(exportFileLibraryChk)
                 }
                 if (nbExternalBooks > 0) {
-                    // Hendroid : was exportFileLibraryChk (upstream bug)
+                    // Tankobon : was exportFileLibraryChk (upstream bug)
                     exportExternalLibraryChk.text = resources.getQuantityString(
                         R.plurals.export_external_library,
                         nbExternalBooks.toInt(),
@@ -187,7 +187,7 @@ class MetaExportDialogFragment : BaseDialogFragment<Nothing>() {
     private fun refreshFavsDisplay() {
         val favsOnly = binding?.exportFavsOnly?.isChecked ?: return
         val rootPath = getSelectedRootPath(locationIndex)
-        // Hendroid : off the main thread
+        // Tankobon : off the main thread
         viewLifecycleOwner.lifecycleScope.launch {
             val nbLibraryBooks = withContext(Dispatchers.IO) {
                 dao.countAllInternalBooks(rootPath, favsOnly)

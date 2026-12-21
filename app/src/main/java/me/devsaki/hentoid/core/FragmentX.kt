@@ -26,7 +26,7 @@ fun <T : Fragment> T.withArguments(bundleBlock: Bundle.() -> Unit): T {
 /**
  * Biometric authentication request.
  *
- * Hendroid : uses the AOSP androidx.biometric library instead of dev.skomlach:biometric,
+ * Tankobon : uses the AOSP androidx.biometric library instead of dev.skomlach:biometric,
  * which pulled in proprietary vendor SDKs and permissions. The system prompt picks the
  * modality (fingerprint, face, iris) itself; [type] is only kept for logging.
  */

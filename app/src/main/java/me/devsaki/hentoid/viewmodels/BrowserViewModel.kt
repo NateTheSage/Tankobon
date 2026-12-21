@@ -90,7 +90,7 @@ class BrowserViewModel(
 
     fun loadBookmarks(sortAsc: Boolean? = null) {
         val theSite = getProperSite()
-        // Hendroid : off the main thread; results are posted
+        // Tankobon : off the main thread; results are posted
         viewModelScope.launch(Dispatchers.IO) {
             // Fetch custom bookmarks
             var bookmarks = dao.selectBookmarks(theSite)
@@ -163,7 +163,7 @@ class BrowserViewModel(
         bookmarks.forEachIndexed { idx, b -> b.order = idx + 1 }
 
         // Update DB
-        // Hendroid : off the main thread
+        // Tankobon : off the main thread
         viewModelScope.launch(Dispatchers.IO) { dao.insertBookmarks(bookmarks) }
     }
 

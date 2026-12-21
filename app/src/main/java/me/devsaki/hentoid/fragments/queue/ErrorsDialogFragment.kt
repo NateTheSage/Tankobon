@@ -56,7 +56,7 @@ class ErrorsDialogFragment : BaseDialogFragment<ErrorsDialogFragment.Parent>() {
         val id = requireArguments().getLong(ID, 0)
         require(0L != id) { "No ID found" }
 
-        // Hendroid : off the main thread, with the relations the dialog reads
+        // Tankobon : off the main thread, with the relations the dialog reads
         viewLifecycleOwner.lifecycleScope.launch {
             val content = withContext(Dispatchers.IO) {
                 val dao: CollectionDAO = ObjectBoxDAO()

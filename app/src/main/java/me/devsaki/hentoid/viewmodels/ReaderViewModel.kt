@@ -951,7 +951,7 @@ class ReaderViewModel(
     fun deleteContent(onError: (Throwable) -> Unit) = viewModelScope.launch {
         var targetContent: Content? = null
         try {
-            // Hendroid : lookup off the main thread
+            // Tankobon : lookup off the main thread
             targetContent = withContext(Dispatchers.IO) { dao.selectContent(loadedContentId) }
                 ?: throw IllegalArgumentException("Content $loadedContentId not found")
 
@@ -1123,7 +1123,7 @@ class ReaderViewModel(
         c.isFirst = 0 == currentContentIndex
         c.isLast = currentContentIndex >= listSize - 1
         withContext(Dispatchers.IO) {
-            // Hendroid : a stored URI that isn't a folder URI means the folder is gone too
+            // Tankobon : a stored URI that isn't a folder URI means the folder is gone too
             val folder = runCatching {
                 getDocumentFromTreeUriString(getApplication(), c.storageUri)
             }.getOrNull()
@@ -1761,7 +1761,7 @@ class ReaderViewModel(
             try {
                 withContext(Dispatchers.IO) {
                     // Flag the content as "being processed" (triggers blink animation)
-                    // Hendroid : moved off the main thread
+                    // Tankobon : moved off the main thread
                     dao.updateContentsProcessedFlag(contentList, true)
                     contentList.forEach {
                         // Non-blocking performance bottleneck; run in a dedicated worker

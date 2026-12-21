@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Hendroid : only the folders the app actually shares files from (no root-path) -->
+<!-- Tankobon : only the folders the app actually shares files from (no root-path) -->
 <paths>
     <cache-path name="cache" path="." />
     <files-path name="files" path="." />

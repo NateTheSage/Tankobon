@@ -1,9 +1,9 @@
-# Hendroid : builds the AI upscaler entirely from source.
+# Tankobon : builds the AI upscaler entirely from source.
 # ncnn and libwebp are git submodules under third_party/ (see app/ai-upscale/README.md)
 cmake_minimum_required(VERSION 3.22.1)
 project("ai_upscale")
 
-# Hendroid : reproducible builds. Keep the checkout, build and NDK paths out of the library
+# Tankobon : reproducible builds. Keep the checkout, build and NDK paths out of the library
 # (__FILE__ in asserts, OpenMP source locations), so builds in different directories match.
 add_compile_options(
     "-ffile-prefix-map=${CMAKE_SOURCE_DIR}=src"

@@ -10,7 +10,7 @@ import java.io.IOException
 import java.net.InetAddress
 
 /**
- * Hendroid : no cleartext (HTTP) for the content the app fetches by itself from the internet
+ * Tankobon : no cleartext (HTTP) for the content the app fetches by itself from the internet
  *
  * Images, archives and metadata are parsed by native decoders; over HTTP anyone on the network
  * path could swap them. The app still needs HTTP for servers on the local network (typically

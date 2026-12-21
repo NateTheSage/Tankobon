@@ -95,7 +95,7 @@ class DuplicateDialogFragment : BaseDialogFragment<DuplicateDialogFragment.Paren
     override fun onViewCreated(rootView: View, savedInstanceState: Bundle?) {
         super.onViewCreated(rootView, savedInstanceState)
         val context = requireContext()
-        // Hendroid : off the main thread, with the relations the dialog reads
+        // Tankobon : off the main thread, with the relations the dialog reads
         viewLifecycleOwner.lifecycleScope.launch {
             val libraryContent = loadLibraryContent() ?: return@launch
 

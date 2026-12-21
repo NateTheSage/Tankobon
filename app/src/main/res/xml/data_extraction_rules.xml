@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Hendroid : no backup nor device-to-device transfer of the app's data
+<!-- Tankobon : no backup nor device-to-device transfer of the app's data
      (library database, app lock PIN, site cookies) -->
 <data-extraction-rules>
     <cloud-backup>

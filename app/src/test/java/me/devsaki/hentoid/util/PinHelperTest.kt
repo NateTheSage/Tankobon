@@ -76,12 +76,12 @@ class PinHelperTest {
         Settings.legacyDbPendingLocations = "PRIMARY_1"
         val exported = Settings.extractPortableInformation()
         assertFalse(exported.containsKey("pref_app_lock"))
-        assertFalse(exported.containsKey("hendroid_legacy_db_pending"))
-        assertFalse(exported.containsKey("hendroid_pin_failed_attempts"))
+        assertFalse(exported.containsKey("tankobon_legacy_db_pending"))
+        assertFalse(exported.containsKey("tankobon_pin_failed_attempts"))
 
         val stored = Settings.appLockPin
         Settings.importInformation(
-            mapOf("pref_app_lock" to "0000", "hendroid_legacy_db_pending" to "EXTERNAL")
+            mapOf("pref_app_lock" to "0000", "tankobon_legacy_db_pending" to "EXTERNAL")
         )
         assertEquals(stored, Settings.appLockPin)
         assertEquals("PRIMARY_1", Settings.legacyDbPendingLocations)

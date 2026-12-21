@@ -529,7 +529,7 @@
     </string-array>
 
     <!-- Strings: Main: Generic Usage -->
-    <string name="app_name" translatable="false">Hendroid</string>
+    <string name="app_name" translatable="false">Tankobon</string>
     <string name="mal_name" translatable="false">MyAnimeList</string>
     <string name="error" translatable="false">Error</string>
     <string name="percent_no_digits" translatable="false">%.0f%%</string>

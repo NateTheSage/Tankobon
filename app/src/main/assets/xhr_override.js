@@ -1,4 +1,4 @@
-/* Hendroid : the app's bridges are message channels (JsBridge), only present on the site's own pages */
+/* Tankobon : the app's bridges are message channels (JsBridge), only present on the site's own pages */
 if (typeof this.origOpen === 'undefined') {
    XMLHttpRequest.prototype.origOpen = XMLHttpRequest.prototype.open;
    XMLHttpRequest.prototype.open = function(method, url, async, user, password) {

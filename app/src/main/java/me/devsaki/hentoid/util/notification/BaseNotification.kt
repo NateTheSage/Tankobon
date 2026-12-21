@@ -5,7 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 
-// Hendroid : immutable on every API level (FLAG_IMMUTABLE exists since API 23)
+// Tankobon : immutable on every API level (FLAG_IMMUTABLE exists since API 23)
 private const val pendingIntentActivityFlags: Int =
     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 

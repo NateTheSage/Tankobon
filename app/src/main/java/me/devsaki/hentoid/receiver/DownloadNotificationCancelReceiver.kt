@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
 class DownloadNotificationCancelReceiver : BroadcastReceiver() {
     @OptIn(DelicateCoroutinesApi::class)
     override fun onReceive(context: Context, intent: Intent) {
-        // Hendroid : the queue is read off the main thread too
+        // Tankobon : the queue is read off the main thread too
         GlobalScope.launch(Dispatchers.IO) {
             val dao: CollectionDAO = ObjectBoxDAO()
             try {

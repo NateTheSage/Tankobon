@@ -54,7 +54,7 @@ import java.util.Random
 import java.util.concurrent.Executor
 
 /**
- * Hendroid : collection database, backed by SQLite through Room
+ * Tankobon : collection database, backed by SQLite through Room
  *
  * NB : this object keeps its former name and API (it used to be built on ObjectBox) so that
  * changes from upstream Hentoid can still be merged into the DAOs that call it.
@@ -120,7 +120,7 @@ object ObjectBoxDB {
     private fun build(context: Context, inMemory: Boolean): HentoidDatabase {
         val builder = if (inMemory) Room.inMemoryDatabaseBuilder(context, HentoidDatabase::class.java)
         else Room.databaseBuilder(context, HentoidDatabase::class.java, HentoidDatabase.NAME)
-        // Hendroid : explicit DAO calls are made off the main thread, but entities still load
+        // Tankobon : explicit DAO calls are made off the main thread, but entities still load
         // their relations lazily (ToMany / ToOne) when the UI reads them, as they did with
         // ObjectBox. Those are small indexed lookups; debug builds log them (MainThreadQueryLogger)
         val result = MainThreadQueryLogger.install(builder).allowMainThreadQueries().build()

@@ -34,7 +34,7 @@ class UnlockActivity : AppCompatActivity(), UnlockPinDialogFragment.Parent {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         applyTheme()
-        // Hendroid : PIN stored as a hash; a PIN lock without PIN can't be unlocked
+        // Tankobon : PIN stored as a hash; a PIN lock without PIN can't be unlocked
         PinHelper.migrateLegacyPin()
         if (1 == Settings.lockType && !PinHelper.hasPin()) Settings.lockType = 0
         if (0 == Settings.lockType || isUnlocked()) {

@@ -16,7 +16,7 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 
 /**
- * Hendroid : the LRR API key is stored encrypted (security review #13)
+ * Tankobon : the LRR API key is stored encrypted (security review #13)
  */
 @RunWith(RobolectricTestRunner::class)
 class SecretStoreTest {

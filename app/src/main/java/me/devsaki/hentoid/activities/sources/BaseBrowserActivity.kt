@@ -731,7 +731,7 @@ abstract class BaseBrowserActivity : BaseActivity(), CustomWebViewClient.Browser
         webSettings.useWideViewPort = true
         webSettings.javaScriptEnabled = true
         webSettings.loadWithOverviewMode = true
-        // Hendroid : bridges only the site's own pages can reach (see JsBridge)
+        // Tankobon : bridges only the site's own pages can reach (see JsBridge)
         val origins = webClient.bridgeOrigins
         fetchHandler?.let { handler ->
             // Answers once recorded, so that the page sends the request after that
@@ -1187,7 +1187,7 @@ abstract class BaseBrowserActivity : BaseActivity(), CustomWebViewClient.Browser
                 val current = currentContent ?: return
                 val searchUrl =
                     if (getStartSite().hasCoverBasedPageUpdates) current.coverImageUrl else ""
-                // Hendroid : off the main thread
+                // Tankobon : off the main thread
                 lifecycleScope.launch {
                     currentContent = withContext(Dispatchers.IO) {
                         val dao: CollectionDAO = ObjectBoxDAO()
@@ -1308,7 +1308,7 @@ abstract class BaseBrowserActivity : BaseActivity(), CustomWebViewClient.Browser
         isReplaceDuplicate: Boolean = false,
         archiveUrl: String? = null
     ) {
-        // Hendroid : database work off the main thread
+        // Tankobon : database work off the main thread
         lifecycleScope.launch {
             doProcessDownload(content, quickDownload, isDownloadPlus, isReplaceDuplicate, archiveUrl)
         }
@@ -1443,7 +1443,7 @@ abstract class BaseBrowserActivity : BaseActivity(), CustomWebViewClient.Browser
 
     /**
      * Append the extra pages and chapters found online to the stored book ("download plus")
-     * Hendroid : moved out of processDownload, to run on Dispatchers.IO
+     * Tankobon : moved out of processDownload, to run on Dispatchers.IO
      *
      * @return Book to queue, and the title to replace its own with; null if there is none
      */
@@ -1544,7 +1544,7 @@ abstract class BaseBrowserActivity : BaseActivity(), CustomWebViewClient.Browser
         content.downloadMode = downloadMode
         val queueActive = isQueueActive(this)
         val replacedId = if (isReplaceDuplicate) duplicateId else -1
-        // Hendroid : off the main thread
+        // Tankobon : off the main thread
         lifecycleScope.launch {
             withContext(Dispatchers.IO) {
                 val dao: CollectionDAO = ObjectBoxDAO()
@@ -1748,7 +1748,7 @@ abstract class BaseBrowserActivity : BaseActivity(), CustomWebViewClient.Browser
                 lifecycleScope.launch { setActionMode(ActionMode.VIEW_QUEUE) }
             }
         }
-        // Hendroid : off the main thread
+        // Tankobon : off the main thread
         val contentId = content.id
         lifecycleScope.launch {
             blockedTags = withContext(Dispatchers.IO) {
@@ -1892,7 +1892,7 @@ abstract class BaseBrowserActivity : BaseActivity(), CustomWebViewClient.Browser
         }
     }
 
-    // Hendroid : the URL lists are read off the main thread
+    // Tankobon : the URL lists are read off the main thread
     private fun updateDownloadedBooksUrls(): Job = lifecycleScope.launch(Dispatchers.IO) {
         val dao: CollectionDAO = ObjectBoxDAO()
         val urls = try {
@@ -2124,7 +2124,7 @@ abstract class BaseBrowserActivity : BaseActivity(), CustomWebViewClient.Browser
     }
 
     private fun browserFetch(url: String) {
-        // Hendroid : the URL comes from the page; quote it as a JS string literal
+        // Tankobon : the URL comes from the page; quote it as a JS string literal
         webView.evaluateJavascript("fetch(${JSONObject.quote(url)})", null)
     }
 
@@ -2135,7 +2135,7 @@ abstract class BaseBrowserActivity : BaseActivity(), CustomWebViewClient.Browser
      */
     private fun onSettingsChanged(key: String) {
         var reload = false
-        var pending: Job? = null // Hendroid : URL lists to wait for before reloading
+        var pending: Job? = null // Tankobon : URL lists to wait for before reloading
         Timber.v("onSettingsChanged $key")
         if (Settings.Key.BROWSER_DL_ACTION == key) {
             downloadIcon =

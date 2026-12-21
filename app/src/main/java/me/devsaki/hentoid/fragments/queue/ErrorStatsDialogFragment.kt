@@ -85,7 +85,7 @@ class ErrorStatsDialogFragment : BaseDialogFragment<Nothing>() {
         shareLogButton.setOnClickListener { this.shareErrorLog() }
     }
 
-    // Hendroid : off the main thread
+    // Tankobon : off the main thread
     private fun updateStats(contentId: Long) = lifecycleScope.launch {
         val errors: List<ErrorRecord> = withContext(Dispatchers.IO) {
             val dao: CollectionDAO = ObjectBoxDAO()
@@ -136,7 +136,7 @@ class ErrorStatsDialogFragment : BaseDialogFragment<Nothing>() {
         }
     }
 
-    // Hendroid : called on Dispatchers.IO
+    // Tankobon : called on Dispatchers.IO
     private fun createLog(): LogInfo? {
         val resources = context?.resources ?: return null
         val content: Content

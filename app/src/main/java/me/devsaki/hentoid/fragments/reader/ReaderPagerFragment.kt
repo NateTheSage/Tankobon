@@ -686,7 +686,7 @@ class ReaderPagerFragment : Fragment(R.layout.fragment_reader_pager),
             1 -> invokeImageDetails(absImageIndex) // Page
             else -> { // Go to content (dynamic mode only)
                 val cId = adapter.getImageAt(absImageIndex)?.contentId ?: -1
-                // Hendroid : off the main thread
+                // Tankobon : off the main thread
                 lifecycleScope.launch {
                     val content = withContext(Dispatchers.IO) {
                         val dao = ObjectBoxDAO()

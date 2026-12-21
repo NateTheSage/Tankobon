@@ -31,7 +31,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * Hendroid : every screen opens with a small library, survives a configuration change, and
+ * Tankobon : every screen opens with a small library, survives a configuration change, and
  * doesn't query the database on the main thread
  */
 @RunWith(RobolectricTestRunner::class)

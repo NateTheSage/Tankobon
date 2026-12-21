@@ -1,4 +1,4 @@
-// Hendroid : vendored copy of AppIntro 6.1.0 (github.com/AppIntro/AppIntro, Apache-2.0,
+// Tankobon : vendored copy of AppIntro 6.1.0 (github.com/AppIntro/AppIntro, Apache-2.0,
 // tag 6.1.0 = 384e17891f37ba6e2cf37ed407afa3c69ab106b8) so that it no longer comes from JitPack.
 // Sources are unchanged except the manifest's package attribute, now the namespace below.
 // See README.md in this folder.

@@ -176,7 +176,7 @@ class RenamingRulesActivity : BaseActivity(), MetaEditRuleDialogFragment.Parent 
             }
 
         }
-        // Hendroid : getSelectExtension doesn't rely on a library screen having registered the
+        // Tankobon : getSelectExtension doesn't rely on a library screen having registered the
         // extension's factory first (this screen can be the first one after a restart)
         selectExtension = fastAdapter.getSelectExtension()
         selectExtension.let { se ->

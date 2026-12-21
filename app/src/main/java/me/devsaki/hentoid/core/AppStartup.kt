@@ -210,7 +210,7 @@ object AppStartup {
                 context.clearAppCache()
                 StorageCache.clearAll(context)
                 Timber.d("Process app update : Updating settings")
-                // Hendroid : upstream's migrations compare against upstream versionCodes
+                // Tankobon : upstream's migrations compare against upstream versionCodes
                 Settings.performHousekeeping(Settings.upstreamVersionCode(Settings.lastKnownAppVersionCode))
                 Settings.clearTopAlertClosed()
                 Timber.d("Process app update : Complete")
@@ -329,7 +329,7 @@ object AppStartup {
                         add(AnimatedAvifDecoder.Factory())
                         add(AnimatedJxlDecoder.Factory())
                         add(HeifDecoder.Factory())
-                        // Hendroid : use the app's HTTP client (and its cleartext policy)
+                        // Tankobon : use the app's HTTP client (and its cleartext policy)
                         add(OkHttpNetworkFetcherFactory(callFactory = { OkHttpClientManager.getInstance() }))
                     }
                     .build()

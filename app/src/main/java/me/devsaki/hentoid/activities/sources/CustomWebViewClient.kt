@@ -134,7 +134,7 @@ open class CustomWebViewClient : WebViewClient {
     private val extraBridgeDomains: MutableSet<String> = HashSet()
 
     /**
-     * Hendroid : origins allowed to reach the app's JavaScript bridges (see JsBridge)
+     * Tankobon : origins allowed to reach the app's JavaScript bridges (see JsBridge)
      */
     val bridgeOrigins: Set<String>
         get() = JsBridge.originRules(
@@ -142,7 +142,7 @@ open class CustomWebViewClient : WebViewClient {
         )
 
     /**
-     * Hendroid : also let pages of the given domains reach the app's JavaScript bridges,
+     * Tankobon : also let pages of the given domains reach the app's JavaScript bridges,
      * without restricting navigation to them (see restrictTo)
      */
     fun allowBridgeFrom(vararg domains: String) {
@@ -499,9 +499,9 @@ open class CustomWebViewClient : WebViewClient {
         // Download and open the torrent file
         // NB : Opening the URL itself won't work when the tracker is private
         // as the 3rd party torrent app doesn't have access to it
-        // Hendroid : always ask first, as the file gets opened by another app
+        // Tankobon : always ask first, as the file gets opened by another app
         if (getExtensionFromUri(url) == "torrent") activity?.confirmExternalAction(
-            view.context.getString(R.string.hendroid_confirm_torrent, url.toUri().host ?: url)
+            view.context.getString(R.string.tankobon_confirm_torrent, url.toUri().host ?: url)
         ) {
             scope.launch {
                 try {
@@ -519,10 +519,10 @@ open class CustomWebViewClient : WebViewClient {
         // Queue archives as archive direct downloads
         val uri = url.toUri()
         if (isSupportedDirectDownload(uri) && isMainPage) {
-            // Hendroid : ask first when the page navigated there by itself (e.g. redirect from an ad)
+            // Tankobon : ask first when the page navigated there by itself (e.g. redirect from an ad)
             if (hasGesture) activity?.downloadContentArchivePdf(url)
             else activity?.confirmExternalAction(
-                view.context.getString(R.string.hendroid_confirm_archive_download, uri.host ?: url)
+                view.context.getString(R.string.tankobon_confirm_archive_download, uri.host ?: url)
             ) { activity?.downloadContentArchivePdf(url) }
         }
 
@@ -1304,7 +1304,7 @@ open class CustomWebViewClient : WebViewClient {
 }
 
 /**
- * Hendroid : true if the given host is one of the given domains or one of their subdomains
+ * Tankobon : true if the given host is one of the given domains or one of their subdomains
  * (a leading dot in a domain is ignored)
  */
 fun isHostInDomains(host: String, domains: Collection<String>): Boolean = domains.any {

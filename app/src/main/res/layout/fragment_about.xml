@@ -15,7 +15,7 @@
             android:id="@+id/appLogo"
             android:layout_width="120dp"
             android:layout_height="120dp"
-            android:src="@drawable/ic_hentoid"
+            android:src="@drawable/ic_logo"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
             tools:ignore="ContentDescription" />
@@ -72,7 +72,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="@string/hendroid_about1"
+            android:text="@string/tankobon_about1"
             android:textSize="16sp"
             app:layout_constraintEnd_toEndOf="@id/tv_version_name"
             app:layout_constraintStart_toStartOf="parent"
@@ -95,51 +95,31 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="5dp"
-            android:text="@string/about_berg"
+            android:text="@string/tankobon_about_upstream"
             android:textSize="16sp"
             app:layout_constraintBottom_toBottomOf="@id/bergIcon"
             app:layout_constraintStart_toEndOf="@id/bergIcon"
             app:layout_constraintTop_toTopOf="@id/bergIcon" />
 
-        <ImageView
-            android:id="@+id/discordIcon"
-            android:layout_width="@dimen/about_ic_icons_width"
-            android:layout_height="@dimen/about_ic_icons_height"
-            android:cropToPadding="true"
-            android:layout_marginStart="16dp"
-            android:src="@drawable/ic_social_discord"
-            app:layout_constraintStart_toEndOf="@id/bergText"
-            app:layout_constraintTop_toTopOf="@id/bergIcon"
-            tools:ignore="ContentDescription" />
-
-        <TextView
-            android:id="@+id/discordText"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="5dp"
-            android:text="@string/about_discord"
-            android:textSize="16sp"
-            app:layout_constraintBottom_toBottomOf="@id/discordIcon"
-            app:layout_constraintStart_toEndOf="@id/discordIcon"
-            app:layout_constraintTop_toTopOf="@id/discordIcon" />
+        <!-- Tankobon : no Discord link, that is Hentoid's community -->
 
         <TextView
             android:id="@+id/personalDataStatement1"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="@string/personalDataStatement1"
+            android:text="@string/tankobon_personal_data_statement1"
             android:textSize="16sp"
             app:layout_constraintEnd_toEndOf="@id/aboutText1"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/discordIcon" />
+            app:layout_constraintTop_toBottomOf="@id/bergIcon" />
 
         <TextView
             android:id="@+id/personalDataStatement2"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="@string/hendroid_personal_data_statement2"
+            android:text="@string/tankobon_personal_data_statement2"
             android:textSize="16sp"
             app:layout_constraintEnd_toEndOf="@id/personalDataStatement1"
             app:layout_constraintStart_toStartOf="parent"
@@ -150,7 +130,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="@string/hendroid_personal_data_statement3"
+            android:text="@string/tankobon_personal_data_statement3"
             android:textSize="16sp"
             app:layout_constraintEnd_toEndOf="@id/personalDataStatement2"
             app:layout_constraintStart_toStartOf="parent"
@@ -166,7 +146,7 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/personalDataStatement3" />
 
-        <!-- Hendroid : logs are kept in the app's private storage; this shares them -->
+        <!-- Tankobon : logs are kept in the app's private storage; this shares them -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/logsButton"
             style="@style/Widget.Material3.Button.TonalButton"
@@ -174,7 +154,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:layout_marginBottom="16dp"
-            android:text="@string/hendroid_share_logs"
+            android:text="@string/tankobon_share_logs"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/licensesButton" />
 

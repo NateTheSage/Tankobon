@@ -65,7 +65,7 @@ class ChangeGroupDialogFragment : BaseDialogFragment<ChangeGroupDialogFragment.P
         contentIds = requireArguments().getLongArray(BOOK_IDS)!!
 
         // Get existing custom groups
-        // Hendroid : off the main thread
+        // Tankobon : off the main thread
         viewLifecycleOwner.lifecycleScope.launch {
             val (groups, groupIds) = withContext(Dispatchers.IO) {
                 val dao: CollectionDAO = ObjectBoxDAO()

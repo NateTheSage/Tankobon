@@ -11,7 +11,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * Hendroid : debug builds report the call sites that query the database on the main thread
+ * Tankobon : debug builds report the call sites that query the database on the main thread
  */
 @RunWith(RobolectricTestRunner::class)
 class MainThreadQueryLoggerTest : AbstractObjectBoxTest() {

@@ -14,7 +14,7 @@ import timber.log.Timber
 import java.util.concurrent.Executors
 
 /**
- * Hendroid : JavaScript-to-app bridges that only the site's own pages can reach
+ * Tankobon : JavaScript-to-app bridges that only the site's own pages can reach
  *
  * WebView.addJavascriptInterface exposes an object to every frame of every page the WebView
  * shows, third-party iframes and ads included. Here the object is only injected into frames

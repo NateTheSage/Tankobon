@@ -16,7 +16,8 @@ private val REBUILDABLE_LOCATIONS = listOf(
 )
 
 /**
- * Hendroid used to store its library in ObjectBox, which has been replaced by Room.
+ * Earlier builds, like the original Hendroid, stored the library in ObjectBox, which has been
+ * replaced by Room.
  * The ObjectBox files can't be read anymore (no more closed-source native library), so users
  * upgrading from an ObjectBox version start with an empty database and have to rebuild their
  * library from their storage folders, where the books and the backup JSON files

@@ -45,7 +45,7 @@ abstract class BaseActivity : AppCompatActivity {
     constructor(@LayoutRes contentLayoutId: Int) : super(contentLayoutId)
 
     /**
-     * Hendroid : false for the few screens that can be displayed while the app is locked
+     * Tankobon : false for the few screens that can be displayed while the app is locked
      */
     protected open val requiresUnlock = true
 
@@ -58,14 +58,14 @@ abstract class BaseActivity : AppCompatActivity {
             application.startActivity(intent)
             this.finish()
         }
-        // Hendroid : whatever the way this screen has been opened (notification, other app,
+        // Tankobon : whatever the way this screen has been opened (notification, other app,
         // restore after the process has been killed...), ask for the PIN first if the app is locked
         else if (requiresUnlock && isLockNeeded()) {
             val target = Intent(intent).setClass(this, this::class.java)
             startActivity(UnlockActivity.wrapIntent(this, target))
             this.finish()
         }
-        // Hendroid : hide the app's contents from the recent apps screen
+        // Tankobon : hide the app's contents from the recent apps screen
         if (!Settings.recentVisibility) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
             else window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)

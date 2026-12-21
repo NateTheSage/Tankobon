@@ -105,7 +105,7 @@ class TransformActivity : BaseActivity(), RangeDialogFragment.Parent {
 
     // === VARIABLES
     private lateinit var contentIds: LongArray
-    // Hendroid : loaded off the main thread in onCreate (were lazy properties read on the UI thread)
+    // Tankobon : loaded off the main thread in onCreate (were lazy properties read on the UI thread)
     private var content: Content? = null
     private var nbTransformed: Long = 0
     private var contentIndex = 0
@@ -253,7 +253,7 @@ class TransformActivity : BaseActivity(), RangeDialogFragment.Parent {
         updatePreviewDebouncer = Debouncer(lifecycleScope, 300) { refreshPreview() }
         addCustomBackControl()
 
-        // Hendroid : load the book off the main thread, then refresh what depends on it
+        // Tankobon : load the book off the main thread, then refresh what depends on it
         lifecycleScope.launch {
             withContext(Dispatchers.IO) {
                 val dao = ObjectBoxDAO()

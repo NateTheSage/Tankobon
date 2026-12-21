@@ -1,6 +1,6 @@
-# Releasing Hendroid
+# Releasing Tankobon
 
-Notes for whoever publishes Hendroid. The F-Droid side is drafted in
+Notes for whoever publishes Tankobon. The F-Droid side is drafted in
 [fdroid/org.nonononoki.hendroid.yml](fdroid/org.nonononoki.hendroid.yml); the store text is in
 `fastlane/metadata/android/en-US/`.
 
@@ -10,13 +10,13 @@ Notes for whoever publishes Hendroid. The F-Droid side is drafted in
 
 | | Rule | First release |
 |---|---|---|
-| `versionCode` | versionCode of the Hentoid release this is based on × 100 + Hendroid revision (1–99) | `97901` (Hentoid 1.23.10 = 979, revision 1) |
-| `versionName` | Hentoid version + `-h` + revision | `1.23.10-h1` |
-| Git tag | `v` + versionName | `v1.23.10-h1` |
+| `versionCode` | versionCode of the Hentoid release this is based on × 100 + Tankobon revision (1–99) | `97901` (Hentoid 1.23.10 = 979, revision 1) |
+| `versionName` | Hentoid version + `-t` + revision | `1.23.10-t1` |
+| Git tag | `v` + versionName | `v1.23.10-t1` |
 
-- A new Hendroid release on the same Hentoid base: revision + 1 (`97902`, `1.23.10-h2`).
+- A new Tankobon release on the same Hentoid base: revision + 1 (`97902`, `1.23.10-t2`).
 - Rebased on a newer Hentoid: its versionCode × 100 + 1 (e.g. 985 → `98501`).
-- The code always grows and stays above 202, the original Hendroid's last versionCode.
+- The code always grows.
 - `Settings.upstreamVersionCode()` divides by 100 again, so Hentoid's version-based
   settings migrations (`Settings.performHousekeeping`) see Hentoid's numbers. Codes stored by
   earlier builds are below 10000 and are used as they are.
@@ -40,8 +40,7 @@ Notes for whoever publishes Hendroid. The F-Droid side is drafted in
 unsigned APK (`app-release-unsigned.apk`). Keys stay out of the repository.
 
 - **Through F-Droid (default):** F-Droid builds from source and signs with its own key.
-  Nothing to do. Users who installed the original Hendroid from F-Droid's main repository
-  have F-Droid's signature already, so they get the update in place.
+  Nothing to do.
 - **Reproducible builds with the developer's key (optional):** sign the release APK
   yourself (`apksigner sign --ks <keystore> app-release-unsigned.apk`), publish it, and add
   `binary:` and `AllowedAPKSigningKeys:` to the F-Droid metadata. F-Droid then ships your

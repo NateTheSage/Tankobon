@@ -38,7 +38,7 @@ class DeactivatePinDialogFragment : PinDialogFragment() {
             is PinHelper.Check.LockedOut -> {
                 vibrate()
                 clearPin()
-                context?.toast(R.string.hendroid_pin_locked_out, result.remainingSeconds)
+                context?.toast(R.string.tankobon_pin_locked_out, result.remainingSeconds)
             }
         }
     }

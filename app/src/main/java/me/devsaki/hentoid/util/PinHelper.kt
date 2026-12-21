@@ -17,7 +17,7 @@ private const val FIRST_LOCKOUT_MS = 30_000L
 private const val MAX_LOCKOUT_MS = 3_600_000L
 
 /**
- * Hendroid : app lock PIN storage and checks
+ * Tankobon : app lock PIN storage and checks
  *
  * - The PIN is stored as a salted PBKDF2 hash instead of plain text. A 4-digit PIN can still be
  *   brute-forced offline by someone who can read the app's preferences; the hash mainly keeps the

@@ -379,7 +379,7 @@ class LibraryGroupsFragment : Fragment(),
     /**
      * Callback for the "delete item" action button
      */
-    // Hendroid : coroutine, so the books are read off the main thread
+    // Tankobon : coroutine, so the books are read off the main thread
     private fun deleteSelectedItems() = lifecycleScope.launch {
         val selectedItems: Set<GroupDisplayItem> = selectExtension!!.selectedItems
         if (selectedItems.isNotEmpty()) {
@@ -556,7 +556,7 @@ class LibraryGroupsFragment : Fragment(),
     /**
      * Callback for the "archive item" action button
      */
-    // Hendroid : coroutine, so the books are read off the main thread
+    // Tankobon : coroutine, so the books are read off the main thread
     private fun exportSelectedItems() = lifecycleScope.launch {
         val selectedItems: Set<GroupDisplayItem> = selectExtension!!.selectedItems
         val selectedContent = selectedItems
@@ -571,7 +571,7 @@ class LibraryGroupsFragment : Fragment(),
     /**
      * Callback for the "export metadata" action button
      */
-    // Hendroid : coroutine, so the books are read off the main thread
+    // Tankobon : coroutine, so the books are read off the main thread
     private fun exportSelectedItemsMetadata() = lifecycleScope.launch {
         val selectedItems: Set<GroupDisplayItem> = selectExtension!!.selectedItems
         val selectedGroups = selectedItems.map { it.group }

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Hendroid : build libarchive-jni for the machine running the unit tests (Linux x86_64),
+# Tankobon : build libarchive-jni for the machine running the unit tests (Linux x86_64),
 # so that ArchiveHelperTest can exercise the real archive code instead of being skipped.
 #
-#   docs/hendroid/build-host-libarchive.sh /some/work/dir
+#   docs/tankobon/build-host-libarchive.sh /some/work/dir
 #   ./gradlew :app:testDebugUnitTest --tests '*ArchiveHelperTest*' \
-#       -Phendroid.libarchiveHostDir=/some/work/dir/hostlib
+#       -Ptankobon.libarchiveHostDir=/some/work/dir/hostlib
 #
 # Needs git, cmake, gcc, a JDK (JAVA_HOME) and the zlib, bzip2 and liblzma headers.
 # The versions below must match the libarchive-android dependency in app/build.gradle.
