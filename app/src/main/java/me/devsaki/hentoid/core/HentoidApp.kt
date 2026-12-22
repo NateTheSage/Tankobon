@@ -42,8 +42,10 @@ class HentoidApp : Application() {
         Settings.init(this)
 
         // Init version number
-        if (0 == Settings.lastKnownAppVersionCode)
+        if (0 == Settings.lastKnownAppVersionCode) {
             Settings.lastKnownAppVersionCode = BuildConfig.VERSION_CODE
+            Settings.lastKnownUpstreamVersionCode = BuildConfig.UPSTREAM_VERSION_CODE // Tankobon
+        }
 
         // Make sure the app restarts with the splash screen in case of any unhandled issue
         Thread.setDefaultUncaughtExceptionHandler(

@@ -6,26 +6,34 @@ Notes for whoever publishes Tankobon. The F-Droid side is drafted in
 
 ## Version numbers
 
-`app/build.gradle`:
+Tankobon has its own version, independent of Hentoid's. `app/build.gradle`:
 
 | | Rule | First release |
 |---|---|---|
-| `versionCode` | versionCode of the Hentoid release this is based on × 100 + Tankobon revision (1–99) | `97901` (Hentoid 1.23.10 = 979, revision 1) |
-| `versionName` | Hentoid version + `-t` + revision | `1.23.10-t1` |
-| Git tag | `v` + versionName | `v1.23.10-t1` |
+| `versionName` | `MAJOR.MINOR.PATCH` ([semantic versioning](https://semver.org)) | `1.0.0` |
+| `versionCode` | MAJOR × 10000 + MINOR × 100 + PATCH (MINOR and PATCH stay below 100) | `10000` |
+| Git tag | `v` + versionName | `v1.0.0` |
+| `UPSTREAM_VERSION_CODE` / `_NAME` | the Hentoid release Tankobon is based on | `979` / `1.23.10` |
 
-- A new Tankobon release on the same Hentoid base: revision + 1 (`97902`, `1.23.10-t2`).
-- Rebased on a newer Hentoid: its versionCode × 100 + 1 (e.g. 985 → `98501`).
-- The code always grows.
-- `Settings.upstreamVersionCode()` divides by 100 again, so Hentoid's version-based
-  settings migrations (`Settings.performHousekeeping`) see Hentoid's numbers. Codes stored by
-  earlier builds are below 10000 and are used as they are.
-- Keep both values literal numbers and strings: F-Droid's update check (`UpdateCheckMode:
-  Tags`, `AutoUpdateMode: Version`) reads them from `app/build.gradle` at the tag.
+- **PATCH:** fixes. **MINOR:** new features, and every merge of a newer Hentoid release.
+  **MAJOR:** a break users notice, such as a change they have to act on.
+- **The Hentoid base** goes in each changelog ("based on Hentoid 1.23.10"), and the About
+  screen shows it. Update both `UPSTREAM_VERSION_*` fields when merging upstream.
+- **Upstream's settings migrations** (`Settings.performHousekeeping`) compare against
+  Hentoid versionCodes. The app stores the Hentoid base it last ran with
+  (`lastKnownUpstreamVersionCode`), and an update runs upstream's migrations from there.
+- **The user agent** that some sites accept says `Hentoid/v<UPSTREAM_VERSION_NAME>`, as
+  Hentoid's own would.
+- The versionCode always grows. Keep both values literal numbers and strings: F-Droid's
+  update check (`UpdateCheckMode: Tags`, `AutoUpdateMode: Version`) reads them from
+  `app/build.gradle` at the tag.
+- Test builds from before 1.0.0 used Hentoid's numbering (`1.23.10-t1`, `97901`). Android
+  won't install 1.0.0 over them: uninstall those once.
 
 ## Release steps
 
-1. Update `versionCode` and `versionName` in `app/build.gradle`.
+1. Update `versionCode` and `versionName` in `app/build.gradle` (and `UPSTREAM_VERSION_*`
+   after an upstream merge).
 2. Add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (at most 500
    characters).
 3. Build and test: `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease`.
@@ -39,7 +47,8 @@ Done before the first release:
 
 - **`fdroid build` builds the recipe.** fdroidserver 2.4.6 cloned the repository with its
   submodules, applied the recipe's `scandelete` / `scanignore`, and built
-  `io.github.natethesage.tankobon_97901.apk` from `main` (`78b81a588`). Gradle 9.7.1 is on
+  `io.github.natethesage.tankobon_97901.apk` from `main` (`78b81a588`, before the switch to
+  1.0.0). Gradle 9.7.1 is on
   the list of versions F-Droid's build server accepts.
 - **CI runs F-Droid's checks** on each push (metadata lint, source scan, APK scan); see
   [testing.md](testing.md).
@@ -48,9 +57,9 @@ Done before the first release:
 Steps:
 
 1. Test a release build on a device ([device-testing.md](device-testing.md)).
-2. Tag the release (`v1.23.10-t1`) and push the tag.
+2. Tag the release (`v1.0.0`) and push the tag.
 3. In the metadata file, replace `commit: REPLACE-ME` with the tag's commit (`git rev-parse
-   v1.23.10-t1`).
+   v1.0.0`).
 4. Fork [fdroiddata](https://gitlab.com/fdroid/fdroiddata) on GitLab, add the file as
    `metadata/io.github.natethesage.tankobon.yml`, and open a merge request with F-Droid's
    "App inclusion" template. It asks you to confirm the inclusion criteria, that the

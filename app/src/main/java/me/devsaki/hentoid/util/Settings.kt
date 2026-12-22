@@ -32,12 +32,13 @@ object Settings {
     }
 
     /**
-     * Tankobon : versionCode is the upstream Hentoid versionCode × 100 + the Tankobon revision.
-     * Codes stored by earlier builds, and by the original Hendroid, are below 10000 and used
-     * the upstream scale; they are returned as they are.
+     * Tankobon : the Hentoid versionCode to run upstream's migrations from, after an update.
+     * Tankobon's own versionCode says nothing about it, so the Hentoid base is stored on its own.
+     * Unknown (stored by a build from before that): the current base, so that no upstream
+     * migration runs on settings it doesn't come from.
      */
-    fun upstreamVersionCode(versionCode: Int): Int =
-        if (versionCode >= 10_000) versionCode / 100 else versionCode
+    fun upstreamVersionCodeToMigrateFrom(): Int =
+        lastKnownUpstreamVersionCode.takeIf { it > 0 } ?: BuildConfig.UPSTREAM_VERSION_CODE
 
     /** Tankobon : encrypt an LRR API key stored in plain by an earlier version */
     internal fun migrateLrrApiKey() {
@@ -105,6 +106,7 @@ object Settings {
         result.remove(Key.PRIMARY_STORAGE_URI)
         result.remove(Key.EXTERNAL_LIBRARY_URI)
         result.remove(Key.LAST_KNOWN_APP_VERSION_CODE)
+        result.remove(Key.LAST_KNOWN_UPSTREAM_VERSION_CODE)
         result.remove(Key.REFRESH_JSON_1_DONE)
         result.remove(Key.LOCK_TYPE)
         result.remove(Key.ACHIEVEMENTS)
@@ -732,6 +734,9 @@ object Settings {
     // Used to detect when LibraryActivity opens for the first time to force-open navigation drawer
     var isFirstRunProcessComplete: Boolean by BoolSetting(Key.WELCOME_DONE, false)
     var lastKnownAppVersionCode: Int by IntSettingStr(Key.LAST_KNOWN_APP_VERSION_CODE, 0)
+
+    // Tankobon : the Hentoid versionCode the app last ran with (BuildConfig.UPSTREAM_VERSION_CODE)
+    var lastKnownUpstreamVersionCode: Int by IntSettingStr(Key.LAST_KNOWN_UPSTREAM_VERSION_CODE, 0)
     var isBrowserMode: Boolean by BoolSetting(Key.BROWSER_MODE, false)
     val isForceEnglishLocale: Boolean by BoolSetting(Key.FORCE_ENGLISH, false)
     var isTextMenuOn: Boolean by BoolSetting(Key.TEXT_SELECT_MENU, false)
@@ -873,6 +878,7 @@ object Settings {
         const val FIRST_RUN = "pref_first_run"
         const val WELCOME_DONE = "pref_welcome_done"
         const val LAST_KNOWN_APP_VERSION_CODE = "last_known_app_version_code"
+        const val LAST_KNOWN_UPSTREAM_VERSION_CODE = "tankobon_last_known_upstream_version_code"
         const val REFRESH_JSON_1_DONE = "refresh_json_1_done"
         const val BROWSER_MODE = "browser_mode"
         const val FORCE_ENGLISH = "force_english"

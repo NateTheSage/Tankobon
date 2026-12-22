@@ -24,6 +24,9 @@ The test-signed release uses a throwaway key, so a later build signed with anoth
 (F-Droid's, or your release key) won't install over it: uninstall it first. Uninstalling
 keeps the books, which are in the storage folder.
 
+Test builds from before the switch to 1.0.0 (version `1.23.10-t1`, code 97901) have a
+higher version code, so Android refuses to install 1.0.0 over them. Uninstall them once.
+
 ```bash
 adb install -r tankobon-debug.apk
 ```
@@ -53,7 +56,8 @@ upscaler.
 
 - [ ] Intro slides show and can be completed; the theme and storage-folder steps work
 - [ ] Picking a new, empty storage folder works
-- [ ] About shows "Tankobon", version `1.23.10-t1-DEBUG (97901)` (debug) or `1.23.10-t1 (97901)`
+- [ ] About shows "Tankobon v1.0.0-DEBUG (10000), based on Hentoid 1.23.10" (debug) or
+  "Tankobon v1.0.0 (10000), based on Hentoid 1.23.10"
 - [ ] About: personal-data text says there's no tracking; no changelog button
 
 ### Library from an existing folder

@@ -74,9 +74,9 @@ F-Droid has generally accepted Maven Central binaries.
 
 ```yaml
 Builds:
-  - versionName: 1.23.10-t1
-    versionCode: 97901
-    commit: v1.23.10-t1
+  - versionName: 1.0.0
+    versionCode: 10000
+    commit: v1.0.0
     subdir: app
     submodules: true
     gradle:
@@ -98,6 +98,5 @@ Builds:
   is built for all four ABIs.
 - `compileSdk` is 37.2 (libarchive-android needs it). The build server needs that
   platform installed.
-- `versionCode` follows Hentoid's versionCode × 100 + a Tankobon revision (`97901` for
-  1.23.10-t1), see [release.md](release.md).
+- Tankobon has its own version (`1.0.0`, versionCode `10000`), see [release.md](release.md).
 - The full draft metadata is in [fdroid/io.github.natethesage.tankobon.yml](fdroid/io.github.natethesage.tankobon.yml).

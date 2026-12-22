@@ -39,8 +39,8 @@ module is superseded by libarchive. Its audit was rewritten as
   [release.md](release.md)). `fdroid build` builds the recipe.
   The draft fdroiddata file is [fdroid/io.github.natethesage.tankobon.yml](fdroid/io.github.natethesage.tankobon.yml)
   (`fdroid lint` and `rewritemeta` clean); its `commit` is filled in when a release is tagged.
-- **Versioning:** done. versionCode = Hentoid versionCode × 100 + Tankobon revision
-  (`97901`, `1.23.10-t1`); see [release.md](release.md).
+- **Versioning:** done. Tankobon's own MAJOR.MINOR.PATCH, starting at `1.0.0`
+  (versionCode `10000`); the Hentoid base is kept apart. See [release.md](release.md).
 - **Builds and signing:** release builds are unsigned; F-Droid signs by default. Two
   builds of the same commit in different directories give byte-identical APKs (after
   keeping build paths out of the native libraries). Signing options are in

@@ -211,11 +211,12 @@ object AppStartup {
                 StorageCache.clearAll(context)
                 Timber.d("Process app update : Updating settings")
                 // Tankobon : upstream's migrations compare against upstream versionCodes
-                Settings.performHousekeeping(Settings.upstreamVersionCode(Settings.lastKnownAppVersionCode))
+                Settings.performHousekeeping(Settings.upstreamVersionCodeToMigrateFrom())
                 Settings.clearTopAlertClosed()
                 Timber.d("Process app update : Complete")
                 EventBus.getDefault().postSticky(AppUpdatedEvent())
                 Settings.lastKnownAppVersionCode = BuildConfig.VERSION_CODE
+                Settings.lastKnownUpstreamVersionCode = BuildConfig.UPSTREAM_VERSION_CODE // Tankobon
             }
             Timber.i("Process app update : done")
         }

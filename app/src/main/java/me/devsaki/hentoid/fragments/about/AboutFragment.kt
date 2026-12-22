@@ -70,7 +70,8 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
             bergText.setOnClickListener { requireContext().startBrowserActivity(URL_BERG) }
 
             tvVersionName.text = getString(
-                R.string.tankobon_about_app_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE
+                R.string.tankobon_about_app_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE,
+                BuildConfig.UPSTREAM_VERSION_NAME
             )
             // Tankobon : some WebViews' user agent has no Chrome version
             val chromeVersion =

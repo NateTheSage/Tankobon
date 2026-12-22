@@ -36,15 +36,16 @@ android {
         applicationId "io.github.natethesage.tankobon"
         minSdkVersion 26
         targetSdkVersion 37
-        // Tankobon : versionCode = versionCode of the Hentoid release this is based on × 100
-        //   + Tankobon revision (1-99). 97901 = Hentoid v1.23.10 (979), Tankobon revision 1.
-        //   versionName = Hentoid version + "-t" + revision.
-        // - Settings.upstreamVersionCode() divides by 100 again, so upstream's version-based
-        //   migrations (Settings.performHousekeeping) keep working
-        // - always grows: a new upstream base restarts the revision at 1
-        // Keep both values literal: F-Droid's update check reads them from this file.
-        versionCode 97901
-        versionName '1.23.10-t1'
+        // Tankobon : its own version, MAJOR.MINOR.PATCH; versionCode = MAJOR × 10000 + MINOR × 100
+        //   + PATCH (1.0.0 = 10000). Keep both literal: F-Droid's update check reads them here.
+        //   See docs/tankobon/release.md.
+        versionCode 10000
+        versionName '1.0.0'
+        // Tankobon : the Hentoid release this is based on. Upstream's settings migrations
+        //   (Settings.performHousekeeping) compare against its versionCode; Hentoid's own
+        //   user agent, which some sites accept, carries its versionName.
+        buildConfigField "int", "UPSTREAM_VERSION_CODE", "979"
+        buildConfigField "String", "UPSTREAM_VERSION_NAME", '"1.23.10"'
 
         def includeLeakCanary = System.getenv("INCLUDE_LEAK_CANARY") ?: "false"
 

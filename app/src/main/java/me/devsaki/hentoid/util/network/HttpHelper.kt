@@ -718,7 +718,7 @@ fun getMobileUserAgent(withHentoid: Boolean, withWebview: Boolean): String {
 fun getDesktopUserAgent(withHentoid: Boolean, withWebview: Boolean): String {
     if (null == defaultChromeAgent) throw RuntimeException(AGENT_INIT_ISSUE)
     var result = String.format(DESKTOP_USER_AGENT_PATTERN, defaultChromeAgent)
-    if (withHentoid) result += " Hentoid/v" + BuildConfig.VERSION_NAME
+    if (withHentoid) result += " Hentoid/v" + BuildConfig.UPSTREAM_VERSION_NAME // Tankobon : as Hentoid would
     if (!withWebview) result = cleanWebViewAgent(result)
     return result
 }
@@ -732,7 +732,7 @@ fun getDesktopUserAgent(withHentoid: Boolean, withWebview: Boolean): String {
  */
 private fun getDefaultUserAgent(withHentoid: Boolean, withWebview: Boolean): String {
     var result = defaultUserAgent ?: throw RuntimeException(AGENT_INIT_ISSUE)
-    if (withHentoid) result += " Hentoid/v" + BuildConfig.VERSION_NAME
+    if (withHentoid) result += " Hentoid/v" + BuildConfig.UPSTREAM_VERSION_NAME // Tankobon : as Hentoid would
     if (!withWebview) result = cleanWebViewAgent(result)
     return result
 }
