@@ -63,7 +63,8 @@ def source(path):
     build = metadata.Build()
     build.scandelete = first.get("scandelete", [])
     build.scanignore = first.get("scanignore", [])
-    problems = scanner.scan_source(path, build)
+    # scan_source matches the recipe against paths built from this one: "." matches nothing
+    problems = scanner.scan_source(os.path.abspath(path), build)
     print("Source scan problems:", problems)
     return 1 if problems else 0
 
