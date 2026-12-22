@@ -95,8 +95,8 @@ how to collect logs are in [device-testing.md](device-testing.md).
 
 - Translate the new strings (`strings_tankobon.xml` and the security dialogs) for the
   9 translated locales, or mark them untranslatable for now.
-- `TextDupeDetectorTest` fails because its asset `test_titles.txt` was never in the
-  repository. Add a small asset or drop the test.
+- `TextDupeDetectorTest` needs `test_titles.txt`, which was never published; it skips
+  without it. A small public title list would let it run.
 - **CI:** unit tests, lint, a strict dependency-verification build and `fdroid scanner`
   on each push.
 - **Upstream sync:** decide how to follow Hentoid releases. Site parsers change
@@ -113,5 +113,4 @@ library comes over through the folder import. Package ID: `io.github.natethesage
 
 
 - Real-CUGAN weights: ship them or not?
-- Where the public repository lives, and the commit identity to use for it.
 - F-Droid signing: F-Droid's own key, or reproducible builds with the developer's key?
