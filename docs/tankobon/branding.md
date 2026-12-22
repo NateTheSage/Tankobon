@@ -69,3 +69,35 @@ conflicts on them when merging Hentoid. These are left as they were:
   `about_app_version`, `pref_analytics_preference_summary_on`, `slide_01_header`/`_text`)
 - `log_api29_migration`, which names a real Hentoid version
 - the folder name `.Hentoid` (`DEFAULT_PRIMARY_FOLDER`), which libraries already on disk use
+
+## Pictures
+
+Everything shown of the app is made from `StoreScreenshotTest`: a made-up library whose
+titles, artists, covers and pages the test draws itself. No picture holds explicit content
+or anybody else's work. Keep it that way: F-Droid's forum objected to Hendroid's explicit
+screenshots.
+
+| Picture | Where | Used by |
+|---|---|---|
+| Screenshots (5) | `fastlane/metadata/android/en-US/images/phoneScreenshots/` | F-Droid listing |
+| Feature graphic (1024 × 500) | `fastlane/metadata/android/en-US/images/featureGraphic.png` | F-Droid listing banner |
+| Hero (2000 × 1000) | `docs/tankobon/branding/images/hero.png` | Top of the README |
+| Feature panels (1000 × 1500) | `docs/tankobon/branding/images/feature-*.png` | README "Features" |
+
+[branding/glory.py](branding/glory.py) builds the hero, the feature graphic and the
+panels from the screenshots: Hendroid's purple, the long-shadow stripe, a plain phone frame
+with the status bar Robolectric doesn't draw, Caladea for headings and Carlito for text.
+To redo them all after a UI change (needs Pillow and the two fonts, packaged as
+`fonts-crosextra-caladea` and `fonts-crosextra-carlito`):
+
+```bash
+./gradlew :app:testDebugUnitTest --tests '*StoreScreenshotTest*' -Ptankobon.storeScreenshots=true --rerun
+```
+
+```bash
+python3 -I docs/tankobon/branding/glory.py app/build/store-screenshots fastlane/metadata/android/en-US/images/icon.png docs/tankobon/branding/images
+```
+
+Then move `docs/tankobon/branding/images/featureGraphic.png` to
+`fastlane/metadata/android/en-US/images/`, and copy the screenshots to `phoneScreenshots/`.
+Look at every picture before committing.

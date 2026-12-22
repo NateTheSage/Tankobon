@@ -74,7 +74,9 @@ and copyright, so acceptance isn't guaranteed.
 
 ## Store screenshots
 
-`fastlane/metadata/android/en-US/images/phoneScreenshots/` comes from `StoreScreenshotTest`.
+`fastlane/metadata/android/en-US/images/phoneScreenshots/` (library grid and list, reader,
+settings, App Lock) comes from `StoreScreenshotTest`; the feature graphic and the README's
+pictures are made from it too ([branding.md](branding.md#pictures)).
 It renders the app with a made-up library, whose titles, artists, covers and pages are drawn
 by the test, so the pictures hold nothing explicit and nobody else's work:
 

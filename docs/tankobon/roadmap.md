@@ -35,8 +35,8 @@ module is superseded by libarchive. Its audit was rewritten as
 - **RAR:** the old unRAR caveat no longer applies. libarchive's RAR and RAR5 readers are
   its own BSD-licensed code, not RARLAB's unRAR.
 - **Metadata:** done. `fastlane/metadata/android/en-US/` holds the title, summary,
-  description, the first changelog and four screenshots (`StoreScreenshotTest`, see
-  [release.md](release.md)). `fdroid build` builds the recipe.
+  description, the first changelog, five screenshots and the feature graphic
+  (`StoreScreenshotTest` and `branding/glory.py`, see [branding.md](branding.md#pictures)). `fdroid build` builds the recipe.
   The draft fdroiddata file is [fdroid/io.github.natethesage.tankobon.yml](fdroid/io.github.natethesage.tankobon.yml)
   (`fdroid lint` and `rewritemeta` clean); its `commit` is filled in when a release is tagged.
 - **Versioning:** done. Tankobon's own MAJOR.MINOR.PATCH, starting at `1.0.0`

@@ -8,15 +8,18 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.view.View
+import androidx.fragment.app.DialogFragment
 import androidx.recyclerview.widget.RecyclerView
 import me.devsaki.hentoid.R
 import me.devsaki.hentoid.activities.LibraryActivity
 import me.devsaki.hentoid.activities.ReaderActivity
+import me.devsaki.hentoid.activities.UnlockActivity
 import me.devsaki.hentoid.activities.bundles.ReaderActivityBundle
 import me.devsaki.hentoid.activities.settings.SettingsActivity
 import me.devsaki.hentoid.database.domains.Attribute
 import me.devsaki.hentoid.enums.AttributeType
 import me.devsaki.hentoid.enums.Site
+import me.devsaki.hentoid.util.PinHelper
 import me.devsaki.hentoid.util.Settings
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -145,6 +148,30 @@ class StoreScreenshotTest : ScreenTestBase() {
     @Test
     fun settings4() {
         launch<SettingsActivity>().use { s -> s.onActivity { shot("4_settings", it) } }
+    }
+
+    @Test
+    fun appLock5() {
+        PinHelper.setPin("1234")
+        Settings.lockType = 1
+        launch<UnlockActivity>().use { s ->
+            s.onActivity { activity ->
+                settle(3000)
+                val dialog = activity.supportFragmentManager.fragments
+                    .filterIsInstance<DialogFragment>().first().requireDialog()
+                // The PIN pad is a dialog, in its own window: draw it over the activity
+                val view = activity.window.decorView
+                val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+                val canvas = Canvas(bitmap)
+                view.draw(canvas)
+                val dv = dialog.window!!.decorView
+                canvas.translate((view.width - dv.width) / 2f, (view.height - dv.height) / 2f)
+                dv.draw(canvas)
+                val folder = File("build/store-screenshots").apply { mkdirs() }
+                File(folder, "5_app_lock.png").outputStream()
+                    .use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+        }
     }
 
     // --- Pictures, drawn with AWT (plain Java)
