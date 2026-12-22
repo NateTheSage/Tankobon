@@ -97,8 +97,10 @@ how to collect logs are in [device-testing.md](device-testing.md).
   9 translated locales, or mark them untranslatable for now.
 - `TextDupeDetectorTest` needs `test_titles.txt`, which was never published; it skips
   without it. A small public title list would let it run.
-- **CI:** unit tests, lint, a strict dependency-verification build and `fdroid scanner`
-  on each push.
+- **CI:** done. `.github/workflows/ci.yml` runs on each push to `main` and each pull
+  request: unit tests (archive tests included), lint, debug and release builds with
+  dependency verification, then F-Droid's metadata lint, source scan and APK scan
+  (`.github/scripts/fdroid_check.py`, which takes the scan recipe from the metadata file).
 - **Upstream sync:** decide how to follow Hentoid releases. Site parsers change
   often; regular merges of upstream tags are cheaper than rare large ones.
 

@@ -53,3 +53,19 @@ nothing leaves the machine: the test library's image URLs point at a closed loca
 What they don't cover: the WebView and real sites, real rendering, native image decoders
 other than through Robolectric, the system file picker, biometrics, R8 release builds. Those
 stay in [device-testing.md](device-testing.md).
+
+## CI
+
+`.github/workflows/ci.yml` runs the unit tests (with a host build of libarchive, so
+`ArchiveHelperTest` runs instead of skipping), lint and both builds on each push to `main`
+and each pull request, then F-Droid's checks:
+
+```bash
+python3 .github/scripts/fdroid_check.py lint
+python3 .github/scripts/fdroid_check.py apk app/build/outputs/apk/release/app-release-unsigned.apk
+python3 .github/scripts/fdroid_check.py source <fresh checkout with submodules>
+```
+
+They need `pip install fdroidserver==2.4.6`. The source scan applies the metadata's
+`scandelete`, which deletes files: run it on a throwaway checkout. Test reports, lint
+reports and the APKs are kept as run artifacts for 14 days.

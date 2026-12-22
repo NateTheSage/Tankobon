@@ -1,5 +1,7 @@
 # Tankobon
 
+[![CI](https://github.com/NateTheSage/tankobon/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NateTheSage/tankobon/actions/workflows/ci.yml)
+
 *Every page, bound and kept.*
 
 Tankobon downloads doujinshi and manga from supported websites, keeps them in a folder

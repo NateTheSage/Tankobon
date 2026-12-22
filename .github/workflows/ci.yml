@@ -1,0 +1,115 @@
+# Tankobon : on every push to main and every pull request.
+#   build  - unit tests (with the real libarchive), lint, debug and release builds, with
+#            Gradle's dependency verification (gradle/verification-metadata.xml) enforced
+#   fdroid - F-Droid's checks: metadata lint, source scan with the metadata's recipe,
+#            scan of the release APK
+# Actions are pinned to commits (tag in the comment), so a moved tag can't change the build.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ANDROID_PACKAGES: >-
+    platforms;android-37.2 build-tools;36.0.0 ndk;28.2.13676358 cmake;3.31.6
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          validate-wrappers: true
+
+      - name: Android SDK packages
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          # shellcheck disable=SC2086 # one package per word
+          "$SDKMANAGER" $ANDROID_PACKAGES > /dev/null
+
+      - name: Host build of libarchive (for ArchiveHelperTest)
+        run: |
+          sudo apt-get install -y --no-install-recommends libbz2-dev liblzma-dev zlib1g-dev
+          bash docs/tankobon/build-host-libarchive.sh "$RUNNER_TEMP/libarchive"
+
+      - name: Tests, lint, builds
+        run: >-
+          ./gradlew --continue
+          -Ptankobon.libarchiveHostDir="$RUNNER_TEMP/libarchive/hostlib"
+          :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease
+
+      - name: Reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports
+          path: |
+            app/build/reports/
+            app/build/test-results/
+            build/reports/dependency-verification/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: APKs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apks
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/release/*.apk
+          retention-days: 14
+
+  fdroid:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      # A fresh checkout, with submodules as F-Droid's build server fetches them
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: fdroidserver
+        run: pip install fdroidserver==2.4.6
+
+      - name: Metadata lint
+        run: python3 .github/scripts/fdroid_check.py lint
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: apks
+          path: ${{ runner.temp }}/apks
+
+      - name: APK scan
+        run: python3 .github/scripts/fdroid_check.py apk "$RUNNER_TEMP/apks/release/app-release-unsigned.apk"
+
+      # Last: the scan deletes the recipe's scandelete paths from this checkout
+      - name: Source scan
+        run: python3 .github/scripts/fdroid_check.py source .
