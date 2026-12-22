@@ -59,16 +59,23 @@ class TestLibrary(private val context: Context) {
         Attribute(type = AttributeType.LANGUAGE, name = "english")
     )
 
-    fun insertBook(title: String, nbPages: Int = 4, withChapters: Boolean = false): Content {
+    fun insertBook(
+        title: String,
+        nbPages: Int = 4,
+        withChapters: Boolean = false,
+        site: Site = Site.NHENTAI,
+        page: (Int) -> ByteArray = { JPEG },
+        attributes: List<Attribute> = attributes(title.substringAfterLast(' '))
+    ): Content {
         val folder = File(root, title.replace(' ', '_')).apply { mkdirs() }
         val c = Content(
-            title = title, site = Site.NHENTAI, status = StatusContent.DOWNLOADED,
+            title = title, site = site, status = StatusContent.DOWNLOADED,
             dbUrl = "/g/${title.hashCode() and 0xFFFFF}/"
         )
         // The app stores SAF folder URIs; the pages themselves are readable files
         c.storageUri = treeUri(folder.name)
         val imgs = (1..nbPages).map {
-            val file = File(folder, "%03d.jpg".format(it)).apply { writeBytes(JPEG) }
+            val file = File(folder, "%03d.jpg".format(it)).apply { writeBytes(page(it)) }
             ImageFile.fromImageUrl(it, "$IMAGE_HOST/$title/$it.jpg", StatusContent.DOWNLOADED, nbPages)
                 .apply {
                     fileUri = Uri.fromFile(file).toString()
@@ -79,7 +86,7 @@ class TestLibrary(private val context: Context) {
         c.setImageFiles(imgs)
         c.qtyPages = nbPages
         c.computeSize()
-        c.addAttributes(attributes(title.substringAfterLast(' ')))
+        c.addAttributes(attributes)
         if (withChapters) {
             val ch1 = Chapter(1, "https://example/ch/1", "Chapter 1", "ch1")
             val ch2 = Chapter(2, "https://example/ch/2", "Chapter 2", "ch2")

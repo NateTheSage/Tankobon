@@ -94,7 +94,7 @@
   <string name="pref_browser_visuals">Tampilan</string>
   <string name="pref_cat_advanced">Lanjutan</string>
   <string name="pref_cat_dl_skip_large">Lewati unduhan berukuran besar</string>
-  <string name="pref_cat_downloads_folder">Perpustakaan Hentoid</string>
+  <string name="pref_cat_downloads_folder">Perpustakaan Tankobon</string>
   <string name="pref_cat_eh">E-hentai / ExHentai</string>
   <string name="pref_cat_external">Perpustakaan eksternal</string>
   <string name="pref_cat_hitomi">Hitomi</string>
@@ -160,10 +160,10 @@
   <string name="pref_endless_scroll_summary_off">Aktifkan gulir tanpa akhir pada daftar unduhan\nMenonaktifkan pagination</string>
   <string name="pref_endless_scroll_summary_on">Scrolling sesuka Anda</string>
   <string name="pref_endless_scroll_title">Scrolling Tanpa Akhir</string>
-  <string name="pref_external_library_delete_off">Hentoid tidak dapat menghapus buku maupun halaman di perpustakaan eksternal</string>
-  <string name="pref_external_library_delete_on">Hentoid dapat menghapus buku dan halaman di perpustakaan eksternal</string>
+  <string name="pref_external_library_delete_off">Tankobon tidak dapat menghapus buku maupun halaman di perpustakaan eksternal</string>
+  <string name="pref_external_library_delete_on">Tankobon dapat menghapus buku dan halaman di perpustakaan eksternal</string>
   <string name="pref_external_library_delete_title">Izinkan penghapusan konten eksternal</string>
-  <string name="pref_external_library_detach_summary">Jangan sertakan lagi perpustakaan eksternal ke dalam Hentoid</string>
+  <string name="pref_external_library_detach_summary">Jangan sertakan lagi perpustakaan eksternal ke dalam Tankobon</string>
   <string name="pref_external_library_detach_title">Lepaskan perpustakaan eksternal</string>
   <string name="pref_external_library_ext_name_pattern">Pola penamaan file</string>
   <string name="pref_external_library_summary_empty">Belum ada perpustakaan eksternal yang ditetapkan</string>
@@ -224,10 +224,10 @@
   <string name="pref_screenshot_summary_off">Pratinjau aplikasi di Aplikasi Terbaru + tangkapan layar dinonaktifkan</string>
   <string name="pref_screenshot_summary_on">Tangkapan layar diaktifkan</string>
   <string name="pref_screenshot_title">Aktifkan tangkapan layar</string>
-  <string name="pref_select_folder_summary">Pilih lokasi penyimpanan unduhan Hentoid</string>
+  <string name="pref_select_folder_summary">Pilih lokasi penyimpanan unduhan Tankobon</string>
   <string name="pref_select_folder_title">Pilih Folder Unduhan</string>
-  <string name="pref_text_select_menu_summary_off">Menu pemilihan teks di perangkat Anda tidak memungkinkan membuka kode nuklir dengan Hentoid</string>
-  <string name="pref_text_select_menu_summary_on">Menu pemilihan teks di perangkat Anda memungkinkan membuka kode nuklir dengan Hentoid</string>
+  <string name="pref_text_select_menu_summary_off">Menu pemilihan teks di perangkat Anda tidak memungkinkan membuka kode nuklir dengan Tankobon</string>
+  <string name="pref_text_select_menu_summary_on">Menu pemilihan teks di perangkat Anda memungkinkan membuka kode nuklir dengan Tankobon</string>
   <string name="pref_text_select_menu_title">Menu pemilihan teks</string>
   <string name="pref_top_fab_summary_off">Tombol dinonaktifkan</string>
   <string name="pref_top_fab_summary_on">Tombol diaktifkan</string>

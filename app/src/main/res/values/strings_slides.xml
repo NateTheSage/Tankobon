@@ -10,7 +10,7 @@
     <string name="slide_02_library_mode_description">Use the app to download and to manage your library.\n\nStorage access permissions are needed.</string>
     <!-- Library import -->
     <string name="slide_04_header">Library</string>
-    <string name="slide_04_text">Hentoid requires a dedicated folder for storing your media.</string>
+    <string name="slide_04_text">Tankobon requires a dedicated folder for storing your media.</string>
     <string name="slide_04_skip">Skip</string>
     <!-- Dialog title -->
     <string name="slide_04_skip_title">Skip\?</string>

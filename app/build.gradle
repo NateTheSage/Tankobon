@@ -124,6 +124,9 @@ android {
             systemProperty "robolectric.conscryptMode", "OFF"
             // Tankobon : -Ptankobon.screenshots=true renders the screens of ScreenshotTest to build/screenshots
             systemProperty "tankobon.screenshots", project.findProperty("tankobon.screenshots") ?: "false"
+            // Tankobon : -Ptankobon.storeScreenshots=true renders the store screenshots (StoreScreenshotTest)
+            systemProperty "tankobon.storeScreenshots", project.findProperty("tankobon.storeScreenshots") ?: "false"
+            systemProperty "java.awt.headless", "true"
             systemProperty "robolectric.dependency.dir",
                     project.layout.buildDirectory.dir("robolectric-images").get().asFile.absolutePath
         }

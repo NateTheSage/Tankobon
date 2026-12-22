@@ -30,9 +30,50 @@ Notes for whoever publishes Tankobon. The F-Droid side is drafted in
    characters).
 3. Build and test: `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease`.
 4. Commit and tag `v<versionName>`; push the tag.
-5. F-Droid's update check picks up the tag. The first submission is a merge request to
-   [fdroiddata](https://gitlab.com/fdroid/fdroiddata) with the draft metadata file, after
-   filling in the `commit` (`REPLACE-ME`).
+5. F-Droid's update check picks up the tag and builds it. Only the first release needs a
+   submission (below).
+
+## First F-Droid submission
+
+Done before the first release:
+
+- **`fdroid build` builds the recipe.** fdroidserver 2.4.6 cloned the repository with its
+  submodules, applied the recipe's `scandelete` / `scanignore`, and built
+  `io.github.natethesage.tankobon_97901.apk` from `main` (`78b81a588`). Gradle 9.7.1 is on
+  the list of versions F-Droid's build server accepts.
+- **CI runs F-Droid's checks** on each push (metadata lint, source scan, APK scan); see
+  [testing.md](testing.md).
+- **Store text and screenshots** are in `fastlane/metadata/android/en-US/` (below).
+
+Steps:
+
+1. Test a release build on a device ([device-testing.md](device-testing.md)).
+2. Tag the release (`v1.23.10-t1`) and push the tag.
+3. In the metadata file, replace `commit: REPLACE-ME` with the tag's commit (`git rev-parse
+   v1.23.10-t1`).
+4. Fork [fdroiddata](https://gitlab.com/fdroid/fdroiddata) on GitLab, add the file as
+   `metadata/io.github.natethesage.tankobon.yml`, and open a merge request with F-Droid's
+   "App inclusion" template. It asks you to confirm the inclusion criteria, that the
+   upstream authors were told, and that `fdroid build` works.
+5. Answer the reviewers. Expect questions on the anti-features and the AI upscaler's model
+   weights (`scanignore`d: data, not code).
+
+Inclusion: F-Droid listed Hendroid, Tankobon's predecessor, from 2019 (rfp issue 1128,
+fdroiddata merge request 5970). Its explicit screenshots drew complaints on F-Droid's forum.
+Keep the listing's pictures clean. The inclusion policy lets reviewers weigh adult content
+and copyright, so acceptance isn't guaranteed.
+
+## Store screenshots
+
+`fastlane/metadata/android/en-US/images/phoneScreenshots/` comes from `StoreScreenshotTest`.
+It renders the app with a made-up library, whose titles, artists, covers and pages are drawn
+by the test, so the pictures hold nothing explicit and nobody else's work:
+
+```bash
+./gradlew :app:testDebugUnitTest --tests '*StoreScreenshotTest*' -Ptankobon.storeScreenshots=true --rerun
+```
+
+The pictures go to `app/build/store-screenshots`. Look at them, then copy them over.
 
 ## Signing
 
@@ -67,6 +108,7 @@ for byte. Native libraries built from this repository use `-ffile-prefix-map` so
 checkout, build and NDK paths don't end up in them; the AI upscaler is compiled without
 debug info (`-g0`), because clang writes OpenMP source paths whenever debug info is on.
 
-Not checked yet: a build on F-Droid's build server (different user, JDK build and
-locale). Do one with `fdroid build` before relying on reproducible builds with the
-developer's signature.
+`fdroid build` builds the recipe (see "First F-Droid submission"). Not checked yet: that its
+APK matches a developer build byte for byte. F-Droid's server uses a different user, JDK
+build and locale, and these can change the output. Compare before relying on reproducible
+builds with the developer's signature.

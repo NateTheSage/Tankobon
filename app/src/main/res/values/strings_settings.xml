@@ -69,9 +69,9 @@
 
     <!-- Storage -->
     <string name="pref_screen_storage">Storage</string>
-    <string name="pref_cat_downloads_folder">Hentoid library</string>
+    <string name="pref_cat_downloads_folder">Tankobon library</string>
     <string name="pref_select_folder_title">Select Downloads Folder</string>
-    <string name="pref_select_folder_summary">Select where Hentoid will store your downloads</string>
+    <string name="pref_select_folder_summary">Select where Tankobon will store your downloads</string>
     <string name="pref_import_queue_empty_title">Queue empty imported books as errors</string>
     <string name="pref_import_queue_empty_on">Empty imported books will be added to the queue as errors</string>
     <string name="pref_import_queue_empty_off">Empty imported books will be added to the library</string>
@@ -90,12 +90,12 @@
     <string name="pref_external_library_title">External library</string>
     <string name="pref_external_library_summary_empty">No external library is set</string>
     <string name="pref_external_library_delete_title">Allow deleting external content</string>
-    <string name="pref_external_library_delete_on">Hentoid can delete books and pages in the external library</string>
-    <string name="pref_external_library_delete_off">Hentoid can\'t delete books nor pages in the external library</string>
+    <string name="pref_external_library_delete_on">Tankobon can delete books and pages in the external library</string>
+    <string name="pref_external_library_delete_off">Tankobon can\'t delete books nor pages in the external library</string>
     <string name="import_external_library_auto_title">Auto-import new files</string>
     <string name="pref_external_library_ext_name_pattern">File naming pattern</string>
     <string name="pref_external_library_detach_title">Detach external library</string>
-    <string name="pref_external_library_detach_summary">Don\'t include the external library into Hentoid anymore</string>
+    <string name="pref_external_library_detach_summary">Don\'t include the external library into Tankobon anymore</string>
     <string name="pref_cat_eh">E-hentai / ExHentai</string>
     <string name="pref_cat_hitomi">Hitomi</string>
     <string name="pref_cat_kemono">Kemono</string>
@@ -324,6 +324,6 @@
     <!-- Misc -->
     <string name="pref_next_schedule">Next run scheduled in %.0f mins</string>
     <string name="pref_text_select_menu_title">Text select menu</string>
-    <string name="pref_text_select_menu_summary_off">You device\'s text select menu doesn\'t allow you to launch nuke codes with Hentoid</string>
-    <string name="pref_text_select_menu_summary_on">You device\'s text select menu allows you to launch nuke codes with Hentoid</string>
+    <string name="pref_text_select_menu_summary_off">Your device\'s text selection menu can\'t open Tankobon</string>
+    <string name="pref_text_select_menu_summary_on">Your device\'s text selection menu can open Tankobon</string>
 </resources>

@@ -11,7 +11,7 @@
   <string name="slide_04_skip">Lewati</string>
   <string name="slide_04_skip_msg">Anda tidak bisa mendownload jika anda melewati langkah ini. \nUntuk mendownload, anda harus menentukan folder unduhan di pengaturan aplikasi</string>
   <string name="slide_04_skip_title">Lewati\?</string>
-  <string name="slide_04_text">Hentoid memerlukan folder untuk menyimpan file yang diunduh</string>
+  <string name="slide_04_text">Tankobon memerlukan folder untuk menyimpan file yang diunduh</string>
   <string name="slide_05_header">Tema</string>
   <string name="slide_05_text">Pilih tema aplikasi</string>
   <string name="slide_06_header">Sumber</string>

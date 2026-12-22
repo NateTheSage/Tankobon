@@ -21,13 +21,13 @@
   <string name="alert_fix_available">Perbaikan tersedia pada versi terbaru aplikasi. Silakan perbarui aplikasi.</string>
   <string name="alert_grey">Situs ini saat ini mengalami masalah stabilitas yang serius. Aplikasi tidak dapat berbuat apa-apa terkait hal ini. Silakan coba lagi nanti.</string>
   <string name="alert_low_memory">Penyimpanan perangkat tersisa sedikit!</string>
-  <string name="alert_low_memory_db">Database Hentoid saat ini hampir penuh!\nMohon untuk membackup dan hapus buku</string>
+  <string name="alert_low_memory_db">Database Tankobon saat ini hampir penuh!\nMohon untuk membackup dan hapus buku</string>
   <string name="alert_notifications">Notifikasi telah dimatikan</string>
   <string name="alert_orange">Perlu diketahui bahwa unduhan mungkin gagal di situs ini.</string>
   <string name="alert_permissions_lost">Izin penyimpanan hilang</string>
   <string name="alert_red">Tombol unduh saat ini tidak berfungsi untuk situs ini.</string>
   <string name="alert_unwanted_tags">Buku ini memiliki tag %s</string>
-  <string name="alert_wip">Tim pengembang Hentoid sedang mengerjakan perbaikannya. Anda akan diberi tahu oleh aplikasi ketika versi baru sudah siap.</string>
+  <string name="alert_wip">Tim pengembang Tankobon sedang mengerjakan perbaikannya. Anda akan diberi tahu oleh aplikasi ketika versi baru sudah siap.</string>
   <string name="app_intro">Selamat Datang</string>
   <string name="app_lock_biometrics_fail">Tidak dapat menemukan sistem biometrik yang sesuai</string>
   <string name="app_lock_disabled">Kunci Aplikasi Nonaktif</string>
@@ -161,7 +161,7 @@
   </plurals>
   <string name="content_not_found">Kesalahan: konten tidak ditemukan</string>
   <string name="content_removal_failed">Penghapusan konten gagal</string>
-  <string name="contents_detected">Hentoid mendeteksi perpustakaan yang sudah ada di lokasi ini.\nApakah Anda ingin mengimpor perpustakaan ini?</string>
+  <string name="contents_detected">Tankobon mendeteksi perpustakaan yang sudah ada di lokasi ini.\nApakah Anda ingin mengimpor perpustakaan ini?</string>
   <string name="copy_download_folder_fail">Tidak dapat menulis ke folder Unduhan</string>
   <string name="copy_download_folder_success">Disalin ke folder Unduhan</string>
   <string name="copy_generic">Salin</string>
@@ -608,8 +608,8 @@
   <string name="memory_details_size">Ukuran</string>
   <string name="memory_details_source">Sumber</string>
   <string name="memory_free">Tersedia: %s</string>
-  <string name="memory_hentoid_ext">Hentoid (eksternal): %s</string>
-  <string name="memory_hentoid_main">Hentoid (utama): %s</string>
+  <string name="memory_hentoid_ext">Tankobon (eksternal): %s</string>
+  <string name="memory_hentoid_main">Tankobon (utama): %s</string>
   <string name="memory_title">Penggunaan penyimpanan</string>
   <string name="memory_total">Total: %s</string>
   <string name="menu_archive_help">Ekspor buku sebagai PDF</string>
@@ -664,7 +664,7 @@
   <string name="meta_tag_all_selected">Tambahkan tag ke semua buku yang dipilih</string>
   <string name="meta_tag_all_selected_confirm">Tambahkan tag \'%2$s\' ke semua %1$d buku yang dipilih?</string>
   <string name="method">Metode</string>
-  <string name="missing_web_view">Hentoid tidak dapat menemukan WebView bawaan Android.\nTanpanya Anda tidak dapat menjelajahi sumber, mengunduh ulang buku; pada dasarnya Anda tidak dapat melakukan banyak hal yang memerlukan Internet.\n\nKemungkinan besar WebView sebenarnya sudah terpasang di sistem Anda, tetapi dinonaktifkan: silakan buka Pengaturan &gt; Aplikasi &gt; Aplikasi yang Dinonaktifkan lalu aktifkan Android System WebView.\n\nJika Anda tidak dapat menemukan aplikasinya, silakan instal dari toko aplikasi perangkat Anda.</string>
+  <string name="missing_web_view">Tankobon tidak dapat menemukan WebView bawaan Android.\nTanpanya Anda tidak dapat menjelajahi sumber, mengunduh ulang buku; pada dasarnya Anda tidak dapat melakukan banyak hal yang memerlukan Internet.\n\nKemungkinan besar WebView sebenarnya sudah terpasang di sistem Anda, tetapi dinonaktifkan: silakan buka Pengaturan &gt; Aplikasi &gt; Aplikasi yang Dinonaktifkan lalu aktifkan Android System WebView.\n\nJika Anda tidak dapat menemukan aplikasinya, silakan instal dari toko aplikasi perangkat Anda.</string>
   <string name="missing_web_view_library">Kembali ke perpustakaan</string>
   <string name="missing_web_view_title">WebView tidak terpasang atau dinonaktifkan</string>
   <string name="mode_dl">Unduh gambar</string>
@@ -900,7 +900,7 @@
   <string name="resize_method_4">AI upscale 2x</string>
   <string name="resize_method_5">Pisah/gabung manhwa</string>
   <string name="resize_method_5_prompt">Jumlah gambar per bab</string>
-  <string name="restart_needed">Perubahan akan diterapkan setelah Hentoid dimulai ulang</string>
+  <string name="restart_needed">Perubahan akan diterapkan setelah Tankobon dimulai ulang</string>
   <string name="resume">Melanjutkan</string>
   <string name="resume_closed">Lanjutkan membaca dari posisi terakhir?</string>
   <string name="retransform_warning">%d halaman telah ditransformasi sebelumnya. Mentransformasinya berkali-kali dapat menyebabkan penurunan kualitas yang terlihat.\nKami menyarankan untuk mengunduh ulang gambar asli dan melakukan transformasi hanya sekali.</string>
@@ -996,9 +996,9 @@
   <string name="storage_stats">Statistik</string>
   <string name="storage_stats_view">Lihat statistik penggunaan</string>
   <string name="storage_strategy_balance">Seimbangkan ruang kosong</string>
-  <string name="storage_strategy_balance_desc">Hentoid mengunduh ke lokasi yang memiliki ruang kosong lebih banyak, sambil berusaha menjaga keseimbangan. Tidak memindahkan buku yang sudah ada di perpustakaan.</string>
+  <string name="storage_strategy_balance_desc">Tankobon mengunduh ke lokasi yang memiliki ruang kosong lebih banyak, sambil berusaha menjaga keseimbangan. Tidak memindahkan buku yang sudah ada di perpustakaan.</string>
   <string name="storage_strategy_fallover">Pengalihan folder</string>
-  <string name="storage_strategy_fallover_desc">Hentoid mengunduh ke Lokasi 1 hingga %d%% kapasitas terisi, lalu mengunduh ke Lokasi 2.</string>
+  <string name="storage_strategy_fallover_desc">Tankobon mengunduh ke Lokasi 1 hingga %d%% kapasitas terisi, lalu mengunduh ke Lokasi 2.</string>
   <string name="storage_strategy_title">Strategi unduhan: %s</string>
   <string name="storage_stream_warning">Setidaknya satu situs web dari pilihan Anda TIDAK mendukung streaming. Beralih ke mode streaming sangat tidak disarankan.</string>
   <string name="storage_streamed">DIstream</string>

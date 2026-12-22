@@ -8,7 +8,7 @@
     <string name="slide_02_library_mode_title">Böngészés &amp; Letöltés</string>
     <string name="slide_02_library_mode_description">Az alkalmazás használata a letöltésekhez és a könyvtár kezeléséhez.\n\nTárhelyhez szükséges engedélyek szükségesek</string>
 <string name="slide_04_header">Könyvtár</string>
-    <string name="slide_04_text">A Hentoid alkalmazásnak szüksége van egy dedikált mappára, a médiáid eltárolásához.</string>
+    <string name="slide_04_text">A Tankobon alkalmazásnak szüksége van egy dedikált mappára, a médiáid eltárolásához.</string>
     <string name="slide_04_skip">Átugrás</string>
 <string name="slide_04_skip_title">Átugrás\?</string>
     <string name="slide_04_skip_msg">Nem fogsz tudni letölteni, hogyha kihagyod ezt a lépést.\nAhhoz hogy letudj tölteni, be kell állítanod a letöltési mappát az alkalmazás beállításában.</string>

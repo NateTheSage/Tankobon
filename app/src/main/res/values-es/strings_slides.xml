@@ -12,7 +12,7 @@
     <string name="slide_04_skip">Omitir</string>
     <string name="slide_04_skip_msg">No se podrá hacer una descarga si omites este paso. Para hacer una descarga tendrás que configurar una carpeta desde la configuración de la aplicación.</string>
     <string name="slide_04_skip_title">¿Omitir?</string>
-    <string name="slide_04_text">Hentoid requiere una carpeta dedicada para almacenar tus archivos.</string>
+    <string name="slide_04_text">Tankobon requiere una carpeta dedicada para almacenar tus archivos.</string>
     <string name="slide_05_header">Tema</string>
     <string name="slide_05_text">Escoge un tema.</string>
     <string name="slide_06_header">Fuentes</string>

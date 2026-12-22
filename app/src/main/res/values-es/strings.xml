@@ -21,13 +21,13 @@
     <string name="alert_fix_available">Hay una solución disponible en la última versión de la aplicación. Actualiza.</string>
     <string name="alert_grey">Este sitio presenta graves problemas de estabilidad actualmente. La aplicación no tiene nada que hacer al respecto.Vuelve a intentarlo más tarde.</string>
     <string name="alert_low_memory">¡Queda poco espacio de almacenamiento!</string>
-    <string name="alert_low_memory_db">¡Queda poco espacio en la base de datos de Hentoid!\n Haz un respaldo y elimina libros.</string>
+    <string name="alert_low_memory_db">¡Queda poco espacio en la base de datos de Tankobon!\n Haz un respaldo y elimina libros.</string>
     <string name="alert_notifications">¡Notificaciones desactivadas!</string>
     <string name="alert_orange">Toma en cuenta que las descargas en este sitio podrían fallar.</string>
     <string name="alert_permissions_lost">Se han perdido los permisos de almacenamiento</string>
     <string name="alert_red">El botón de descarga no sirve por ahora en este sitio.</string>
     <string name="alert_unwanted_tags">Este libro tiene la etiqueta de %s</string>
-    <string name="alert_wip">El equipo de desarrollo de Hentoid está trabajando en una solución. La aplicación te notificará cuando haya una nueva versión.</string>
+    <string name="alert_wip">El equipo de desarrollo de Tankobon está trabajando en una solución. La aplicación te notificará cuando haya una nueva versión.</string>
     <string name="app_intro">Bienvenido</string>
     <string name="app_lock_biometrics_fail">No se encontró ningún sistema biométrico adecuado</string>
     <string name="app_lock_disabled">Bloqueo de Aplicación Deshabilitado</string>
@@ -167,7 +167,7 @@
     </plurals>
     <string name="content_not_found">Error - contenido no encontrado</string>
     <string name="content_removal_failed">Error al remover el contenido</string>
-    <string name="contents_detected">Hentoid encontró una biblioteca existente en esta ubicación.\n¿Desea importar esta biblioteca?</string>
+    <string name="contents_detected">Tankobon encontró una biblioteca existente en esta ubicación.\n¿Desea importar esta biblioteca?</string>
     <string name="copy_download_folder_fail">No se pudo escribir en la carpeta Descargas</string>
     <string name="copy_download_folder_success">Copiado a la carpeta Descargas</string>
     <string name="copy_generic">Copia</string>
@@ -626,8 +626,8 @@
     <string name="memory_details_size">Tamaño</string>
     <string name="memory_details_source">Origen</string>
     <string name="memory_free">Libre: %s</string>
-    <string name="memory_hentoid_ext">Hentoid (externa): %s</string>
-    <string name="memory_hentoid_main">Hentoid (principal): %s</string>
+    <string name="memory_hentoid_ext">Tankobon (externa): %s</string>
+    <string name="memory_hentoid_main">Tankobon (principal): %s</string>
     <string name="memory_title">Uso del almacenamiento</string>
     <string name="memory_total">Total: %s</string>
     <string name="menu_archive_help">Exportar libros como archivos o PDF</string>
@@ -682,7 +682,7 @@
     <string name="meta_tag_all_selected">Etiquetar todos los libros seleccionados</string>
     <string name="meta_tag_all_selected_confirm">¿Etiquetar los %1$d libros seleccionados con \'%2$s\'?</string>
     <string name="method">Método</string>
-    <string name="missing_web_view">Hentoid no ha podido encontrar el visor web integrado de Android para las aplicaciones.\nSin este no se puede navegar por las fuentes, volver a descargar libros, realmente no se puede hacer mucho que requiera internet.\n\nLo más probable es que sí esté instalada en tu sistema, pero deshabilitada: dirígete a Configuración &gt; Aplicaciones &gt; Aplicaciones Deshabilitadas y habilita Android System WebView.\n\nSi no encuentras la aplicación, instálala desde Google Play:.</string>
+    <string name="missing_web_view">Tankobon no ha podido encontrar el visor web integrado de Android para las aplicaciones.\nSin este no se puede navegar por las fuentes, volver a descargar libros, realmente no se puede hacer mucho que requiera internet.\n\nLo más probable es que sí esté instalada en tu sistema, pero deshabilitada: dirígete a Configuración &gt; Aplicaciones &gt; Aplicaciones Deshabilitadas y habilita Android System WebView.\n\nSi no encuentras la aplicación, instálala desde Google Play:.</string>
     <string name="missing_web_view_library">Volver a la biblioteca</string>
     <string name="missing_web_view_title">La WebView no está instalada o está desactivada</string>
     <string name="mode_dl">Descargar imágenes</string>
@@ -924,7 +924,7 @@
     <string name="resize_method_4">Escala con IA x2</string>
     <string name="resize_method_5">Manhwa dividir/fusionar</string>
     <string name="resize_method_5_prompt">Número de imágenes por capítulo</string>
-    <string name="restart_needed">\"Los cambios se aplicarán luego de que Hentoid se reinicie\"</string>
+    <string name="restart_needed">\"Los cambios se aplicarán luego de que Tankobon se reinicie\"</string>
     <string name="resume">Continuar </string>
     <string name="resume_closed">¿Resumir lectura?</string>
     <string name="retransform_warning">%d de las páginas ya han sido transformadas. Hacerlo varias veces puede suponer una notable pérdida de calidad.\nAconsejamos que vuelvas a descargar las imágenes originales y las transformes una sola vez.</string>
@@ -1021,9 +1021,9 @@
     <string name="storage_stats">Estadísticas</string>
     <string name="storage_stats_view">Ver estadísticas de uso</string>
     <string name="storage_strategy_balance">Balancear espacio libre</string>
-    <string name="storage_strategy_balance_desc">Hentoid descarga a la ubicación con más espacio libre, tratando de mantener un balance. No mueve los libros que ya están en la biblioteca.</string>
+    <string name="storage_strategy_balance_desc">Tankobon descarga a la ubicación con más espacio libre, tratando de mantener un balance. No mueve los libros que ya están en la biblioteca.</string>
     <string name="storage_strategy_fallover">Colapsar</string>
-    <string name="storage_strategy_fallover_desc">Hentoid descarga en la Ubicación 1 hasta que se llene el %d%% de la capacidad, y procede a descargar en la Ubicación 2</string>
+    <string name="storage_strategy_fallover_desc">Tankobon descarga en la Ubicación 1 hasta que se llene el %d%% de la capacidad, y procede a descargar en la Ubicación 2</string>
     <string name="storage_strategy_title">Estrategia de descarga: %s</string>
     <string name="storage_stream_warning">Al menos un sitio web de su selección NO admite transmisión. Se desaconseja encarecidamente cambiar a streaming</string>
     <string name="storage_streamed">Transmitido</string>

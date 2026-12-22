@@ -8,7 +8,7 @@
     <string name="slide_02_library_mode_title">Просмотр и загрузка</string>
     <string name="slide_02_library_mode_description">Используйте приложение для загрузки и управления библиотекой.\n\nТребуются разрешения на доступ к хранилищу.</string>
     <string name="slide_04_header">Библиотека</string>
-    <string name="slide_04_text">Hentoid необходима отдельная папка для хранения ваших файлов.</string>
+    <string name="slide_04_text">Tankobon необходима отдельная папка для хранения ваших файлов.</string>
     <string name="slide_04_skip">Пропустить</string>
     <string name="slide_04_skip_title">Пропустить\?</string>
     <string name="slide_04_skip_msg">Вы не сможете ничего загрузить, если пропустите этот шаг.\nДля загрузки вам понадобится выбрать папку загрузок в настройках приложения.</string>

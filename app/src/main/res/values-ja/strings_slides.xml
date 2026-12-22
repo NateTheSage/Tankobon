@@ -8,7 +8,7 @@
     <string name="slide_02_library_mode_title">ブラウズ &amp; ダウンロード</string>
     <string name="slide_02_library_mode_description">アプリを使用してライブラリをダウンロードおよび管理します。\in\ストレージへのアクセス許可が必要です。</string>
 <string name="slide_04_header">ライブラリー</string>
-    <string name="slide_04_text">Hentoidには、メディアを保存するための専用フォルダーが必要です。</string>
+    <string name="slide_04_text">Tankobonには、メディアを保存するための専用フォルダーが必要です。</string>
     <string name="slide_04_skip">スキップ</string>
 <string name="slide_04_skip_title">本当にスキップしますか？</string>
     <string name="slide_04_skip_msg">この手順をスキップすると、ダウンロードできなくなります。\ダウンロードするには、アプリの設定でダウンロードフォルダを設定する必要があります。</string>
@@ -18,5 +18,5 @@
 <string name="slide_06_text">ダウンロード元のソースを選択します。</string>
     <string name="slide_06_subtext">左側のメニューの編集ボタンを使用して、後でいつでもこの選択を変更できます。</string>
     <string name="slide_end_header">全てのセットアップが完了しました！</string>
-    <string name="slide_end_text">全ての設定が完了しました！\nHentoidを心ゆくまでお楽しみください。</string>
+    <string name="slide_end_text">全ての設定が完了しました！\nTankobonを心ゆくまでお楽しみください。</string>
 </resources>

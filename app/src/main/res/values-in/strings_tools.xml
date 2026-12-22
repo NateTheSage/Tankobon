@@ -8,7 +8,7 @@
   <string name="tools_cache_browser_updating_webview">Webview sedang dalam pembaharuan, tidak bisa menghapus cache saat ini</string>
   <string name="tools_duplicate_detector_summary">Identifikasi dan hapus buku duplikat</string>
   <string name="tools_duplicate_detector_title">Pendeteksi duplikat</string>
-  <string name="tools_export_library_summary">Expor buku Hentoid menjadi file JSON</string>
+  <string name="tools_export_library_summary">Expor buku Tankobon menjadi file JSON</string>
   <string name="tools_export_library_title">Expor metadata</string>
   <string name="tools_export_settings_summary">Expor pengaturen ke file JSON</string>
   <string name="tools_export_settings_title">Pengaturan ekspor</string>

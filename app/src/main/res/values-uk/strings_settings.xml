@@ -32,9 +32,9 @@
 
     <!-- Storage -->
     <string name="pref_screen_storage">Сховище</string>
-    <string name="pref_cat_downloads_folder">Бібліотека Hentoid</string>
+    <string name="pref_cat_downloads_folder">Бібліотека Tankobon</string>
     <string name="pref_select_folder_title">Вибір папки завантажень</string>
-    <string name="pref_select_folder_summary">Виберіть, де Hentoid буде зберігати ваші завантаження</string>
+    <string name="pref_select_folder_summary">Виберіть, де Tankobon буде зберігати ваші завантаження</string>
     <string name="pref_import_queue_empty_title">Додавати порожні імпортовані книги в чергу як невдалі завантаження</string>
     <string name="pref_import_queue_empty_on">Порожні імпортовані книги будуть додані в чергу як помилки завантаження</string>
     <string name="pref_import_queue_empty_off">Порожні імпортовані книги будуть додані до бібліотеки</string>
@@ -52,10 +52,10 @@
     <string name="pref_external_library_title">Зовнішня бібліотека</string>
     <string name="pref_external_library_summary_empty">Зовнішні бібліотеки не встановлені</string>
     <string name="pref_external_library_delete_title">Дозволяти видалення зовнішнього контенту</string>
-    <string name="pref_external_library_delete_on">Hentoid може видаляти книги та сторінки у зовнішній бібліотеці</string>
-    <string name="pref_external_library_delete_off">Hentoid не може видаляти книги та сторінки у зовнішній бібліотеці</string>
+    <string name="pref_external_library_delete_on">Tankobon може видаляти книги та сторінки у зовнішній бібліотеці</string>
+    <string name="pref_external_library_delete_off">Tankobon не може видаляти книги та сторінки у зовнішній бібліотеці</string>
     <string name="pref_external_library_detach_title">Вимкнути зовнішню бібліотеку</string>
-    <string name="pref_external_library_detach_summary">Не використовувати зовнішню бібліотеку в Hentoid</string>
+    <string name="pref_external_library_detach_summary">Не використовувати зовнішню бібліотеку в Tankobon</string>
     <string name="pref_cat_advanced">Додатково</string>
     <string name="pref_refresh_library_title">Оновити бібліотеку</string>
     <string name="pref_refresh_library_summary">Вручну оновити вміст бібліотеки</string>

@@ -10,7 +10,7 @@
     <string name="slide_02_library_mode_description">Använd appen för att ladda ner och för att hantera ditt bibliotek.\n\nLagringsåtkomst behövs.</string>
     <!-- Library import -->
     <string name="slide_04_header">Bibliotek</string>
-    <string name="slide_04_text">Hentoid behöver en dedikerad mapp för lagring av dina media.</string>
+    <string name="slide_04_text">Tankobon behöver en dedikerad mapp för lagring av dina media.</string>
     <string name="slide_04_skip">Hoppa över</string>
     <!-- Dialog title -->
     <string name="slide_04_skip_title">Hoppa över\?</string>

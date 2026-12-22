@@ -35,7 +35,8 @@ module is superseded by libarchive. Its audit was rewritten as
 - **RAR:** the old unRAR caveat no longer applies. libarchive's RAR and RAR5 readers are
   its own BSD-licensed code, not RARLAB's unRAR.
 - **Metadata:** done. `fastlane/metadata/android/en-US/` holds the title, summary,
-  description and the first changelog; screenshots are still to be taken on a device.
+  description, the first changelog and four screenshots (`StoreScreenshotTest`, see
+  [release.md](release.md)). `fdroid build` builds the recipe.
   The draft fdroiddata file is [fdroid/io.github.natethesage.tankobon.yml](fdroid/io.github.natethesage.tankobon.yml)
   (`fdroid lint` and `rewritemeta` clean); its `commit` is filled in when a release is tagged.
 - **Versioning:** done. versionCode = Hentoid versionCode × 100 + Tankobon revision

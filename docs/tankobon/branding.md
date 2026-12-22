@@ -58,3 +58,14 @@ the first public release. Earlier builds used the original Hendroid's
 
 The About screen and the README credit Hentoid (Cesar Arasaki and its maintainers) and
 Hendroid (Nonononoki). Issues go to Tankobon, not to either project.
+
+## The app's name in upstream strings
+
+Strings Tankobon adds live in `strings_tankobon.xml`. Upstream strings that name the app
+are changed in place, in every language ("Hentoid" → "Tankobon"), so expect small
+conflicts on them when merging Hentoid. These are left as they were:
+
+- strings nothing shows any more (`about1`, `personalDataStatement1`/`2`,
+  `about_app_version`, `pref_analytics_preference_summary_on`, `slide_01_header`/`_text`)
+- `log_api29_migration`, which names a real Hentoid version
+- the folder name `.Hentoid` (`DEFAULT_PRIMARY_FOLDER`), which libraries already on disk use

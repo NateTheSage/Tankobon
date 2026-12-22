@@ -28,9 +28,9 @@
     <string name="pref_force_english_summary_off">Используется язык устройства, если приложение поддерживает его</string>
     <string name="pref_force_english_summary_on">Используется английский язык</string>
     <string name="pref_screen_storage">Хранилище</string>
-    <string name="pref_cat_downloads_folder">Библиотека Hentoid</string>
+    <string name="pref_cat_downloads_folder">Библиотека Tankobon</string>
     <string name="pref_select_folder_title">Выбор папки загрузок</string>
-    <string name="pref_select_folder_summary">Выберите, где Hentoid будет хранить ваши загрузки</string>
+    <string name="pref_select_folder_summary">Выберите, где Tankobon будет хранить ваши загрузки</string>
     <string name="pref_import_queue_empty_title">Добавлять пустые импортированные книги в очередь как неудачные загрузки</string>
     <string name="pref_import_queue_empty_on">Пустые импортированные книги будут добавлены в очередь как ошибки загрузки</string>
     <string name="pref_import_queue_empty_off">Пустые импортированные книги будут добавлены в библиотеку</string>
@@ -49,10 +49,10 @@
     <string name="pref_external_library_title">Внешняя библиотека</string>
     <string name="pref_external_library_summary_empty">Внешние библиотеки не установлены</string>
     <string name="pref_external_library_delete_title">Разрешать удаление внешнего контента</string>
-    <string name="pref_external_library_delete_on">Hentoid может удалять книги и страницы во внешней библиотеке</string>
-    <string name="pref_external_library_delete_off">Hentoid не может удалять книги и страницы во внешней библиотеке</string>
+    <string name="pref_external_library_delete_on">Tankobon может удалять книги и страницы во внешней библиотеке</string>
+    <string name="pref_external_library_delete_off">Tankobon не может удалять книги и страницы во внешней библиотеке</string>
     <string name="pref_external_library_detach_title">Отключить внешнюю библиотеку</string>
-    <string name="pref_external_library_detach_summary">Не использовать внешнюю библиотеку в Hentoid</string>
+    <string name="pref_external_library_detach_summary">Не использовать внешнюю библиотеку в Tankobon</string>
     <string name="pref_cat_eh">E-hentai / ExHentai</string>
     <string name="pref_cat_advanced">Дополнительно</string>
     <string name="pref_refresh_library_title">Обновить библиотеку</string>

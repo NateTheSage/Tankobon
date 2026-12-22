@@ -133,7 +133,7 @@
     <string name="book_settings">Book settings</string>
     <string name="alert_browser_mode">Browser mode active : no storage access</string>
     <string name="alert_low_memory">Your device is low on storage!</string>
-    <string name="alert_low_memory_db">The Hentoid database is low on storage!\nPlease backup and remove books.</string>
+    <string name="alert_low_memory_db">The Tankobon database is low on storage!\nPlease backup and remove books.</string>
     <string name="alert_permissions_lost">File permissions have been lost</string>
     <string name="alert_notifications">Notifications are disabled!</string>
     <string name="fix_permissions">Fix</string>
@@ -309,9 +309,9 @@
     <string name="storage_merge_complete">Merge complete</string>
     <string name="storage_strategy_title">Download strategy : %s</string>
     <string name="storage_strategy_balance">Balance free space</string>
-    <string name="storage_strategy_balance_desc">Hentoid downloads to whichever location has more free space, trying to maintain balance. Does not move books already in the library.</string>
+    <string name="storage_strategy_balance_desc">Tankobon downloads to whichever location has more free space, trying to maintain balance. Does not move books already in the library.</string>
     <string name="storage_strategy_fallover">Fallover</string>
-    <string name="storage_strategy_fallover_desc">Hentoid downloads to Location 1 until %d%% of capacity is filled, then downloads to Location 2.</string>
+    <string name="storage_strategy_fallover_desc">Tankobon downloads to Location 1 until %d%% of capacity is filled, then downloads to Location 2.</string>
     <string name="storage_fallover_threshold">Low space threshold (%%)</string>
     <string name="storage_set_strategy">Set download strategy</string>
     <string name="storage_stats">Statistics</string>
@@ -481,7 +481,7 @@
     <string name="import_unexpected">Import has stopped unexpectedly</string>
     <string name="task_done">Task complete - see details in the log</string>
     <string name="content_not_found">Error - content not found</string>
-    <string name="contents_detected">Hentoid has recognized an existing library in this location.\nDo you want to import this library\?</string>
+    <string name="contents_detected">Tankobon has recognized an existing library in this location.\nDo you want to import this library\?</string>
     <string name="library_imports_title">Library imports</string>
     <string name="starting_import">Starting import…</string>
     <string name="importing_library">Importing Library</string>
@@ -499,8 +499,8 @@
     <string name="memory_title">Storage usage</string>
     <string name="memory_total">Total: <x:g example="100 MB" id="total">%s</x:g></string>
     <string name="memory_free">Free: <x:g example="50 MB" id="total">%s</x:g></string>
-    <string name="memory_hentoid_main">Hentoid (primary): <x:g example="2 MB" id="total">%s</x:g></string>
-    <string name="memory_hentoid_ext">Hentoid (external): <x:g example="3 MB" id="total">%s</x:g></string>
+    <string name="memory_hentoid_main">Tankobon (primary): <x:g example="2 MB" id="total">%s</x:g></string>
+    <string name="memory_hentoid_ext">Tankobon (external): <x:g example="3 MB" id="total">%s</x:g></string>
     <string name="memory_database">Database: <x:g example="1.52 MB" id="size_mb">%1$s</x:g> (<x:g example="40%" id="percentage">%2$.1f%%</x:g> full)</string>
     <string name="memory_details">View details (primary)</string>
     <string name="memory_details_source">Source</string>
@@ -618,7 +618,7 @@
         <item quantity="one"><x:g example="1" id="number">%1$d</x:g>/<x:g example="7" id="total">%2$d</x:g> result</item>
         <item quantity="other"><x:g example="2" id="number">%1$d</x:g>/<x:g example="7" id="total">%2$d</x:g> results</item>
     </plurals>
-    <string name="restart_needed">"Changes will be applied after Hentoid is restarted"</string>
+    <string name="restart_needed">"Changes will be applied after Tankobon is restarted"</string>
     <plurals name="redownload_confirm" tools:ignore="ImpliedQuantity">
         <item quantity="one">Redownload selected book from scratch\?</item>
         <item quantity="other">Redownload selected books from scratch\?</item>
@@ -785,7 +785,7 @@
     <string name="alert_red">The download button is currently broken for this site.</string>
     <string name="alert_grey">This site currently has serious stability issues. The app has nothing to do about it. Please try again later.</string>
     <string name="alert_black">This site is currently unavailable for real. The app has nothing to do about it. Please try again later.</string>
-    <string name="alert_wip">The Hentoid dev team is working on a fix. You will be notified by the app when a new version is ready.</string>
+    <string name="alert_wip">A fix is being worked on. Update the app through F-Droid when a new version is out.</string>
     <string name="alert_fix_available">A fix is available on the latest version of the app. Please update.</string>
 
     <!-- App Lock -->
@@ -1211,7 +1211,7 @@
 
     <!-- Missing WebView -->
     <string name="missing_web_view_title">WebView is not installed or disabled</string>
-    <string name="missing_web_view">Hentoid has been unable to find Android\'s built-in Web Viewer for apps.\nWithout it you can\'t browse sources, redownload books; you really can\'t do much that requires Internet.\n\nIt is most likely that it\'s actually installed on your system, but disabled: please go to <b>Settings</b> &gt; <b>Apps</b> &gt; <b>Disabled apps</b> and enable <b>Android System WebView</b>.\n\nIf you can\'t find the app, please install it from your device\'s <b><a href="https://play.google.com/store/apps/details?id=com.google.android.webview">App Store</a></b>.</string>
+    <string name="missing_web_view">Tankobon has been unable to find Android\'s built-in Web Viewer for apps.\nWithout it you can\'t browse sources, redownload books; you really can\'t do much that requires Internet.\n\nIt is most likely that it\'s actually installed on your system, but disabled: please go to <b>Settings</b> &gt; <b>Apps</b> &gt; <b>Disabled apps</b> and enable <b>Android System WebView</b>.\n\nIf you can\'t find the app, please install it from your device\'s <b><a href="https://play.google.com/store/apps/details?id=com.google.android.webview">App Store</a></b>.</string>
     <string name="missing_web_view_library">Back to library</string>
 
     <!-- Launch text selection -->

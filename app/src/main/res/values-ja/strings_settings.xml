@@ -28,9 +28,9 @@
     <string name="pref_force_english_summary_off">デバイスの言語を使用する\n翻訳が利用可能な場合</string>
     <string name="pref_force_english_summary_on">英語を使用</string>
     <string name="pref_screen_storage">ストレージ</string>
-    <string name="pref_cat_downloads_folder">Hentoidライブラリ</string>
+    <string name="pref_cat_downloads_folder">Tankobonライブラリ</string>
     <string name="pref_select_folder_title">ダウンロードフォルダを選択</string>
-    <string name="pref_select_folder_summary">Hentoidがダウンロードを保存する場所を選択します</string>
+    <string name="pref_select_folder_summary">Tankobonがダウンロードを保存する場所を選択します</string>
     <string name="pref_import_queue_empty_title">空のインポートされた本をエラーとしてキューに入れる</string>
     <string name="pref_import_queue_empty_on">空のインポートされた本はエラーとしてキューに追加されます</string>
     <string name="pref_import_queue_empty_off">空のインポートされた本がライブラリに追加されます</string>
@@ -49,10 +49,10 @@
     <string name="pref_external_library_title">外部ライブラリ</string>
     <string name="pref_external_library_summary_empty">外部ライブラリが設定されていません</string>
     <string name="pref_external_library_delete_title">外部コンテンツの削除を許可する</string>
-    <string name="pref_external_library_delete_on">Hentoidは外部ライブラリの本やページを削除できます</string>
-    <string name="pref_external_library_delete_off">Hentoidは外部ライブラリの本やページを削除できません</string>
-    <string name="pref_external_library_detach_title">Hentoidは外部ライブラリの本やページを削除できません</string>
-    <string name="pref_external_library_detach_summary">外部ライブラリをHentoidに含めないでください</string>
+    <string name="pref_external_library_delete_on">Tankobonは外部ライブラリの本やページを削除できます</string>
+    <string name="pref_external_library_delete_off">Tankobonは外部ライブラリの本やページを削除できません</string>
+    <string name="pref_external_library_detach_title">Tankobonは外部ライブラリの本やページを削除できません</string>
+    <string name="pref_external_library_detach_summary">外部ライブラリをTankobonに含めないでください</string>
     <string name="pref_cat_eh">E-hentai ／ ExHentai</string>
     <string name="pref_cat_ksk">Ksk.moe</string>
     <string name="pref_cat_advanced">高度な設定</string>
